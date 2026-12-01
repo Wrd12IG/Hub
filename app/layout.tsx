@@ -30,6 +30,13 @@ const dmMono = localFont({
   variable: "--font-dm-mono",
   display: "swap",
 });
+// Il font della nuova interfaccia dello staff (components/staff-shell.tsx): si applica solo dentro di lei.
+const instrumentSans = localFont({
+  src: "../node_modules/@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2",
+  variable: "--font-instrument",
+  weight: "400 700",
+  display: "swap",
+});
 const jakartaSans = localFont({
   src: "../node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2",
   variable: "--font-jakarta",
@@ -99,7 +106,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="it" suppressHydrationWarning>
-      <body className={`${dmSans.variable} ${spaceGrotesk.variable} ${dmMono.variable} ${jakartaSans.variable} font-body antialiased`}>
+      <body className={`${dmSans.variable} ${spaceGrotesk.variable} ${dmMono.variable} ${jakartaSans.variable} ${instrumentSans.variable} font-body antialiased`}>
         <Providers>
           <Suspense fallback={<div className="flex h-screen w-full items-center justify-center"><p>Loading...</p></div>}>
             {children}

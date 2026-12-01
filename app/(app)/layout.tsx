@@ -28,6 +28,8 @@ import GlassSkinToggle from '@/components/glass-skin-toggle';
 
 import { TranslationProvider } from '@/hooks/useTranslation';
 import { isClientAreaPath } from '@/lib/client-area';
+import { StaffShell, useNuovaInterfacciaSwitch } from '@/components/staff-shell';
+import { usaNuovaInterfaccia } from '@/lib/nuova-interfaccia';
 
 
 /** Pagine che riempiono lo schermo da sole: uno spazio in fondo le farebbe scorrere senza motivo. */
@@ -40,6 +42,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const isFullHeightPage = FULL_HEIGHT_PAGES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
   const [isMounted, setIsMounted] = useState(false);
   const [bukowskiMode, toggleBukowskiMode] = useKonamiCodeToggle();
+  // Nuova interfaccia dello staff (lib/nuova-interfaccia.ts): sempre sul Cruscotto, altrove con l'interruttore
+  const [nuovaOn, setNuovaOn, nuovaReady] = useNuovaInterfacciaSwitch();
 
   useEffect(() => {
     setIsMounted(true);
@@ -65,7 +69,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   // Lo spinner va solo mentre si reindirizza: prima valeva per ogni pagina diversa dai risultati, anche per PED e Brief.
   const redirectingClient = currentUser?.role === 'Cliente' && !!currentUser.clientId && !isClientAreaPath(pathname, currentUser.clientId);
 
-  if (!isMounted || isLoadingLayout || !currentUser || redirectingClient) {
+  if (!isMounted || !nuovaReady || isLoadingLayout || !currentUser || redirectingClient) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-4">
@@ -81,6 +85,25 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       </div>
+    );
+  }
+
+  if (usaNuovaInterfaccia(pathname, { switchOn: nuovaOn, isClientUser: currentUser.role === 'Cliente' })) {
+    return (
+      <TranslationProvider>
+        <CommandMenuProvider>
+          <StaffShell switchOn={nuovaOn} onSwitch={setNuovaOn}>
+            <PageTransition key={pathname} fullHeight={isFullHeightPage}>
+              {children}
+            </PageTransition>
+          </StaffShell>
+          <CommandMenu />
+          <Toaster richColors position="top-right" />
+          <TimersPanel tasks={timerTasks} onStop={stopTimer} />
+          <DynamicIcons />
+          <BirthdayCelebration users={users} />
+        </CommandMenuProvider>
+      </TranslationProvider>
     );
   }
 
