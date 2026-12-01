@@ -3,8 +3,7 @@ import { verifyAuth, unauthorizedResponse, denyUnlessStaff } from '@/lib/api-aut
 import { adminDb } from '@/lib/firebase-admin';
 import { isArchivedClient } from '@/lib/client-archive';
 import { isKpiProfile } from '@/lib/kpi-profiles';
-import { previousMonthKey } from '@/lib/manual-kpis';
-import { monthLabel, type ClientMonthly } from '@/lib/kpi-compute';
+import { monthLabel, shiftMonth, type ClientMonthly } from '@/lib/kpi-compute';
 import { readMailSettings, readSnapshots } from '@/lib/monthly-mail-store';
 import { portfolioTotals, sourceHealth, watchList, type CruscottoClient, type CruscottoPayload } from '@/lib/cruscotto';
 
@@ -41,10 +40,15 @@ export async function GET(request: NextRequest) {
         const nameOf = Object.fromEntries(clients.map((c) => [c.id, c.name]));
         const ids = clients.map((c) => c.id);
 
-        // Fotografie: il mese in corso se qualcuno le ha già (Andamento clienti le calcola), altrimenti il mese chiuso
+        // Fotografie: il mese in corso se qualcuno le ha già (Andamento clienti le calcola), altrimenti si risale
+        // fino a tre mesi indietro all'ultimo che ne ha: la mail KPI le crea solo il giorno dell'invio, e nei primi
+        // giorni del mese il cruscotto resterebbe vuoto. L'intestazione dice sempre di quale mese sono.
         let month = monthKeyOf(now);
         let raw = await readSnapshots(month, ids);
-        if (Object.keys(raw).length === 0) { month = previousMonthKey(now); raw = await readSnapshots(month, ids); }
+        for (let back = 1; back <= 3 && Object.keys(raw).length === 0; back++) {
+            month = shiftMonth(monthKeyOf(now), -back);
+            raw = await readSnapshots(month, ids);
+        }
         const snapshots: Record<string, ClientMonthly> = {};
         for (const [id, s] of Object.entries(raw)) snapshots[id] = { ...s.result, name: nameOf[id] ?? s.result.name };
 
