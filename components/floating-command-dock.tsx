@@ -26,8 +26,7 @@ import {
     ScanSearch,
     UserCog,
     Repeat,
-    Send,
-} from 'lucide-react';
+    Send, LayoutDashboard } from 'lucide-react';
 import {
     Tooltip,
     TooltipContent,
@@ -63,6 +62,7 @@ interface DockNavItem {
 // Un colore per gruppo (si legge come un blocco) e un'icona diversa per ogni voce.
 const allNavItems: DockNavItem[] = [
     // Lavoro quotidiano
+    { href: '/cruscotto', icon: LayoutDashboard, label: 'Cruscotto', color: 'text-amber-500', group: 'lavoro' },
     { href: '/dashboard', icon: Gauge, label: 'Dashboard', short: 'Home', color: 'text-blue-500', group: 'lavoro' },
     { href: '/tasks', icon: ClipboardList, label: 'Tasks', short: 'Task', color: 'text-blue-500', group: 'lavoro' },
     { href: '/projects', icon: LayoutGrid, label: 'Progetti', color: 'text-blue-500', group: 'lavoro' },
