@@ -57,8 +57,7 @@ import {
   TrendingUp,
   Car,
   ScanSearch,
-  UserCog
-} from 'lucide-react';
+  UserCog, LayoutDashboard } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
@@ -91,6 +90,7 @@ export type NavItem = {
 
 export const allNavItems: NavItem[] = [
   // Lavoro quotidiano — blu
+  { href: '/cruscotto', icon: LayoutDashboard, label: 'Cruscotto', color: 'text-amber-400' },
   { href: '/dashboard', icon: Gauge, label: 'Dashboard', color: 'text-blue-400' },
   { href: '/tasks', icon: ClipboardList, label: 'Tasks', color: 'text-blue-400' },
   { href: '/admin/recurring-tasks', icon: Repeat, label: 'Task Ricorrenti', permission: '_create-recurring-projects', color: 'text-blue-400' },
