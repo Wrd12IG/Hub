@@ -25,6 +25,7 @@ const config = {
         body: ["var(--font-jakarta)", "var(--font-dm-sans)", ...fontFamily.sans],
         jakarta: ["var(--font-jakarta)", ...fontFamily.sans],
         mono: ["var(--font-dm-mono)", ...fontFamily.mono],
+        instrument: ["var(--font-instrument)", ...fontFamily.sans],
       },
       colors: {
         border: "hsl(var(--border))",

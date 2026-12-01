@@ -1,0 +1,68 @@
+/**
+ * lib/nuova-interfaccia.ts
+ *
+ * La nuova interfaccia dello staff (sidebar scura a sei aree, tema «carta», Cruscotto come home) convive con quella
+ * classica dietro un interruttore per persona, finché non la sostituisce. Qui le regole pure: dove si accende e cosa c'è
+ * nella sidebar. Il componente è components/staff-shell.tsx.
+ */
+
+/** Chiave in localStorage: '1' = nuova interfaccia su tutte le pagine staff. Assente = classica (tranne il Cruscotto). */
+export const NUOVA_INTERFACCIA_KEY = 'hub:nuova-interfaccia';
+
+/** Le pagine che hanno SOLO la nuova interfaccia, a prescindere dall'interruttore: sono nate dentro di lei. */
+const ALWAYS_NEW = ['/cruscotto'];
+
+/** Le pagine che restano sempre classiche: l'area del cliente non è dello staff. */
+const NEVER_NEW_PREFIX = ['/clients/'];
+
+/**
+ * La nuova interfaccia va mostrata su questa pagina?
+ * - un utente «Cliente» non la vede mai;
+ * - /cruscotto la ha sempre;
+ * - le altre pagine staff la hanno se l'interruttore è acceso, tranne le schede dei clienti (che il cliente stesso vede
+ *   con l'accesso al portale e che vanno rifatte a parte).
+ */
+export function usaNuovaInterfaccia(pathname: string, opts: { switchOn: boolean; isClientUser: boolean }): boolean {
+    if (opts.isClientUser) return false;
+    if (ALWAYS_NEW.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return true;
+    if (!opts.switchOn) return false;
+    return !NEVER_NEW_PREFIX.some((p) => pathname.startsWith(p));
+}
+
+export interface Area {
+    id: 'cruscotto' | 'oggi' | 'clienti' | 'lavoro' | 'contenuti' | 'report' | 'admin';
+    label: string;
+    href: string;
+    /** Altri indirizzi che appartengono all'area (per evidenziarla). */
+    also: string[];
+    /** Colore dell'icona: ambra = registro/agenzia, blu = Meta/contenuti, viola = report/sito, grigio = neutro. */
+    tone: 'amber' | 'blue' | 'violet' | 'neutral';
+    /** Solo per chi ha questa chiave tra i permessi (gli amministratori vedono tutto). */
+    permission?: string;
+}
+
+/** Le sei aree della nuova sidebar, più il Cruscotto in testa: ogni pagina dell'Hub di oggi ha una casa in una di queste. */
+export const AREAS: Area[] = [
+    { id: 'cruscotto', label: 'Cruscotto', href: '/cruscotto', also: [], tone: 'amber', permission: '/cruscotto' },
+    { id: 'oggi', label: 'Oggi', href: '/dashboard', also: ['/focus'], tone: 'amber', permission: '/dashboard' },
+    { id: 'clienti', label: 'Clienti', href: '/clients', also: ['/briefs', '/andamento-clienti', '/kpi-concessionari'], tone: 'neutral', permission: '/clients' },
+    { id: 'lavoro', label: 'Lavoro', href: '/tasks', also: ['/projects', '/calendar', '/absences', '/chat'], tone: 'amber', permission: '/tasks' },
+    { id: 'contenuti', label: 'Contenuti', href: '/editorial-plan', also: ['/import-editorial', '/social-strategies', '/documents', '/assets'], tone: 'blue', permission: '/editorial-plan' },
+    { id: 'report', label: 'Report', href: '/reports', also: ['/site-monitor', '/outreach'], tone: 'violet', permission: '/reports' },
+    { id: 'admin', label: 'Admin', href: '/admin', also: ['/admin/'], tone: 'neutral', permission: '/admin' },
+];
+
+/** L'area in cui si trova la pagina, per evidenziarla nella sidebar. */
+export function areaOf(pathname: string): Area['id'] | null {
+    // Le voci più specifiche prima: /admin/recurring-tasks è Admin anche se «/admin» compare in fondo
+    for (const a of AREAS) if (pathname === a.href) return a.id;
+    for (const a of AREAS) if (pathname.startsWith(`${a.href}/`)) return a.id;
+    for (const a of AREAS) if (a.also.some((p) => pathname === p || pathname.startsWith(p.endsWith('/') ? p : `${p}/`))) return a.id;
+    return null;
+}
+
+/** Le aree visibili a chi ha questi permessi (un amministratore le vede tutte). */
+export function visibleAreas(opts: { isAdmin: boolean; permissions: string[] }): Area[] {
+    if (opts.isAdmin) return AREAS;
+    return AREAS.filter((a) => !a.permission || opts.permissions.includes(a.permission) || a.also.some((p) => opts.permissions.includes(p)));
+}

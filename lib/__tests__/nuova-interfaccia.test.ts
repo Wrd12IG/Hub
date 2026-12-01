@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest';
+import { AREAS, areaOf, usaNuovaInterfaccia, visibleAreas } from '@/lib/nuova-interfaccia';
+
+describe('usaNuovaInterfaccia', () => {
+    it('il Cruscotto la ha sempre, il cliente mai', () => {
+        expect(usaNuovaInterfaccia('/cruscotto', { switchOn: false, isClientUser: false })).toBe(true);
+        expect(usaNuovaInterfaccia('/cruscotto', { switchOn: true, isClientUser: true })).toBe(false);
+    });
+    it('le altre pagine staff solo con l\'interruttore, tranne le schede dei clienti', () => {
+        expect(usaNuovaInterfaccia('/dashboard', { switchOn: false, isClientUser: false })).toBe(false);
+        expect(usaNuovaInterfaccia('/dashboard', { switchOn: true, isClientUser: false })).toBe(true);
+        expect(usaNuovaInterfaccia('/tasks', { switchOn: true, isClientUser: false })).toBe(true);
+        expect(usaNuovaInterfaccia('/clients/abc', { switchOn: true, isClientUser: false })).toBe(false);
+        expect(usaNuovaInterfaccia('/clients', { switchOn: true, isClientUser: false })).toBe(true);
+    });
+});
+
+describe('areaOf', () => {
+    it('trova l\'area dalla pagina, anche per le pagine «ospitate»', () => {
+        expect(areaOf('/cruscotto')).toBe('cruscotto');
+        expect(areaOf('/dashboard')).toBe('oggi');
+        expect(areaOf('/clients/abc/meta-ads')).toBe('clienti');
+        expect(areaOf('/andamento-clienti')).toBe('clienti');
+        expect(areaOf('/projects/123')).toBe('lavoro');
+        expect(areaOf('/import-editorial')).toBe('contenuti');
+        expect(areaOf('/site-monitor')).toBe('report');
+        expect(areaOf('/admin/recurring-tasks')).toBe('admin');
+        expect(areaOf('/login')).toBeNull();
+    });
+});
+
+describe('visibleAreas', () => {
+    it('l\'amministratore vede tutto, gli altri solo le aree permesse', () => {
+        expect(visibleAreas({ isAdmin: true, permissions: [] })).toHaveLength(AREAS.length);
+        const some = visibleAreas({ isAdmin: false, permissions: ['/tasks', '/editorial-plan', '/briefs'] }).map((a) => a.id);
+        expect(some).toEqual(['clienti', 'lavoro', 'contenuti']);
+    });
+});
