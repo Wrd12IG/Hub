@@ -9,6 +9,7 @@ import { useAuthFetch } from '@/hooks/useAuthFetch';
 import { useLayoutData } from '@/app/(app)/layout-context';
 import { formatValue, type VerdictState } from '@/lib/kpi-compute';
 import { cruscottoVerdict, dueSummary, localDay, nextMailDate, teamLoad, totalDelta, type CruscottoPayload, type WatchItem } from '@/lib/cruscotto';
+import { taskSince, taskTodo } from '@/lib/staff-todo';
 import { cn, getInitials, getUserAvatar } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
@@ -31,7 +32,7 @@ function dateHeading(now: Date): string {
 }
 
 export default function CruscottoPage() {
-    const { currentUser, isLoadingLayout, users, allTasks, isLoadingWorkData } = useLayoutData();
+    const { currentUser, isLoadingLayout, users, allTasks, isLoadingWorkData, clientsById } = useLayoutData();
     const { authFetch } = useAuthFetch();
     const router = useRouter();
     const [data, setData] = useState<CruscottoPayload | null>(null);
@@ -62,6 +63,8 @@ export default function CruscottoPage() {
     const loads = useMemo(() => (now ? teamLoad(allTasks, staff.map((u) => u.id), now) : []), [allTasks, staff, now]);
     const due = useMemo(() => (now ? dueSummary(allTasks, now) : { overdue: 0, today: 0 }), [allTasks, now]);
     const usersById = useMemo(() => Object.fromEntries(users.map((u) => [u.id, u])), [users]);
+    // I task «In attesa cliente» da più giorni del dovuto: la stessa regola del vecchio «Da chiudere» (lib/staff-todo.ts)
+    const stuckTasks = useMemo(() => (now ? taskTodo(allTasks, now).waitingClient : []), [allTasks, now]);
 
     if (!now || isLoadingLayout || !currentUser) return <Skeleton />;
 
@@ -225,6 +228,29 @@ export default function CruscottoPage() {
                         <div className="flex flex-wrap gap-3 pt-3 text-xs text-[#5F626B]">
                             <Legend color="bg-[#C4442A]" label="scadute" /><Legend color="bg-[#F5C518]" label="oggi" /><Legend color="bg-[#DCD8CE]" label="entro sette giorni" />
                         </div>
+                    </section>
+
+                    {/* ───── Task fermi dal cliente ───── */}
+                    <section aria-label="Task fermi dal cliente" className={cn(card, 'flex flex-col gap-3 px-5 py-4')}>
+                        <div className="flex items-baseline justify-between">
+                            <h2 className="text-base font-semibold">Fermi dal cliente</h2>
+                            <span className="text-xs text-[#5F626B]">{stuckTasks.length} task</span>
+                        </div>
+                        {!isLoadingWorkData && stuckTasks.length === 0 && <p className="text-sm text-[#5F626B]">Nessun task aspetta il cliente da più di tre giorni.</p>}
+                        {stuckTasks.slice(0, 5).map((t) => {
+                            const since = taskSince(t);
+                            const days = since ? Math.floor((now.getTime() - Date.parse(since)) / 86_400_000) : null;
+                            return (
+                                <Link key={t.id} href={`/tasks?taskId=${t.id}`} className="grid grid-cols-[44px_minmax(0,1fr)] items-start gap-3 hover:underline">
+                                    <span className={cn('text-sm font-semibold', (days ?? 0) >= 10 ? 'text-[#C4442A]' : 'text-[#8A6A00]')}>{days === null ? '—' : `${days} g`}</span>
+                                    <span className="flex min-w-0 flex-col">
+                                        <span className="truncate text-sm font-semibold">{t.title}</span>
+                                        <span className="truncate text-xs text-[#5F626B]">{clientsById[t.clientId]?.name ?? ''}</span>
+                                    </span>
+                                </Link>
+                            );
+                        })}
+                        {stuckTasks.length > 5 && <Link href="/tasks" className={cn(link, 'text-xs')}>e altri {stuckTasks.length - 5}: tutti in Lavoro</Link>}
                     </section>
 
                     {/* ───── Post fermi ───── */}
