@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Play, Square } from 'lucide-react';
 import { useLayoutData } from '@/app/(app)/layout-context';
-import { boardHeadline, buildBoard, COLUMN_LABEL, dropPlan, isLate, type ColumnId } from '@/lib/lavoro';
+import { boardHeadline, buildBoard, COLUMN_LABEL, dropPlan, isLate, type ColumnId, fmtMin } from '@/lib/lavoro';
 import { updateTask } from '@/lib/actions';
 import { toast } from 'sonner';
 import { dueLabel, waitingDays } from '@/lib/oggi';
@@ -18,6 +18,7 @@ import { DecisionButtons, useTaskDecision } from '@/components/task-decision';
 import { taskPeople } from '@/lib/task-people';
 import { LavoroNav } from '@/components/lavoro-nav';
 import { AgendaStrip } from '@/components/agenda-strip';
+import { FilterBar, PillSelect, ResetLink, Segmented } from '@/components/filter-bar';
 
 /*
  * «Lavoro»: la lavagna dal mockup «Area staff · Lavoro». Quattro colonne, filtro per persona, timer dal pannello
@@ -27,7 +28,6 @@ import { AgendaStrip } from '@/components/agenda-strip';
 const card = 'rounded-2xl border border-[#DCD8CE] bg-white';
 const PRIORITY_DOT: Record<string, string> = { Critica: 'bg-[#C4442A]', Alta: 'bg-[#F5C518]', Media: 'bg-[#B9BBC2]', Bassa: 'bg-[#DCD8CE]' };
 const COLUMNS: ColumnId[] = ['todo', 'doing', 'review', 'client'];
-const selectCls = 'h-9 max-w-[220px] rounded-[10px] border border-[#DCD8CE] bg-white px-2.5 text-sm text-[#141518] outline-none focus:border-[#F5C518] focus:ring-[3px] focus:ring-[#F5C518]/40';
 /* Una tinta per colonna, con una logica: carta = da fare, ambra = in lavorazione da noi, blu = da approvare tra noi, viola = in mano al cliente, verde = chiuso. */
 const COLUMN_TINT: Record<ColumnId, { head: string; dot: string; bg: string }> = {
     todo: { head: 'bg-[#F3F1EB]', dot: '#9A9DA6', bg: 'bg-white' },
@@ -225,32 +225,13 @@ export default function LavoroPage() {
                 </div>
             </header>
 
-            <div className="flex flex-wrap items-center gap-3" role="group" aria-label="Filtri">
-                <span className="flex items-center gap-1.5" role="group" aria-label="Di chi">
-                    <Chip active={mine} onClick={() => setWho(currentUser.id)}>I miei</Chip>
-                    <Chip active={who === 'team'} onClick={() => setWho('team')}>Tutta la squadra</Chip>
-                </span>
-                <label className="flex items-center gap-2 text-sm text-[#5F626B]">
-                    Persona
-                    <select
-                        value={mine || who === 'team' ? '' : (who ?? '')} onChange={(e) => setWho(e.target.value || currentUser.id)}
-                        className={cn(selectCls, who && !mine && who !== 'team' && 'border-[#141518] font-semibold text-[#141518]')}
-                    >
-                        <option value="">tutte</option>
-                        {staff.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
-                    </select>
-                </label>
-                <label className="flex items-center gap-2 text-sm text-[#5F626B]">
-                    Cliente
-                    <select value={clientFilter} onChange={(e) => setClientFilter(e.target.value)} className={cn(selectCls, clientFilter && 'border-[#141518] font-semibold text-[#141518]')}>
-                        <option value="">tutti</option>
-                        {clientOptions.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                    </select>
-                </label>
-                {(clientFilter || q || (!mine && who !== 'team')) && (
-                    <button type="button" onClick={() => { setClientFilter(''); setQ(''); setWho(currentUser.id); }} className="text-sm font-semibold text-[#8A6A00] hover:underline">Azzera</button>
-                )}
-            </div>
+            <FilterBar>
+                <Segmented value={mine ? 'mine' : who === 'team' ? 'team' : 'other'} onChange={(v) => setWho(v === 'team' ? 'team' : currentUser.id)}
+                    options={[{ value: 'mine', label: 'I miei' }, { value: 'team', label: 'Tutta la squadra' }, ...(who && !mine && who !== 'team' ? [{ value: 'other', label: usersById[who]?.name.split(' ')[0] ?? 'Persona' }] : [])]} />
+                <PillSelect label="Persona" allLabel="tutte" value={mine || who === 'team' ? '' : (who ?? '')} onChange={(v) => setWho(v || currentUser.id)} options={staff.map((u) => ({ value: u.id, label: u.name }))} />
+                <PillSelect label="Cliente" allLabel="tutti" value={clientFilter} onChange={setClientFilter} options={clientOptions.map((c) => ({ value: c.id, label: c.name }))} />
+                {(clientFilter || q || (!mine && who !== 'team')) && <ResetLink onClick={() => { setClientFilter(''); setQ(''); setWho(currentUser.id); }} />}
+            </FilterBar>
 
             <AgendaStrip now={now} userId={who === 'team' ? null : who} compact />
 
@@ -303,22 +284,3 @@ export default function LavoroPage() {
 }
 
 /** «2h30», «45 min»: i minuti come si dicono. */
-function fmtMin(min: number): string {
-    const h = Math.floor(min / 60), m = Math.round(min % 60);
-    if (h === 0) return `${m} min`;
-    return m ? `${h}h${String(m).padStart(2, '0')}` : `${h}h`;
-}
-
-function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
-    return (
-        <button
-            type="button" onClick={onClick} aria-pressed={active}
-            className={cn(
-                'h-8 rounded-full px-3 text-[13px] font-semibold focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#F5C518]',
-                active ? 'bg-[#141518] text-white' : 'border border-[#DCD8CE] bg-white text-[#141518] hover:bg-[#FAF9F5]',
-            )}
-        >
-            {children}
-        </button>
-    );
-}

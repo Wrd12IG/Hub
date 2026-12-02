@@ -35,6 +35,10 @@
     {
       "path": "/api/cron/dealer-kpi",
       "schedule": "30 4 * * *"
+    },
+    {
+      "path": "/api/cron/sync-calendari",
+      "schedule": "50 5 * * *"
     }
   ]
 }

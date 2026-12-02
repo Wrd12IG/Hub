@@ -18,6 +18,7 @@ import { ClientMark } from '@/components/client-mark';
 import { TaskDetailDrawer } from '@/components/task-detail-drawer';
 import { CalendarActivityForm } from '@/components/calendar-activity-form';
 import { LavoroNav } from '@/components/lavoro-nav';
+import { Divider, FilterBar, PillSelect, ResetLink, Segmented, Toggle } from '@/components/filter-bar';
 
 /*
  * «Calendario»: scadenze dei task, attività (personali e dei calendari condivisi), assenze e uscite dei contenuti, nel
@@ -26,7 +27,6 @@ import { LavoroNav } from '@/components/lavoro-nav';
  */
 
 const card = 'rounded-2xl border border-[#DCD8CE] bg-white';
-const selectCls = 'h-9 max-w-[220px] rounded-[10px] border border-[#DCD8CE] bg-white px-2.5 text-sm text-[#141518] outline-none focus:border-[#F5C518] focus:ring-[3px] focus:ring-[#F5C518]/40';
 const KIND_LABEL: Record<ItemKind, string> = { task: 'Scadenze', activity: 'Attività', absence: 'Assenze', publication: 'Uscite contenuti' };
 const KIND_DOT: Record<ItemKind, string> = { task: '#F5C518', activity: '#0E8A7E', absence: '#C4442A', publication: '#2E63E8' };
 const WEEKDAYS = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
@@ -130,7 +130,7 @@ export default function CalendarioPage() {
             >
                 {it.when && <span className="shrink-0 font-semibold tabular-nums">{it.when.replace(/^(dalle|fino alle) /, '').slice(0, 5)}</span>}
                 {it.kind === 'task' && client && !dense && <ClientMark client={client} size={16} />}
-                <span className="min-w-0 flex-1 truncate">{it.kind === 'task' && client && dense ? <span className="font-semibold">{client.name.split(' ')[0]} · </span> : null}{it.title}</span>
+                <span className="min-w-0 flex-1 truncate">{it.kind === 'task' && client && dense ? <span className="font-semibold">{client.name.split(' ')[0]} · </span> : null}{it.title}{it.kind === 'activity' && (it.source as CalendarActivity).resource ? <span className="text-[#5F626B]"> · {(it.source as CalendarActivity).resource}</span> : null}</span>
                 {people.length > 0 && !mine && <span className="shrink-0 text-[10px] font-semibold text-[#5F626B]">{people.length === 1 ? getInitials(people[0].name) : `${people.length}p`}</span>}
             </button>
         );
@@ -148,7 +148,7 @@ export default function CalendarioPage() {
                     <span className="w-[92px] shrink-0 text-xs font-semibold text-[#5F626B]">{it.when ?? (it.kind === 'task' ? 'scadenza' : it.kind === 'publication' ? 'esce' : 'tutto il giorno')}</span>
                     {client && <ClientMark client={client} size={24} />}
                     <span className="flex min-w-0 flex-1 flex-col">
-                        <span className={cn('truncate text-sm font-semibold', it.late && 'text-[#C4442A]')}>{it.title}</span>
+                        <span className="flex items-center gap-2"><span className={cn('truncate text-sm font-semibold', it.late && 'text-[#C4442A]')}>{it.title}</span>{it.kind === 'activity' && (it.source as CalendarActivity).resource && <span className="shrink-0 rounded-full bg-[#F3F1EB] px-2 text-[11px] font-semibold">{(it.source as CalendarActivity).resource}</span>}</span>
                         <span className="truncate text-xs text-[#5F626B]">
                             {client?.name}{client && (it.calendarId || it.status) ? ' · ' : ''}
                             {it.calendarId && calById[it.calendarId]?.name}{it.kind === 'task' && it.status}
@@ -190,45 +190,20 @@ export default function CalendarioPage() {
                     <button type="button" onClick={() => move(1)} aria-label="Periodo successivo" className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] border border-[#DCD8CE] bg-white hover:bg-[#FAF9F5]"><ChevronRight className="h-4 w-4" /></button>
                     <h2 className="ml-2 text-lg font-semibold tracking-[-0.3px]">{periodLabel}</h2>
                 </div>
-                <span className="flex items-center gap-1.5" role="group" aria-label="Vista">
-                    {(['month', 'week', 'agenda'] as ViewMode[]).map((v) => <Chip key={v} active={view === v} onClick={() => setView(v)}>{v === 'month' ? 'Mese' : v === 'week' ? 'Settimana' : 'Agenda'}</Chip>)}
-                </span>
+                <Segmented value={view} onChange={(v) => setView(v as ViewMode)} options={[{ value: 'month', label: 'Mese' }, { value: 'week', label: 'Settimana' }, { value: 'agenda', label: 'Agenda' }]} />
             </div>
 
             {/* filtri */}
-            <div className="flex flex-wrap items-center gap-3" role="group" aria-label="Filtri">
-                <span className="flex items-center gap-1.5" role="group" aria-label="Di chi">
-                    <Chip active={mine} onClick={() => setWho(currentUser.id)}>I miei</Chip>
-                    <Chip active={who === 'team'} onClick={() => setWho('team')}>Tutta la squadra</Chip>
-                </span>
-                <label className="flex items-center gap-2 text-sm text-[#5F626B]">Persona
-                    <select value={mine || who === 'team' ? '' : (who ?? '')} onChange={(e) => setWho(e.target.value || currentUser.id)} className={cn(selectCls, who && !mine && who !== 'team' && 'border-[#141518] font-semibold text-[#141518]')}>
-                        <option value="">tutte</option>
-                        {staff.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
-                    </select>
-                </label>
-                <label className="flex items-center gap-2 text-sm text-[#5F626B]">Cliente
-                    <select value={clientFilter} onChange={(e) => setClientFilter(e.target.value)} className={cn(selectCls, clientFilter && 'border-[#141518] font-semibold text-[#141518]')}>
-                        <option value="">tutti</option>
-                        {clientOptions.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                    </select>
-                </label>
-                <label className="flex items-center gap-2 text-sm text-[#5F626B]">Calendario
-                    <select value={calendarFilter} onChange={(e) => setCalendarFilter(e.target.value)} className={cn(selectCls, calendarFilter !== 'all' && 'border-[#141518] font-semibold text-[#141518]')}>
-                        <option value="all">tutto</option>
-                        <option value="personale">solo personali</option>
-                        {calendars.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                    </select>
-                </label>
-                <span className="flex items-center gap-1.5" role="group" aria-label="Cosa mostrare">
-                    {(Object.keys(KIND_LABEL) as ItemKind[]).map((k) => (
-                        <button key={k} type="button" onClick={() => toggleShow(k)} aria-pressed={show[k]} className={cn('inline-flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-[13px] font-semibold', show[k] ? 'border-[#DCD8CE] bg-white text-[#141518]' : 'border-transparent bg-transparent text-[#9A9DA6] line-through')}>
-                            <span className="h-2 w-2 rounded-full" style={{ background: show[k] ? KIND_DOT[k] : '#DCD8CE' }} />{KIND_LABEL[k]}
-                        </button>
-                    ))}
-                </span>
-                {!isDefault && <button type="button" onClick={() => { setWho(currentUser.id); setClientFilter(''); setCalendarFilter('all'); setShow(DEFAULT_SHOW); }} className="text-sm font-semibold text-[#8A6A00] hover:underline">Azzera</button>}
-            </div>
+            <FilterBar>
+                <Segmented value={mine ? 'mine' : who === 'team' ? 'team' : 'other'} onChange={(v) => setWho(v === 'team' ? 'team' : currentUser.id)}
+                    options={[{ value: 'mine', label: 'I miei' }, { value: 'team', label: 'Tutta la squadra' }, ...(who && !mine && who !== 'team' ? [{ value: 'other', label: usersById[who]?.name.split(' ')[0] ?? 'Persona' }] : [])]} />
+                <PillSelect label="Persona" allLabel="tutte" value={mine || who === 'team' ? '' : (who ?? '')} onChange={(v) => setWho(v || currentUser.id)} options={staff.map((u) => ({ value: u.id, label: u.name }))} />
+                <PillSelect label="Cliente" allLabel="tutti" value={clientFilter} onChange={setClientFilter} options={clientOptions.map((c) => ({ value: c.id, label: c.name }))} />
+                <PillSelect label="Calendario" allLabel="tutto" value={calendarFilter} onChange={setCalendarFilter} options={[{ value: 'all', label: 'tutto' }, { value: 'personale', label: 'solo personali' }, ...calendars.map((c) => ({ value: c.id, label: c.name }))]} />
+                <Divider />
+                {(Object.keys(KIND_LABEL) as ItemKind[]).map((k) => <Toggle key={k} on={show[k]} onClick={() => toggleShow(k)} color={KIND_DOT[k]}>{KIND_LABEL[k]}</Toggle>)}
+                {!isDefault && <ResetLink onClick={() => { setWho(currentUser.id); setClientFilter(''); setCalendarFilter('all'); setShow(DEFAULT_SHOW); }} />}
+            </FilterBar>
 
             {/* mese */}
             {view === 'month' && (
@@ -352,16 +327,5 @@ export default function CalendarioPage() {
 
             <TaskDetailDrawer taskId={openTaskId} onClose={() => setOpenTaskId(null)} />
         </div>
-    );
-}
-
-function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
-    return (
-        <button
-            type="button" onClick={onClick} aria-pressed={active}
-            className={cn('h-8 rounded-full px-3 text-[13px] font-semibold focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#F5C518]', active ? 'bg-[#141518] text-white' : 'border border-[#DCD8CE] bg-white text-[#141518] hover:bg-[#FAF9F5]')}
-        >
-            {children}
-        </button>
     );
 }

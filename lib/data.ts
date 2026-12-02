@@ -231,6 +231,11 @@ export interface CalendarActivity {
     userId?: string;
     /** Tutte le persone dell'attività, la principale per prima: uno shooting lo fanno in due o tre. */
     userIds?: string[];
+    /** Importata da un calendario esterno (UID dell'evento iCal): la sincronizzazione la aggiorna e la toglie. */
+    externalId?: string;
+    externalSource?: 'google-ics';
+    /** La risorsa del calendario condiviso prenotata (es. «Renault R5»). */
+    resource?: string | null;
     clientId?: string;  // Legacy - single client
     clientIds?: string[]; // New - multiple clients
     /** Calendario condiviso (es. «Shooting»): se c'è, l'attività la vedono tutti, non solo chi l'ha creata. */
@@ -247,6 +252,16 @@ export interface SharedCalendar {
     description?: string;
     createdBy?: string;
     createdAt?: string;
+    /** Google Calendar collegato: l'«indirizzo segreto in formato iCal». Lo legge solo il server (route admin e cron). */
+    icsUrl?: string;
+    /** La persona a cui intestare le attività importate (gli eventi di Google non hanno un assegnatario dell'Hub). */
+    defaultUserId?: string;
+    lastSyncAt?: string;
+    lastSync?: { created: number; updated: number; removed: number; skippedRecurring: number; total: number; error?: string };
+    /** Le risorse del calendario (per lo Shooting: le macchine). Un'attività ne prenota una; se è già presa, il modulo avvisa. */
+    resources?: string[];
+    /** Come chiamarle nel modulo («Macchina», «Sala», «Attrezzatura»). */
+    resourceLabel?: string;
 }
 
 export interface CalendarActivityPreset {

@@ -1,0 +1,77 @@
+/**
+ * lib/calendar-sync.ts
+ *
+ * Sincronizza un calendario condiviso dell'Hub con un Google Calendar (o qualunque iCal): scarica il file, lo legge con
+ * lib/ics.ts e applica il piano alle calendarActivities (Admin SDK, lato server). Lo chiamano la route admin
+ * «Sincronizza adesso» e il cron giornaliero.
+ */
+import { adminDb } from './firebase-admin';
+import { noteOf, parseIcs, syncPlan, type IcsEvent, type SyncExisting } from './ics';
+import type { SharedCalendar } from './data';
+
+export interface SyncResult { created: number; updated: number; removed: number; skippedRecurring: number; total: number; error?: string }
+
+/** Solo https e solo indirizzi che somigliano a un calendario: niente URL interni o file strani. */
+export function isAcceptableIcsUrl(url: string): boolean {
+    try {
+        const u = new URL(url.trim());
+        if (u.protocol !== 'https:') return false;
+        if (/^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(u.hostname)) return false;
+        return true;
+    } catch { return false; }
+}
+
+const WINDOW_DAYS_BACK = 30;
+
+export async function syncSharedCalendar(calendarId: string, opts: { now?: Date; fetchImpl?: typeof fetch } = {}): Promise<SyncResult> {
+    const now = opts.now ?? new Date();
+    const f = opts.fetchImpl ?? fetch;
+    const ref = adminDb.collection('calendars').doc(calendarId);
+    const snap = await ref.get();
+    if (!snap.exists) throw new Error('Calendario non trovato');
+    const cal = { id: snap.id, ...(snap.data() as Omit<SharedCalendar, 'id'>) };
+    if (!cal.icsUrl || !isAcceptableIcsUrl(cal.icsUrl)) throw new Error('Questo calendario non ha un indirizzo iCal valido');
+    const userId = cal.defaultUserId || cal.createdBy || '';
+
+    const finish = async (r: SyncResult) => {
+        await ref.set({ lastSyncAt: now.toISOString(), lastSync: r }, { merge: true });
+        return r;
+    };
+
+    let text: string;
+    try {
+        const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 20_000);
+        const res = await f(cal.icsUrl, { signal: ctrl.signal, headers: { 'User-Agent': 'WRDigital-Hub/1.0' }, cache: 'no-store' as RequestCache });
+        clearTimeout(t);
+        if (!res.ok) return finish({ created: 0, updated: 0, removed: 0, skippedRecurring: 0, total: 0, error: `Google ha risposto ${res.status}` });
+        text = await res.text();
+    } catch (e: any) {
+        return finish({ created: 0, updated: 0, removed: 0, skippedRecurring: 0, total: 0, error: e?.name === 'AbortError' ? 'Google non ha risposto in tempo' : (e?.message || 'Scaricamento non riuscito') });
+    }
+    if (!/BEGIN:VCALENDAR/.test(text)) return finish({ created: 0, updated: 0, removed: 0, skippedRecurring: 0, total: 0, error: "L'indirizzo non restituisce un calendario iCal" });
+
+    const events = parseIcs(text);
+    const since = new Date(now.getTime() - WINDOW_DAYS_BACK * 86_400_000);
+    const existingSnap = await adminDb.collection('calendarActivities').where('calendarId', '==', calendarId).get();
+    const existing: SyncExisting[] = existingSnap.docs
+        .filter((d) => d.get('externalId'))
+        .map((d) => ({ id: d.id, externalId: String(d.get('externalId')), title: String(d.get('title') ?? ''), startTime: d.get('startTime'), endTime: d.get('endTime'), notes: d.get('notes') ?? undefined }));
+    const plan = syncPlan(events, existing, since);
+
+    const toDoc = (ev: IcsEvent) => ({
+        title: ev.title, startTime: ev.start, endTime: ev.end, notes: noteOf(ev) || null,
+        calendarId, color: cal.color || null, externalId: ev.uid, externalSource: 'google-ics',
+    });
+    let batch = adminDb.batch(); let n = 0;
+    const flush = async () => { if (n) { await batch.commit(); batch = adminDb.batch(); n = 0; } };
+    const tick = async () => { n++; if (n >= 400) await flush(); };
+    for (const ev of plan.create) {
+        batch.set(adminDb.collection('calendarActivities').doc(), { ...toDoc(ev), userId, userIds: userId ? [userId] : [], clientIds: [], createdAt: now.toISOString() });
+        await tick();
+    }
+    for (const { id, ev } of plan.update) { batch.set(adminDb.collection('calendarActivities').doc(id), toDoc(ev), { merge: true }); await tick(); }
+    for (const id of plan.remove) { batch.delete(adminDb.collection('calendarActivities').doc(id)); await tick(); }
+    await flush();
+
+    return finish({ created: plan.create.length, updated: plan.update.length, removed: plan.remove.length, skippedRecurring: plan.skippedRecurring, total: events.filter((e) => !e.recurring && !e.cancelled).length });
+}
