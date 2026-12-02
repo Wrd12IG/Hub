@@ -12,7 +12,7 @@ import { isLate } from '@/lib/lavoro';
 import { cn, getInitials, getUserAvatar } from '@/lib/utils';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { toast } from 'sonner';
-import { deleteTask, duplicateTask, updateTask } from '@/lib/actions';
+import { deleteTask, updateTask } from '@/lib/actions';
 import { taskPeople } from '@/lib/task-people';
 import { approvalAttachment, availableDecisions, DECISION_LABEL, needsAttachmentToSend, rejectionUpdate, type TaskDecision } from '@/lib/task-decisions';
 import { playSound } from '@/lib/sounds';
@@ -45,6 +45,7 @@ const STATUS_TONE: Record<string, string> = {
 export function TaskDetailDrawer({ taskId, onClose }: { taskId: string | null; onClose: () => void }) {
     const { tasksById, users, clientsById, projectsById, activityTypes, currentUser, permissions, startTimer, stopTimer, isTimerRunning, refetchData } = useLayoutData();
     const [editing, setEditing] = useState(false);
+    const [copying, setCopying] = useState(false); // Duplica: il modulo precompilato, si sistema e si salva
     const [chatting, setChatting] = useState(false);
     const [decision, setDecision] = useState<TaskDecision | null>(null);
     const [busy, setBusy] = useState(false);
@@ -62,15 +63,6 @@ export function TaskDetailDrawer({ taskId, onClose }: { taskId: string | null; o
     const assignee = task.assignedUserId ? usersById[task.assignedUserId] : undefined;
     const others = taskPeople(task).slice(1).map((id) => usersById[id]).filter(Boolean);
     const creator = task.createdBy ? usersById[task.createdBy] : undefined;
-    const duplicate = async () => {
-        if (!currentUser) return;
-        try {
-            await duplicateTask(task, currentUser.id);
-            await refetchData('tasks');
-            toast.success(`Duplicato: «Copia di ${task.title}» è in Da Fare, senza scadenza`);
-            onClose();
-        } catch (e: any) { toast.error(e.message || 'Duplicazione non riuscita'); }
-    };
     const decisions = availableDecisions(task, { canApprove, isAdmin });
     const openDecision = (d: TaskDecision) => { setForm({ url: '', name: '', reason: '', newDueDate: '', sendEmail: true }); setDecision(d); };
     /** Esegue la decisione scelta nella finestrella: stessa logica dell'elenco classico, scritta con updateTask/deleteTask. */
@@ -122,7 +114,7 @@ export function TaskDetailDrawer({ taskId, onClose }: { taskId: string | null; o
 
     return (
         <>
-            <Dialog open={!!taskId && !editing} onOpenChange={(o) => !o && onClose()}>
+            <Dialog open={!!taskId && !editing && !copying} onOpenChange={(o) => !o && onClose()}>
                 <DialogContent className="flex max-h-[92vh] w-[min(96vw,1040px)] max-w-none flex-col gap-0 overflow-y-auto border-[#DCD8CE] bg-[#F3F1EB] p-0 text-[#141518]" style={{ fontFamily: 'var(--font-instrument), ui-sans-serif, system-ui' }}>
                     {/* testata */}
                     <div className="flex flex-col gap-3 border-b border-[#DCD8CE] bg-white px-6 pb-5 pt-6">
@@ -146,7 +138,7 @@ export function TaskDetailDrawer({ taskId, onClose }: { taskId: string | null; o
                                 : <button type="button" onClick={() => startTimer(task)} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#F5C518] px-3 text-sm font-semibold text-[#141518] hover:bg-[#E9BA12]"><Play className="h-3.5 w-3.5" />Timer</button>)}
                             <button type="button" onClick={() => setEditing(true)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#DCD8CE] bg-white px-3 text-sm font-semibold hover:bg-[#FAF9F5]"><Pencil className="h-3.5 w-3.5" />Modifica</button>
                             <button type="button" onClick={() => setChatting(true)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#DCD8CE] bg-white px-3 text-sm font-semibold hover:bg-[#FAF9F5]"><MessageSquare className="h-3.5 w-3.5" />Chat</button>
-                            <button type="button" onClick={duplicate} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#DCD8CE] bg-white px-3 text-sm font-semibold hover:bg-[#FAF9F5]"><Copy className="h-3.5 w-3.5" />Duplica</button>
+                            <button type="button" onClick={() => setCopying(true)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#DCD8CE] bg-white px-3 text-sm font-semibold hover:bg-[#FAF9F5]"><Copy className="h-3.5 w-3.5" />Duplica</button>
                             <span className="ml-auto flex flex-wrap gap-2">
                                 {decisions.includes('approve') && <button type="button" onClick={() => openDecision('approve')} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#1F8A5B] px-3 text-sm font-semibold text-white hover:bg-[#19744C]"><Check className="h-3.5 w-3.5" />Approva</button>}
                                 {decisions.includes('reject') && <button type="button" onClick={() => openDecision('reject')} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E8B4A6] bg-white px-3 text-sm font-semibold text-[#C4442A] hover:bg-[#FBEFEC]"><X className="h-3.5 w-3.5" />Rifiuta</button>}
@@ -270,6 +262,15 @@ export function TaskDetailDrawer({ taskId, onClose }: { taskId: string | null; o
                             <button type="button" disabled={busy} onClick={() => setDecision(null)} className="h-9 rounded-lg px-3 text-sm font-semibold text-[#5F626B] hover:bg-[#F3F1EB]">Annulla</button>
                             <button type="button" disabled={busy} onClick={runDecision} className={cn('h-9 rounded-lg px-4 text-sm font-semibold text-white disabled:opacity-60', decision === 'delete' || decision === 'reject' ? 'bg-[#C4442A] hover:bg-[#A93A23]' : decision === 'approve' ? 'bg-[#1F8A5B] hover:bg-[#19744C]' : 'bg-[#141518] hover:bg-[#2B2D33]')}>{busy ? 'Un attimo…' : DECISION_LABEL[decision]}</button>
                         </div>
+                    </DialogContent>
+                </Dialog>
+            )}
+            {copying && (
+                <Dialog open onOpenChange={(o) => !o && setCopying(false)}>
+                    <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
+                        <DialogTitle>Duplica: {task.title}</DialogTitle>
+                        <p className="-mt-2 text-sm text-muted-foreground">Sistema titolo, scadenza e chi ci lavora, poi crea la copia. Tempo, commenti e allegati non si copiano.</p>
+                        <TaskForm copyOf={task} onSuccess={async () => { setCopying(false); await refetchData('tasks'); toast.success('Copia creata'); onClose(); }} onCancel={() => setCopying(false)} />
                     </DialogContent>
                 </Dialog>
             )}

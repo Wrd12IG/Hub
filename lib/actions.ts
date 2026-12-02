@@ -1,5 +1,6 @@
 // Firebase actions for CRUD operations
 import { isValidReaction, toggleReaction } from './chat-reactions';
+import { activityPeople } from './activity-people';
 import { db } from './firebase';
 import {
     collection,
@@ -583,14 +584,11 @@ export async function addCalendarActivity(data: Omit<CalendarActivity, 'id'>, cr
         createdAt: Timestamp.now(),
     });
 
-    // Send notification if activity is assigned to a user AND it's not the creator
-    if (data.userId && data.userId !== createdBy) {
-        try {
-            const activity = { ...data, id: docRef.id } as CalendarActivity;
-            await notifyCalendarEvent(activity, data.userId);
-        } catch (error) {
-            console.error('Error sending calendar notification:', error);
-        }
+    // Avvisa tutte le persone dell'attività (non chi la sta creando)
+    const activity = { ...data, id: docRef.id } as CalendarActivity;
+    for (const uid of activityPeople(data)) {
+        if (uid === createdBy) continue;
+        try { await notifyCalendarEvent(activity, uid); } catch (error) { console.error('Error sending calendar notification:', error); }
     }
 
     return docRef.id;

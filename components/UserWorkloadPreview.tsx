@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
+import { isActivityOf } from '@/lib/activity-people';
 import { format, isToday, isYesterday, isTomorrow, addDays, subDays, startOfWeek, endOfWeek, startOfMonth, endOfMonth } from 'date-fns';
 import { it } from 'date-fns/locale';
 import { WorkloadSphere } from '@/components/WorkloadSphere';
@@ -70,7 +71,7 @@ export function UserWorkloadPreview({
 
   const userActivities = (calendarActivities || []).filter(
     (a) =>
-      a.userId === userId &&
+      isActivityOf(a, userId) &&
       a.id !== excludeActivityId &&
       (a.startTime || (a as any).start) &&
       (a.endTime || (a as any).end)

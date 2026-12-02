@@ -63,6 +63,7 @@ import { motion } from "framer-motion"
 import { useAuthToken } from "@/hooks/use-auth-token"
 import { getAttachmentUrl } from "@/lib/attachment-url"
 import { RichTextEditor } from "@/components/ui/rich-text-editor"
+import { duplicateFields } from "@/lib/task-people"
 
 const formSchema = z.object({
     title: z.string().min(2, {
@@ -96,13 +97,17 @@ const formSchema = z.object({
 
 interface TaskFormProps {
     task?: Task | null
+    /** Duplica: il modulo parte precompilato da questo task (senza storia) e crea un task nuovo al salvataggio. */
+    copyOf?: Task | null
     defaultClientId?: string
     initialDate?: Date
     onSuccess?: () => void
     onCancel?: () => void
 }
 
-export default function TaskForm({ task, defaultClientId, initialDate, onSuccess, onCancel }: TaskFormProps) {
+export default function TaskForm({ task, copyOf, defaultClientId, initialDate, onSuccess, onCancel }: TaskFormProps) {
+    // I valori di partenza: il task da modificare, oppure la copia (nuovo task) di un altro
+    const seed: Partial<Task> | null = task ?? (copyOf ? duplicateFields(copyOf) : null)
     const { clients, allProjects: projects, users, currentUser, activityTypes, allTasks, calendarActivities, taskPrioritySettings } = useLayoutData()
     const { toast } = useToast()
     const router = useRouter()
@@ -112,27 +117,27 @@ export default function TaskForm({ task, defaultClientId, initialDate, onSuccess
     const fileInputRef = React.useRef<HTMLInputElement>(null)
     const [pendingFiles, setPendingFiles] = React.useState<{ file: File; url: string }[]>([])
     const [isUploading, setIsUploading] = React.useState(false)
-    const [useAutoDueDate, setUseAutoDueDate] = React.useState(!task && !initialDate) // Auto scadenza per nuovi task
+    const [useAutoDueDate, setUseAutoDueDate] = React.useState(!seed && !initialDate) // Auto scadenza per nuovi task
     const [suggestedDuration, setSuggestedDuration] = React.useState<number | null>(null)
 
     const form = useForm<z.infer<typeof formSchema>>({
         resolver: zodResolver(formSchema),
         defaultValues: {
-            title: task?.title || "",
-            description: task?.description || "",
-            status: task ? task.status : "Da Fare",
-            priority: task ? task.priority : "Media",
-            dueDate: task?.dueDate ? new Date(task.dueDate) : initialDate,
-            estimatedDuration: task?.estimatedDuration?.toString() || "0",
-            clientId: task?.clientId || defaultClientId || "",
-            projectId: task?.projectId || "nessuno",
-            assignedUserId: task?.assignedUserId || "nessuno",
-            assignedUserIds: task?.assignedUserIds || [],
-            activityType: task?.activityType || "",
-            attachments: (task?.attachments || []) as any,
-            dependencies: task?.dependencies || [],
-            requiresTwoStepApproval: task?.requiresTwoStepApproval || false,
-            skipAttachmentOnApproval: task?.skipAttachmentOnApproval || false,
+            title: seed?.title || "",
+            description: seed?.description || "",
+            status: seed?.status ? seed.status : "Da Fare",
+            priority: seed?.priority ? seed.priority : "Media",
+            dueDate: seed?.dueDate ? new Date(seed.dueDate) : initialDate,
+            estimatedDuration: seed?.estimatedDuration?.toString() || "0",
+            clientId: seed?.clientId || defaultClientId || "",
+            projectId: seed?.projectId || "nessuno",
+            assignedUserId: seed?.assignedUserId || "nessuno",
+            assignedUserIds: seed?.assignedUserIds || [],
+            activityType: seed?.activityType || "",
+            attachments: (seed?.attachments || []) as any,
+            dependencies: seed?.dependencies || [],
+            requiresTwoStepApproval: seed?.requiresTwoStepApproval || false,
+            skipAttachmentOnApproval: seed?.skipAttachmentOnApproval || false,
             sendEmailNotification: true, // Default true come richiesto
         },
     })
@@ -162,7 +167,7 @@ export default function TaskForm({ task, defaultClientId, initialDate, onSuccess
        nulla — peggio del problema. Si salvano i nomi e si dice quali
        riallegare. */
     const draftKey = currentUser?.id
-        ? `task:${currentUser.id}:${task?.id ?? `new:${defaultClientId ?? '-'}`}`
+        ? `task:${currentUser.id}:${task?.id ?? (copyOf ? `copy:${copyOf.id}` : `new:${defaultClientId ?? '-'}`)}`
         : null
     const { draft, save: saveDraft, clear: clearDraft, dismiss: dismissDraft } = useFormDraft<Record<string, any>>(draftKey)
     const [draftRestored, setDraftRestored] = React.useState(false)
@@ -1116,7 +1121,7 @@ export default function TaskForm({ task, defaultClientId, initialDate, onSuccess
                     )}
                     <Button type="submit" disabled={isLoading || isUploading} className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90 gap-2">
                         {(isLoading || isUploading) && <Loader2 className="h-4 w-4 animate-spin" />}
-                        {isUploading ? "Caricamento file..." : isLoading ? "Salvataggio..." : (task ? "Salva Modifiche" : "Crea Task")}
+                        {isUploading ? "Caricamento file..." : isLoading ? "Salvataggio..." : (task ? "Salva Modifiche" : copyOf ? "Crea la copia" : "Crea Task")}
                     </Button>
                 </div>
             </form>
