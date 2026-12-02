@@ -79,8 +79,9 @@ export default function LavoroPage() {
         const running = isTimerRunning(t.id);
         const days = col === 'client' ? waitingDays(t, now) : null;
         const color = t.activityType ? typeColor[t.activityType] : undefined;
-        const spentMin = t.timeSpent || 0;
-        const estMin = (t.estimatedDuration || 0) * 60;
+        // Nell'Hub timeSpent è in secondi (lo scrive il timer) e estimatedDuration in minuti (lo scrive il form del task)
+        const spentMin = Math.round((t.timeSpent || 0) / 60);
+        const estMin = t.estimatedDuration || 0;
         const over = estMin > 0 && spentMin > estMin;
         const pct = estMin > 0 ? Math.min(100, Math.round((spentMin / estMin) * 100)) : 0;
         const comments = t.comments?.length ?? 0;
