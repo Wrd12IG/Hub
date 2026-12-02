@@ -525,7 +525,7 @@ export function CalendarActivityForm({ activity, initialDate, defaultCalendarId,
                         render={({ field }) => (
                             <FormItem>
                                 <FormLabel>
-                                    Chi <span className="font-normal text-muted-foreground">(anche più persone: la prima è la referente)</span>
+                                    Chi
                                 </FormLabel>
                                 <PeopleMultiSelect value={field.value || []} onChange={field.onChange} users={staffUsers} />
                                 <FormMessage />
