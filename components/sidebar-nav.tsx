@@ -57,7 +57,7 @@ import {
   TrendingUp,
   Car,
   ScanSearch,
-  UserCog, LayoutDashboard, KanbanSquare, Users } from 'lucide-react';
+  UserCog, LayoutDashboard, KanbanSquare, Users, CalendarDays } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
@@ -110,6 +110,7 @@ export const allNavItems: NavItem[] = [
 
   // Team — verde
   { href: '/calendar', icon: Calendar, label: 'Calendario', color: 'text-emerald-400' },
+  { href: '/calendari', icon: CalendarDays, label: 'Calendari condivisi', color: 'text-amber-400', altHrefs: ['/calendar'] },
   { href: '/absences', icon: UserRoundX, label: 'Assenze', color: 'text-emerald-400' },
   { href: '/chat', icon: MessageSquare, label: 'Chat', color: 'text-emerald-400' },
 

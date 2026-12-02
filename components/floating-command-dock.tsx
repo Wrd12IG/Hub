@@ -70,6 +70,7 @@ const allNavItems: DockNavItem[] = [
     { href: '/tasks', icon: ClipboardList, label: 'Tasks', short: 'Task', color: 'text-blue-500', group: 'lavoro' },
     { href: '/projects', icon: LayoutGrid, label: 'Progetti', color: 'text-blue-500', group: 'lavoro' },
     { href: '/calendar', icon: Calendar, label: 'Calendario', color: 'text-blue-500', group: 'lavoro' },
+    { href: '/calendari', icon: CalendarDays, label: 'Calendari condivisi', short: 'Condivisi', color: 'text-amber-500', group: 'lavoro', altHrefs: ['/calendar'] },
     // Clienti
     { href: '/clienti', icon: Users, label: 'Clienti', color: 'text-amber-500', group: 'clienti', altHrefs: ['/clients'] },
     { href: '/clients', icon: Users, label: 'Clienti (classica)', short: 'Classica', color: 'text-cyan-500', group: 'clienti' },

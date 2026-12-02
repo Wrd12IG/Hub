@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { ACTIVE_ACTIONS, ALL_ITEMS, ALL_PAGE_ITEMS, INACTIVE_ACTIONS, PAGE_GROUPS, changedCount, has, isLockedOn, toggle } from '../admin-permissions-model';
 
 // Le chiavi che il Hub aveva nella vecchia tabella: vanno tutte ritrovate, senza perderne né rinominarne. «/cruscotto» è la home dello staff aggiunta dopo.
-const OLD_PAGES = ['/cruscotto', '/oggi', '/clienti', '/lavoro', '/dashboard', '/tasks', '/projects', '/calendar', '/editorial-plan', '/clients', '/briefs', '/social-strategies', '/absences', '/chat', '/documents', '/reports', '/admin/recurring-tasks', '/admin/recurring-projects', '/admin'];
+const OLD_PAGES = ['/cruscotto', '/oggi', '/clienti', '/lavoro', '/calendari', '/dashboard', '/tasks', '/projects', '/calendar', '/editorial-plan', '/clients', '/briefs', '/social-strategies', '/absences', '/chat', '/documents', '/reports', '/admin/recurring-tasks', '/admin/recurring-projects', '/admin'];
 // Le sole azioni rimaste; le altre cinque sono state tolte perché senza effetto né motivo (vedi il commento nel modello)
 const KEPT_ACTIONS = ['_create-task', '_approve-tasks', '_create-recurring-projects', '_view-financials'];
 const REMOVED_ACTIONS = ['_manage-users', '_delete-task', '_manage-clients', '_approve-absences', '_manage-editorial-plan'];

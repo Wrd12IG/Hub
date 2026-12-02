@@ -167,6 +167,8 @@ export interface Task {
     clientId: string;
     projectId?: string;
     assignedUserId?: string;
+    /** Altre persone che ci lavorano insieme alla principale (lib/task-people.ts). */
+    assignedUserIds?: string[];
     createdBy?: string;
     activityType?: string;
     dependencies?: string[];
@@ -228,7 +230,19 @@ export interface CalendarActivity {
     userId?: string;
     clientId?: string;  // Legacy - single client
     clientIds?: string[]; // New - multiple clients
+    /** Calendario condiviso (es. «Shooting»): se c'è, l'attività la vedono tutti, non solo chi l'ha creata. */
+    calendarId?: string | null;
     notes?: string;
+    createdAt?: string;
+}
+
+/** Un calendario condiviso («Shooting», «Eventi clienti», «Ferie agenzia»…): le sue attività le vedono tutti. */
+export interface SharedCalendar {
+    id: string;
+    name: string;
+    color?: string;
+    description?: string;
+    createdBy?: string;
     createdAt?: string;
 }
 

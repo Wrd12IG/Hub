@@ -42,6 +42,7 @@ import { Client } from '@/lib/data';
 // Remove complex UI imports to simplify debugging and fix crash
 
 import { useLayoutData } from '@/app/(app)/layout-context';
+import { useSharedCalendars } from '@/hooks/useSharedCalendars';
 import { addCalendarActivity, updateCalendarActivity } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
 import { CalendarActivity } from '@/lib/data';
@@ -141,6 +142,7 @@ const ClientMultiSelect = ({
 
 const formSchema = z.object({
     presetId: z.string().optional(),
+    calendarId: z.string().optional(),
     title: z.string().min(1, "Il titolo è obbligatorio"),
     userId: z.string().min(1, "Seleziona un utente"),
     clientIds: z.array(z.string()).optional(),
@@ -168,12 +170,15 @@ const formSchema = z.object({
 interface CalendarActivityFormProps {
     activity?: CalendarActivity | null;
     initialDate?: Date;
+    /** Calendario condiviso preselezionato (es. da «Nuova attività» nella pagina del calendario Shooting). */
+    defaultCalendarId?: string;
     onSuccess?: () => void;
     onCancel?: () => void;
 }
 
-export function CalendarActivityForm({ activity, initialDate, onSuccess, onCancel }: CalendarActivityFormProps) {
+export function CalendarActivityForm({ activity, initialDate, defaultCalendarId, onSuccess, onCancel }: CalendarActivityFormProps) {
     const { users, clients, calendarActivityPresets, refetchData, currentUser, allTasks, calendarActivities } = useLayoutData();
+    const { calendars: sharedCalendars } = useSharedCalendars();
     const { toast } = useToast();
 
     // Initial values - supporta sia startTime/endTime che start/end (legacy)
@@ -182,6 +187,7 @@ export function CalendarActivityForm({ activity, initialDate, onSuccess, onCance
 
     const defaultValues = activity ? {
         presetId: activity.presetId || '',
+        calendarId: activity.calendarId || 'personale',
         title: activity.title,
         userId: activity.userId || '',
         clientIds: activity.clientIds || (activity.clientId ? [activity.clientId] : []),
@@ -193,6 +199,7 @@ export function CalendarActivityForm({ activity, initialDate, onSuccess, onCance
         notes: activity.description || activity.notes || '',
     } : {
         presetId: '',
+        calendarId: defaultCalendarId || 'personale',
         title: '',
         userId: '',
         clientIds: [],
@@ -239,6 +246,7 @@ export function CalendarActivityForm({ activity, initialDate, onSuccess, onCance
                 endTime: endDateTime.toISOString(),
                 color: values.color,
                 presetId: values.presetId,
+                calendarId: values.calendarId && values.calendarId !== 'personale' ? values.calendarId : null,
                 userId: values.userId,
                 clientIds: values.clientIds || [],
             };
@@ -320,6 +328,31 @@ export function CalendarActivityForm({ activity, initialDate, onSuccess, onCance
                     />
 
                     <div className="grid grid-cols-2 gap-4">
+                    <FormField
+                        control={form.control}
+                        name="calendarId"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Calendario</FormLabel>
+                                <Select onValueChange={field.onChange} value={field.value || 'personale'}>
+                                    <FormControl>
+                                        <SelectTrigger className="rounded-full">
+                                            <SelectValue placeholder="Personale" />
+                                        </SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                        <SelectItem value="personale">Personale (la vede chi ci lavora)</SelectItem>
+                                        {sharedCalendars.map((c) => (
+                                            <SelectItem key={c.id} value={c.id}>
+                                                <span className="inline-flex items-center gap-2"><span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: c.color || '#B9BBC2' }} />{c.name} · condiviso</span>
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
                         <FormField
                             control={form.control}
                             name="userId"

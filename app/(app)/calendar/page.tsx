@@ -70,6 +70,7 @@ import dynamic from 'next/dynamic';
 const TaskForm = dynamic(() => import('@/components/task-form'), { ssr: false });
 import ProjectForm from "@/components/project-form"
 import { CalendarActivityForm } from "@/components/calendar-activity-form"
+import { useSharedCalendars } from "@/hooks/useSharedCalendars"
 import { updateTask, updateProject, updateCalendarActivity } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
 
@@ -109,6 +110,9 @@ export default function CalendarPage() {
     // ... (Filter states remain same)
     const [selectedUser, setSelectedUser] = useState<string>('all');
     const [selectedClient, setSelectedClient] = useState<string>('all');
+    const [selectedCalendar, setSelectedCalendar] = useState<string>('all');
+    const { calendars: sharedCalendars } = useSharedCalendars();
+    const defaultCalendarId = searchParams.get('calendar') || undefined;
     const [selectedStatus, setSelectedStatus] = useState<string>('all');
     const [selectedAbsenceType, setSelectedAbsenceType] = useState<string>('all');
 
@@ -226,16 +230,16 @@ export default function CalendarPage() {
 
         const filteredActivities = calendarActivities.filter(a => {
             // Prima applica il filtro basato sul ruolo
-            if (currentUser) {
+            // Un'attività di un calendario condiviso (es. Shooting) la vedono tutti; le altre solo chi ci lavora (gli amministratori tutto)
+            if (currentUser && !a.calendarId) {
                 if (currentUser.role === 'Collaboratore') {
-                    // Collaboratore vede solo le sue attività
                     if (a.userId !== currentUser.id) return false;
                 } else if (currentUser.role === 'Project Manager') {
-                    // PM vede le sue attività + quelle create da lui (userId è chi ha creato l'attività)
                     if (a.userId !== currentUser.id) return false;
                 }
-                // Amministratore vede tutto
             }
+            if (selectedCalendar === 'personali' && a.calendarId) return false;
+            if (selectedCalendar !== 'all' && selectedCalendar !== 'personali' && a.calendarId !== selectedCalendar) return false;
 
             if (selectedClient !== 'all' && a.clientId !== selectedClient) return false;
             if (selectedUser !== 'all' && a.userId !== selectedUser) return false;
@@ -534,6 +538,21 @@ export default function CalendarPage() {
                                     <SelectContent>
                                         <SelectItem value="all">Tutti i clienti</SelectItem>
                                         {[...clients].sort((a, b) => (a.name || '').localeCompare(b.name || '', 'it')).map(c => (
+                                            <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div className="space-y-2">
+                                <label className="text-sm font-medium">Calendario</label>
+                                <Select value={selectedCalendar} onValueChange={setSelectedCalendar}>
+                                    <SelectTrigger className="rounded-full">
+                                        <SelectValue placeholder="Tutti i calendari" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all">Tutti i calendari</SelectItem>
+                                        <SelectItem value="personali">Solo attività personali</SelectItem>
+                                        {sharedCalendars.map(c => (
                                             <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
                                         ))}
                                     </SelectContent>
@@ -1263,6 +1282,7 @@ export default function CalendarPage() {
                     </DialogHeader>
                     <CalendarActivityForm
                         initialDate={creationDate || new Date()}
+                        defaultCalendarId={defaultCalendarId}
                         onSuccess={() => setIsCreatingActivity(false)}
                         onCancel={() => setIsCreatingActivity(false)}
                     />

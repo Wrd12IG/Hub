@@ -40,6 +40,7 @@ export const PAGE_GROUPS: PermissionGroup[] = [
             { key: '/lavoro', label: 'Lavoro (lavagna)', description: 'La lavagna della nuova interfaccia: da fare, in corso, dal cliente, fatti questa settimana.' },
             { key: '/tasks', label: 'Tasks', description: 'Le attività, proprie e del team.' },
             { key: '/projects', label: 'Progetti', description: 'I progetti dei clienti.' },
+            { key: '/calendari', label: 'Calendari condivisi', description: 'I calendari che vedono tutti (shooting, fiere, eventi): elenco e programma.' },
             { key: '/calendar', label: 'Calendario', description: 'Scadenze, riunioni e attività pianificate.' },
             { key: '/briefs', label: 'Brief', description: 'Le richieste dei clienti da trasformare in lavoro.' },
             { key: '/absences', label: 'Assenze', description: 'Ferie e permessi del team.' },

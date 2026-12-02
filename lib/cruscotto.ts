@@ -7,6 +7,7 @@
 import type { ClientMonthly, VerdictState } from './kpi-compute';
 import { formatDelta, formatValue } from './kpi-compute';
 import type { Task } from './data';
+import { taskPeople } from './task-people';
 import { isClosedTask, isWaitingOnClient } from './task-model';
 
 /** Le fonti che il cruscotto conta, con il nome che compare nei segnali delle fotografie («Fonti che non hanno risposto: Meta Ads, …»). */
@@ -153,14 +154,17 @@ export function teamLoad(tasks: Task[], userIds: string[], now: Date): TeamLoad[
     const by: Record<string, TeamLoad> = {};
     for (const id of userIds) by[id] = { userId: id, overdue: 0, today: 0, week: 0, waitingClient: 0 };
     for (const t of tasks) {
-        const u = t.assignedUserId;
-        if (!u || !by[u] || isClosedTask(t)) continue;
-        if (isWaitingOnClient(t)) { by[u].waitingClient++; continue; }
-        const due = dueDay(t.dueDate);
-        if (!due) continue;
-        if (due < today) by[u].overdue++;
-        else if (due === today) by[u].today++;
-        else if (due <= weekEnd) by[u].week++;
+        if (isClosedTask(t)) continue;
+        // Un task con più persone pesa su ognuna: il carico è di chi ci lavora, non di chi è scritto per primo
+        for (const u of taskPeople(t)) {
+            if (!by[u]) continue;
+            if (isWaitingOnClient(t)) { by[u].waitingClient++; continue; }
+            const due = dueDay(t.dueDate);
+            if (!due) continue;
+            if (due < today) by[u].overdue++;
+            else if (due === today) by[u].today++;
+            else if (due <= weekEnd) by[u].week++;
+        }
     }
     return userIds.map((id) => by[id]);
 }

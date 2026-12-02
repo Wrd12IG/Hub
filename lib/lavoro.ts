@@ -5,6 +5,7 @@
  * In Approvazione, In attesa cliente) più i fatti della settimana, per una persona o per tutta la squadra. Pura: la pagina porta i task, qui si decide la colonna.
  */
 import type { Task } from './data';
+import { isAssignedTo } from './task-people';
 import { isArchivedTask, isWaitingOnClient } from './task-model';
 import { byDueThenPriority } from './oggi';
 import { dueDay, localDay } from './cruscotto';
@@ -34,7 +35,7 @@ export function buildBoard(tasks: Task[], userId: string | null, now: Date): Boa
     const weekAgo = new Date(now.getTime() - 7 * 86_400_000).toISOString();
     for (const t of tasks) {
         if (isArchivedTask(t)) continue;
-        if (userId && t.assignedUserId !== userId) continue;
+        if (userId && !isAssignedTo(t, userId)) continue;
         if (t.status === 'Approvato') {
             const at = t.statusChangedAt ?? t.updatedAt;
             if (at && at >= weekAgo) b.done.push(t);

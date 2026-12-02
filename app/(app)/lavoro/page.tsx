@@ -12,6 +12,9 @@ import { cn, getInitials, getUserAvatar } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ClientMark } from '@/components/client-mark';
 import { TaskDetailDrawer } from '@/components/task-detail-drawer';
+import { taskPeople } from '@/lib/task-people';
+import { LavoroNav } from '@/components/lavoro-nav';
+import { AgendaStrip } from '@/components/agenda-strip';
 
 /*
  * «Lavoro»: la lavagna dal mockup «Area staff · Lavoro». Quattro colonne, filtro per persona, timer dal pannello
@@ -76,6 +79,7 @@ export default function LavoroPage() {
         const client = clientsById[t.clientId];
         const project = t.projectId ? projectsById[t.projectId] : undefined;
         const assignee = t.assignedUserId ? usersById[t.assignedUserId] : undefined;
+        const people = taskPeople(t).map((id) => usersById[id]).filter(Boolean);
         const creator = t.createdBy ? usersById[t.createdBy] : undefined;
         const late = isLate(t, now);
         const running = isTimerRunning(t.id);
@@ -146,10 +150,13 @@ export default function LavoroPage() {
                         {creator && creator.id !== assignee?.id && <span className="truncate text-xs text-[#5F626B]">assegnato da {creator.name.split(' ')[0]}</span>}
                     </span>
                     <span className="flex shrink-0 items-center gap-2">
-                        {assignee && (
-                            <span className="flex items-center gap-1.5" title={`In carico a ${assignee.name}`}>
-                                <Avatar className="h-6 w-6"><AvatarImage src={getUserAvatar(assignee)} alt="" /><AvatarFallback className="text-[9px]">{getInitials(assignee.name)}</AvatarFallback></Avatar>
-                                {!mine && <span className="text-xs text-[#5F626B]">{assignee.name.split(' ')[0]}</span>}
+                        {people.length > 0 && (
+                            <span className="flex items-center gap-1.5" title={people.map((u) => u.name).join(', ')}>
+                                <span className="flex -space-x-2">
+                                    {people.slice(0, 3).map((u) => <Avatar key={u.id} className="h-6 w-6 ring-2 ring-white"><AvatarImage src={getUserAvatar(u)} alt="" /><AvatarFallback className="text-[9px]">{getInitials(u.name)}</AvatarFallback></Avatar>)}
+                                    {people.length > 3 && <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#ECE9E1] text-[10px] font-semibold ring-2 ring-white">+{people.length - 3}</span>}
+                                </span>
+                                {!mine && people.length === 1 && <span className="text-xs text-[#5F626B]">{people[0].name.split(' ')[0]}</span>}
                             </span>
                         )}
                         {col !== 'done' && col !== 'client' && (
@@ -168,9 +175,12 @@ export default function LavoroPage() {
     return (
         <div className="flex h-full flex-col gap-5 px-8 py-7 pb-10">
             <header className="flex flex-wrap items-end justify-between gap-4">
-                <div className="flex flex-col gap-2">
-                    <h1 className="text-[26px] font-semibold leading-none tracking-[-0.6px]">Lavoro</h1>
-                    <p className="text-sm text-[#5F626B]">{isLoadingWorkData ? 'Sto leggendo i task…' : boardHeadline(board, mine ? 'mine' : 'team')}</p>
+                <div className="flex flex-col gap-3">
+                    <div className="flex flex-col gap-2">
+                        <h1 className="text-[26px] font-semibold leading-none tracking-[-0.6px]">Lavoro</h1>
+                        <p className="text-sm text-[#5F626B]">{isLoadingWorkData ? 'Sto leggendo i task…' : boardHeadline(board, mine ? 'mine' : 'team')}</p>
+                    </div>
+                    <LavoroNav />
                 </div>
                 <div className="flex items-center gap-2">
                     <input
@@ -206,8 +216,9 @@ export default function LavoroPage() {
                 {(clientFilter || q || (!mine && who !== 'team')) && (
                     <button type="button" onClick={() => { setClientFilter(''); setQ(''); setWho(currentUser.id); }} className="text-sm font-semibold text-[#8A6A00] hover:underline">Azzera</button>
                 )}
-                <Link href="/tasks" className="ml-auto text-sm font-semibold text-[#8A6A00] hover:underline">Elenco completo, calendario e Gantt</Link>
             </div>
+
+            <AgendaStrip now={now} userId={who === 'team' ? null : who} compact />
 
             <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-[repeat(4,minmax(340px,1fr))] xl:overflow-x-auto">
                 {COLUMNS.map((col) => {

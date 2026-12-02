@@ -25,8 +25,10 @@ import type {
     ServiceContract, Notification, EditorialContent, EditorialFormat,
     EditorialColumn, EditorialStatus, RecurringTask, RecurringProject,
     Message, Attachment, Department, Team, EditorialPillar, Brief,
-    CompanyCosts
+    CompanyCosts,
+    SharedCalendar
 } from './data';
+import { duplicateFields, taskPeople } from './task-people';
 import {
     notifyTaskAssigned,
     notifyTaskComment,
@@ -256,18 +258,24 @@ export async function addTask(data: Omit<Task, 'id'>, createdBy: string): Promis
         updatedAt: Timestamp.now(),
     });
 
-    // Send notification if task is assigned to someone
-    if (data.assignedUserId && data.assignedUserId !== createdBy) {
+    // Avvisa chi ci lavora (principale e altre persone), tranne chi lo ha creato
+    const people = taskPeople(data).filter((uid) => uid !== createdBy);
+    if (people.length > 0) {
         try {
             const creatorUser = await getUser(createdBy);
             const task = { ...data, id: docRef.id } as Task;
-            await notifyTaskAssigned(task, data.assignedUserId, creatorUser?.name || 'Un collega');
+            for (const uid of people) await notifyTaskAssigned(task, uid, creatorUser?.name || 'Un collega');
         } catch (error) {
             console.error('Error sending task assignment notification:', error);
         }
     }
 
     return { taskId: docRef.id };
+}
+
+/** Una copia del task: stesso lavoro da fare (titolo «Copia di …», descrizione, tipo, stima, cliente, persone), nessuna storia. */
+export async function duplicateTask(task: Task, userId: string): Promise<{ taskId: string }> {
+    return addTask(duplicateFields(task), userId);
 }
 
 export async function updateTask(
@@ -597,6 +605,22 @@ export async function deleteCalendarActivity(id: string): Promise<void> {
 }
 
 // Calendar Activity Presets
+// ── Calendari condivisi ──────────────────────────────────────────────────────
+export async function getSharedCalendars(): Promise<SharedCalendar[]> {
+    const list = await fetchCollection<SharedCalendar>('calendars');
+    return list.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'it', { sensitivity: 'base' }));
+}
+export async function addSharedCalendar(data: Omit<SharedCalendar, 'id'>, createdBy: string): Promise<string> {
+    const ref = await addDoc(collection(db, 'calendars'), { ...cleanData(data), createdBy, createdAt: new Date().toISOString() });
+    return ref.id;
+}
+export async function updateSharedCalendar(id: string, data: Partial<SharedCalendar>): Promise<void> {
+    await updateDoc(doc(db, 'calendars', id), cleanData(data));
+}
+export async function deleteSharedCalendar(id: string): Promise<void> {
+    await deleteDoc(doc(db, 'calendars', id));
+}
+
 export async function getCalendarActivityPresets(): Promise<CalendarActivityPreset[]> {
     return fetchCollection<CalendarActivityPreset>('calendarActivityPresets');
 }
