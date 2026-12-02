@@ -20,6 +20,7 @@ import { ClientMark } from '@/components/client-mark';
 const card = 'rounded-2xl border border-[#DCD8CE] bg-white';
 const PRIORITY_DOT: Record<string, string> = { Critica: 'bg-[#C4442A]', Alta: 'bg-[#F5C518]', Media: 'bg-[#B9BBC2]', Bassa: 'bg-[#DCD8CE]' };
 const COLUMNS: ColumnId[] = ['todo', 'doing', 'review', 'client'];
+const selectCls = 'h-9 max-w-[220px] rounded-[10px] border border-[#DCD8CE] bg-white px-2.5 text-sm text-[#141518] outline-none focus:border-[#F5C518] focus:ring-[3px] focus:ring-[#F5C518]/40';
 /* Una tinta per colonna, con una logica: carta = da fare, ambra = in lavorazione da noi, blu = da approvare tra noi, viola = in mano al cliente, verde = chiuso. */
 const COLUMN_TINT: Record<ColumnId, { head: string; dot: string; bg: string }> = {
     todo: { head: 'bg-[#F3F1EB]', dot: '#9A9DA6', bg: 'bg-white' },
@@ -35,6 +36,7 @@ export default function LavoroPage() {
     const [now, setNow] = useState<Date | null>(null);
     const [who, setWho] = useState<string | 'team' | null>(null);
     const [q, setQ] = useState('');
+    const [clientFilter, setClientFilter] = useState<string>('');
     const [showDone, setShowDone] = useState(false);
 
     useEffect(() => { setNow(new Date()); }, []);
@@ -53,9 +55,15 @@ export default function LavoroPage() {
     }, [activityTypes]);
     const filtered = useMemo(() => {
         const needle = q.trim().toLowerCase();
-        if (!needle) return allTasks;
-        return allTasks.filter((t) => t.title.toLowerCase().includes(needle) || (clientsById[t.clientId]?.name ?? '').toLowerCase().includes(needle));
-    }, [allTasks, q, clientsById]);
+        return allTasks.filter((t) =>
+            (!clientFilter || t.clientId === clientFilter) &&
+            (!needle || t.title.toLowerCase().includes(needle) || (clientsById[t.clientId]?.name ?? '').toLowerCase().includes(needle)));
+    }, [allTasks, q, clientFilter, clientsById]);
+    // Solo i clienti che hanno task aperti, in ordine alfabetico: il menu resta corto e utile
+    const clientOptions = useMemo(() => {
+        const ids = new Set(allTasks.filter((t) => t.status !== 'Approvato' && t.status !== 'Annullato').map((t) => t.clientId));
+        return Array.from(ids).map((cid) => clientsById[cid]).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name, 'it', { sensitivity: 'base' }));
+    }, [allTasks, clientsById]);
     const board = useMemo(() => (now ? buildBoard(filtered, who === 'team' ? null : who, now) : null), [filtered, who, now]);
 
     if (!now || isLoadingLayout || !currentUser || !board) return <div className="p-8 text-sm text-[#5F626B]">Sto preparando la lavagna…</div>;
@@ -66,6 +74,7 @@ export default function LavoroPage() {
         const client = clientsById[t.clientId];
         const project = t.projectId ? projectsById[t.projectId] : undefined;
         const assignee = t.assignedUserId ? usersById[t.assignedUserId] : undefined;
+        const creator = t.createdBy ? usersById[t.createdBy] : undefined;
         const late = isLate(t, now);
         const running = isTimerRunning(t.id);
         const days = col === 'client' ? waitingDays(t, now) : null;
@@ -73,14 +82,17 @@ export default function LavoroPage() {
         const spentMin = t.timeSpent || 0;
         const estMin = (t.estimatedDuration || 0) * 60;
         const over = estMin > 0 && spentMin > estMin;
+        const pct = estMin > 0 ? Math.min(100, Math.round((spentMin / estMin) * 100)) : 0;
         const comments = t.comments?.length ?? 0;
         const attachments = t.attachments?.length ?? 0;
         const desc = (t.description || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
         const urgent = t.priority === 'Critica' || t.priority === 'Alta';
+        const open = () => router.push(`/tasks?taskId=${t.id}`);
         return (
             <div
-                key={t.id}
-                className={cn('flex flex-col gap-3 rounded-xl border bg-white p-4 pl-[18px]', late ? 'border-[#E8B4A6]' : 'border-[#ECE9E1]', running && 'ring-2 ring-[#F5C518]')}
+                key={t.id} role="link" tabIndex={0} onClick={open} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } }}
+                aria-label={`Apri il task ${t.title}`}
+                className={cn('flex cursor-pointer flex-col gap-3 rounded-xl border bg-white p-4 pl-[18px] transition-shadow hover:shadow-[0_2px_12px_rgba(20,21,24,0.08)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#F5C518]', late ? 'border-[#E8B4A6]' : 'border-[#ECE9E1]', running && 'ring-2 ring-[#F5C518]')}
                 style={{ borderLeft: `5px solid ${color ?? '#DCD8CE'}` }}
             >
                 {/* chi: cliente e progetto */}
@@ -96,10 +108,10 @@ export default function LavoroPage() {
                 </div>
 
                 {/* cosa */}
-                <Link href={`/tasks?taskId=${t.id}`} className="flex flex-col gap-1 hover:underline">
-                    <span className="text-[15px] font-semibold leading-snug">{t.title}</span>
+                <div className="flex flex-col gap-1.5">
+                    <span className="text-[17px] font-semibold leading-snug tracking-[-0.2px]">{t.title}</span>
                     {desc && <span className="line-clamp-2 text-[13px] leading-snug text-[#3E424D]">{desc}</span>}
-                </Link>
+                </div>
 
                 {/* che tipo, quando esce, cosa c'è attaccato */}
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[#5F626B]">
@@ -110,30 +122,38 @@ export default function LavoroPage() {
                     {t.dependencies && t.dependencies.length > 0 && <span title="Aspetta altri task">⛓ {t.dependencies.length}</span>}
                 </div>
 
-                {/* quando, quanto, chi, timer */}
+                {/* tempo: linea del lavorato sul previsto */}
+                {(estMin > 0 || spentMin > 0) && (
+                    <div className="flex flex-col gap-1">
+                        <div className="flex h-1.5 overflow-hidden rounded-full bg-[#ECE9E1]" aria-hidden="true">
+                            <span className={cn('rounded-full', over ? 'bg-[#C4442A]' : pct >= 80 ? 'bg-[#F5C518]' : 'bg-[#1F8A5B]')} style={{ width: `${estMin > 0 ? pct : 100}%` }} />
+                        </div>
+                        <span className={cn('text-xs', over ? 'font-semibold text-[#C4442A]' : 'text-[#5F626B]')}>
+                            {fmtMin(spentMin)}{estMin > 0 ? ` su ${fmtMin(estMin)} previste` : ' lavorate'}{over ? ` · oltre di ${fmtMin(spentMin - estMin)}` : estMin > 0 ? ` · ${pct}%` : ''}
+                        </span>
+                    </div>
+                )}
+
+                {/* quando, chi, timer */}
                 <div className="flex items-center justify-between gap-2 border-t border-[#ECE9E1] pt-3">
                     <span className="flex min-w-0 flex-col gap-0.5">
                         <span className={cn('text-[13px] font-semibold', late ? 'text-[#C4442A]' : col === 'client' ? 'text-[#7B4FE0]' : 'text-[#141518]')}>
                             {col === 'client' ? (days === null ? 'in attesa del cliente' : `fermo da ${days} g`) : col === 'done' ? 'chiuso' : (dueLabel(t.dueDate, now) || 'senza scadenza')}
                         </span>
-                        {(estMin > 0 || spentMin > 0) && (
-                            <span className={cn('text-xs', over ? 'font-semibold text-[#C4442A]' : 'text-[#5F626B]')}>
-                                {fmtMin(spentMin)}{estMin > 0 ? ` su ${fmtMin(estMin)} previste` : ' lavorate'}{over ? ' · oltre' : ''}
-                            </span>
-                        )}
+                        {creator && creator.id !== assignee?.id && <span className="truncate text-xs text-[#5F626B]">assegnato da {creator.name.split(' ')[0]}</span>}
                     </span>
                     <span className="flex shrink-0 items-center gap-2">
                         {assignee && (
-                            <span className="flex items-center gap-1.5" title={assignee.name}>
+                            <span className="flex items-center gap-1.5" title={`In carico a ${assignee.name}`}>
                                 <Avatar className="h-6 w-6"><AvatarImage src={getUserAvatar(assignee)} alt="" /><AvatarFallback className="text-[9px]">{getInitials(assignee.name)}</AvatarFallback></Avatar>
                                 {!mine && <span className="text-xs text-[#5F626B]">{assignee.name.split(' ')[0]}</span>}
                             </span>
                         )}
                         {col !== 'done' && col !== 'client' && (
                             running ? (
-                                <button type="button" onClick={() => stopTimer(t.id)} className="inline-flex h-8 items-center gap-1 rounded-md bg-[#141518] px-2.5 text-xs font-semibold text-white"><Square className="h-3 w-3" />Ferma</button>
+                                <button type="button" onClick={(e) => { e.stopPropagation(); stopTimer(t.id); }} className="inline-flex h-8 items-center gap-1 rounded-md bg-[#141518] px-2.5 text-xs font-semibold text-white"><Square className="h-3 w-3" />Ferma</button>
                             ) : (
-                                <button type="button" onClick={() => startTimer(t)} className="inline-flex h-8 items-center gap-1 rounded-md border border-[#DCD8CE] px-2.5 text-xs font-semibold hover:bg-[#FAF9F5]"><Play className="h-3 w-3" />Timer</button>
+                                <button type="button" onClick={(e) => { e.stopPropagation(); startTimer(t); }} className="inline-flex h-8 items-center gap-1 rounded-md border border-[#DCD8CE] px-2.5 text-xs font-semibold hover:bg-[#FAF9F5]"><Play className="h-3 w-3" />Timer</button>
                             )
                         )}
                     </span>
@@ -151,18 +171,38 @@ export default function LavoroPage() {
                 </div>
                 <div className="flex items-center gap-2">
                     <input
-                        value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cerca per titolo o cliente" aria-label="Cerca"
+                        value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cerca un task" aria-label="Cerca"
                         className="h-10 w-64 rounded-[10px] border border-[#DCD8CE] bg-white px-3 text-sm outline-none focus:border-[#F5C518] focus:ring-[3px] focus:ring-[#F5C518]/40"
                     />
                     <Link href="/tasks" className="inline-flex h-10 items-center rounded-[10px] bg-[#F5C518] px-3.5 text-sm font-semibold text-[#141518] hover:bg-[#E9BA12]">Nuovo task</Link>
                 </div>
             </header>
 
-            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Di chi">
-                <Chip active={mine} onClick={() => setWho(currentUser.id)}>I miei</Chip>
-                <Chip active={who === 'team'} onClick={() => setWho('team')}>Tutta la squadra</Chip>
-                <span className="mx-1 h-5 w-px bg-[#DCD8CE]" />
-                {staff.map((u) => <Chip key={u.id} active={who === u.id} onClick={() => setWho(u.id)}>{u.name.split(' ')[0]}</Chip>)}
+            <div className="flex flex-wrap items-center gap-3" role="group" aria-label="Filtri">
+                <span className="flex items-center gap-1.5" role="group" aria-label="Di chi">
+                    <Chip active={mine} onClick={() => setWho(currentUser.id)}>I miei</Chip>
+                    <Chip active={who === 'team'} onClick={() => setWho('team')}>Tutta la squadra</Chip>
+                </span>
+                <label className="flex items-center gap-2 text-sm text-[#5F626B]">
+                    Persona
+                    <select
+                        value={mine || who === 'team' ? '' : (who ?? '')} onChange={(e) => setWho(e.target.value || currentUser.id)}
+                        className={cn(selectCls, who && !mine && who !== 'team' && 'border-[#141518] font-semibold text-[#141518]')}
+                    >
+                        <option value="">tutte</option>
+                        {staff.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+                    </select>
+                </label>
+                <label className="flex items-center gap-2 text-sm text-[#5F626B]">
+                    Cliente
+                    <select value={clientFilter} onChange={(e) => setClientFilter(e.target.value)} className={cn(selectCls, clientFilter && 'border-[#141518] font-semibold text-[#141518]')}>
+                        <option value="">tutti</option>
+                        {clientOptions.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                    </select>
+                </label>
+                {(clientFilter || q || (!mine && who !== 'team')) && (
+                    <button type="button" onClick={() => { setClientFilter(''); setQ(''); setWho(currentUser.id); }} className="text-sm font-semibold text-[#8A6A00] hover:underline">Azzera</button>
+                )}
                 <Link href="/tasks" className="ml-auto text-sm font-semibold text-[#8A6A00] hover:underline">Elenco completo, calendario e Gantt</Link>
             </div>
 
