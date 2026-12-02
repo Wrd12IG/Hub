@@ -8,6 +8,7 @@
 import { adminDb } from './firebase-admin';
 import { noteOf, parseIcs, syncPlan, type IcsEvent, type SyncExisting } from './ics';
 import type { SharedCalendar } from './data';
+import { riconosciEvento, type ClienteRef } from './ics-clienti';
 
 export interface SyncResult { created: number; updated: number; removed: number; skippedRecurring: number; total: number; error?: string }
 
@@ -61,7 +62,18 @@ export async function applyIcsToCalendar(cal: SharedCalendar, text: string, opts
     const userId = cal.defaultUserId || cal.createdBy || '';
     if (!/BEGIN:VCALENDAR/.test(text)) return { created: 0, updated: 0, removed: 0, skippedRecurring: 0, total: 0, error: "Il file non è un calendario iCal" };
 
-    const events = parseIcs(text);
+    // Gli eventi come li si vuole nell'Hub: cliente riconosciuto dal titolo → «Shooting» + cliente, il resto nelle note
+    // (lib/ics-clienti.ts). Si fa prima del piano, così titolo e note confrontati sono quelli che si salvano davvero.
+    const clientsSnap = await adminDb.collection('clients').get();
+    const clients: ClienteRef[] = clientsSnap.docs.map((d) => ({ id: d.id, name: String(d.get('name') ?? '') })).filter((c) => c.name);
+    const extraOf = new Map<string, { clientIds: string[]; resource: string | null }>();
+    const events = parseIcs(text).map((ev) => {
+        const r = riconosciEvento(ev.title, clients, cal.resources);
+        extraOf.set(ev.uid, { clientIds: r.clientIds, resource: r.resource });
+        if (r.clientIds.length === 0) return ev;
+        const description = [r.extra ? `Da Google: «${ev.title.trim()}»` : '', ev.description ?? ''].filter(Boolean).join('\n');
+        return { ...ev, title: r.title, description: description || undefined };
+    });
     // Dall'URL si guardano gli ultimi 30 giorni in poi; da un file esportato a mano si prende tutto (è storico voluto)
     const since = opts.allHistory ? new Date(0) : new Date(now.getTime() - WINDOW_DAYS_BACK * 86_400_000);
     const existingSnap = await adminDb.collection('calendarActivities').where('calendarId', '==', calendarId).get();
@@ -70,16 +82,26 @@ export async function applyIcsToCalendar(cal: SharedCalendar, text: string, opts
         .map((d) => ({ id: d.id, externalId: String(d.get('externalId')), title: String(d.get('title') ?? ''), startTime: d.get('startTime'), endTime: d.get('endTime'), notes: d.get('notes') ?? undefined }));
     const plan = syncPlan(events, existing, since);
     if (!opts.removeMissing) plan.remove = [];
+    // Cliente o risorsa riconosciuti ora ma non salvati allora (es. cliente aggiunto dopo): si aggiornano anche quelli
+    const byUid = new Map(events.map((ev) => [ev.uid, ev]));
+    const planned = new Set(plan.update.map((u) => u.id));
+    for (const d of existingSnap.docs) {
+        const uid = String(d.get('externalId') ?? ''); const ev = byUid.get(uid); const want = extraOf.get(uid);
+        if (!ev || !want || planned.has(d.id) || new Date(ev.end) < since) continue;
+        const have: string[] = Array.isArray(d.get('clientIds')) ? d.get('clientIds') : [];
+        if (have.join(',') !== want.clientIds.join(',') || (d.get('resource') ?? null) !== want.resource) plan.update.push({ id: d.id, ev });
+    }
 
     const toDoc = (ev: IcsEvent) => ({
         title: ev.title, startTime: ev.start, endTime: ev.end, notes: noteOf(ev) || null,
         calendarId, color: cal.color || null, externalId: ev.uid, externalSource: 'google-ics',
+        clientIds: extraOf.get(ev.uid)?.clientIds ?? [], resource: extraOf.get(ev.uid)?.resource ?? null,
     });
     let batch = adminDb.batch(); let n = 0;
     const flush = async () => { if (n) { await batch.commit(); batch = adminDb.batch(); n = 0; } };
     const tick = async () => { n++; if (n >= 400) await flush(); };
     for (const ev of plan.create) {
-        batch.set(adminDb.collection('calendarActivities').doc(), { ...toDoc(ev), userId, userIds: userId ? [userId] : [], clientIds: [], createdAt: now.toISOString() });
+        batch.set(adminDb.collection('calendarActivities').doc(), { ...toDoc(ev), userId, userIds: userId ? [userId] : [], createdAt: now.toISOString() });
         await tick();
     }
     for (const { id, ev } of plan.update) { batch.set(adminDb.collection('calendarActivities').doc(id), toDoc(ev), { merge: true }); await tick(); }
