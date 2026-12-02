@@ -67,7 +67,7 @@ export default function ClientiPage() {
     const shown = useMemo(() => {
         const base = filterList(entries, q, profile);
         if (!mineOnly || !currentUser) return base;
-        return base.filter((e) => { const c = clientsById[e.row.id]; return c?.managedBy === currentUser.id || c?.socialManagerId === currentUser.id; });
+        return base.filter((e) => { const c = clientsById[e.row.id]; return (c?.managedBy ?? []).includes(currentUser.id) || c?.socialManagerId === currentUser.id || c?.backupManagerId === currentUser.id; });
     }, [entries, q, profile, mineOnly, currentUser, clientsById]);
 
     const profiles = useMemo(() => {
@@ -121,8 +121,10 @@ export default function ClientiPage() {
                 {shown.length === 0 && <p className="px-5 py-6 text-sm text-[#5F626B]">Nessun cliente con questi filtri.</p>}
                 {shown.map(({ row, need, last, sources }) => {
                     const c = clientsById[row.id];
-                    const ref = c?.managedBy ? usersById[c.managedBy] : undefined;
-                    const social = c?.socialManagerId && c.socialManagerId !== c.managedBy ? usersById[c.socialManagerId] : undefined;
+                    // managedBy è una lista: il referente è il primo che esiste ancora tra gli utenti
+                    const refId = (c?.managedBy ?? []).find((id) => usersById[id]);
+                    const ref = refId ? usersById[refId] : undefined;
+                    const social = c?.socialManagerId && c.socialManagerId !== refId ? usersById[c.socialManagerId] : undefined;
                     const lastUser = last?.userId ? usersById[last.userId] : undefined;
                     const st = row.state ? STATE[row.state] : null;
                     return (
