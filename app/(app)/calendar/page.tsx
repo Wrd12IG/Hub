@@ -98,7 +98,8 @@ export default function CalendarPage() {
     useEffect(() => {
         const action = searchParams.get('action');
         if (action === 'new-activity' || action === 'new') {
-            setIsSelectionOpen(true);
+            // «new-activity» arriva da chi vuole un'attività (strip agenda, calendari condivisi): salta la scelta task/attività
+            if (action === 'new-activity') { setCreationDate(new Date()); setIsCreatingActivity(true); } else setIsSelectionOpen(true);
             const newUrl = new URL(window.location.href);
             newUrl.searchParams.delete('action');
             router.replace(newUrl.pathname + newUrl.search, { scroll: false });
@@ -110,9 +111,10 @@ export default function CalendarPage() {
     // ... (Filter states remain same)
     const [selectedUser, setSelectedUser] = useState<string>('all');
     const [selectedClient, setSelectedClient] = useState<string>('all');
-    const [selectedCalendar, setSelectedCalendar] = useState<string>('all');
-    const { calendars: sharedCalendars } = useSharedCalendars();
     const defaultCalendarId = searchParams.get('calendar') || undefined;
+    // Arrivando da un calendario condiviso (?calendar=ID) il filtro parte già su quel calendario
+    const [selectedCalendar, setSelectedCalendar] = useState<string>(defaultCalendarId ?? 'all');
+    const { calendars: sharedCalendars } = useSharedCalendars();
     const [selectedStatus, setSelectedStatus] = useState<string>('all');
     const [selectedAbsenceType, setSelectedAbsenceType] = useState<string>('all');
 
