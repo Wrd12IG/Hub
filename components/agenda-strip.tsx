@@ -41,12 +41,12 @@ export function AgendaStrip({ now, userId, days = 7, compact = false, className 
 
     return (
         <section aria-label="In agenda" className={cn('rounded-2xl border border-[#DCD8CE] bg-white', compact ? 'px-4 py-3' : 'px-5 py-4', className)}>
-            <div className="flex items-baseline justify-between">
-                <h2 className="text-base font-semibold">In agenda</h2>
-                <span className="flex items-center gap-3">
-                    <Link href="/calendario?action=new-activity" className="text-sm font-semibold text-[#8A6A00] hover:underline">Nuova attività</Link>
-                    <Link href="/calendari" className="text-sm font-semibold text-[#8A6A00] hover:underline">Calendari condivisi</Link>
-                    <Link href="/calendario" className="text-sm font-semibold text-[#8A6A00] hover:underline">Calendario</Link>
+            <div className="flex items-baseline justify-between gap-3">
+                <h2 className="whitespace-nowrap text-base font-semibold">In agenda</h2>
+                <span className="flex items-center gap-3 whitespace-nowrap text-sm font-semibold text-[#8A6A00]">
+                    <Link href="/calendario?action=new-activity" className="hover:underline">+ attività</Link>
+                    {!compact && <Link href="/calendari" className="hover:underline">Calendari condivisi</Link>}
+                    <Link href="/calendario" className="hover:underline">Calendario</Link>
                 </span>
             </div>
             {today.length === 0 && next.length === 0 && <p className="pt-1 text-sm text-[#5F626B]">Niente in agenda {userId ? 'per te' : ''} nei prossimi {days} giorni.</p>}

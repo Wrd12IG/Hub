@@ -25,7 +25,7 @@ import { CalendarActivity } from '@/lib/data';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { UserWorkloadPreview } from '@/components/UserWorkloadPreview';
-import { activityPeople, isAllDay, peopleFields } from '@/lib/activity-people';
+import { activityPeople, isAllDay, peopleFields, resourceConflicts } from '@/lib/activity-people';
 import { dayLoadHours } from '@/lib/calendario';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { getInitials, getUserAvatar } from '@/lib/utils';
@@ -202,6 +202,7 @@ const formSchema = z
     .object({
         presetId: z.string().optional(),
         calendarId: z.string().optional(),
+        resource: z.string().optional(),
         title: z.string().min(1, 'Il titolo è obbligatorio'),
         userIds: z.array(z.string()).min(1, 'Scegli almeno una persona'),
         allDay: z.boolean().optional(),
@@ -251,6 +252,7 @@ export function CalendarActivityForm({ activity, initialDate, defaultCalendarId,
         ? {
               presetId: activity.presetId || '',
               calendarId: activity.calendarId || 'personale',
+              resource: activity.resource || '',
               title: activity.title,
               userIds: activityPeople(activity),
               allDay: isAllDay(activityStart, activityEnd),
@@ -265,6 +267,7 @@ export function CalendarActivityForm({ activity, initialDate, defaultCalendarId,
         : {
               presetId: '',
               calendarId: defaultCalendarId || 'personale',
+              resource: '',
               title: '',
               userIds: currentUser && currentUser.role !== 'Cliente' ? [currentUser.id] : [],
               allDay: false,
@@ -323,6 +326,17 @@ export function CalendarActivityForm({ activity, initialDate, defaultCalendarId,
     const watchedStartTime = form.watch('startTime');
     const watchedEndDate = form.watch('endDate');
     const watchedEndTime = form.watch('endTime');
+    const watchedResource = form.watch('resource');
+    const currentCalendar = sharedCalendars.find((c) => c.id === watchedCalendarId);
+    const resourceOptions = currentCalendar?.resources ?? [];
+    /** La risorsa scelta è già prenotata in questo orario da un'altra attività dello stesso calendario? */
+    const conflicts = React.useMemo(() => {
+        if (!currentCalendar || !watchedResource || !watchedStartDate) return [];
+        const allDay = form.getValues('allDay');
+        const s = new Date(`${watchedStartDate}T${allDay ? '00:00' : (watchedStartTime || '00:00')}`);
+        const e = new Date(`${watchedEndDate || watchedStartDate}T${allDay ? '23:59' : (watchedEndTime || '23:59')}`);
+        return resourceConflicts(calendarActivities, { calendarId: currentCalendar.id, resource: watchedResource, start: s, end: e, excludeId: activity?.id });
+    }, [currentCalendar, watchedResource, watchedStartDate, watchedStartTime, watchedEndDate, watchedEndTime, watchedAllDay, calendarActivities, activity?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const previewHours = React.useMemo(() => {
         if (watchedAllDay) return 8 * (1 + Math.max(0, differenceInCalendarDays(new Date(watchedEndDate || watchedStartDate), new Date(watchedStartDate))));
@@ -367,6 +381,7 @@ export function CalendarActivityForm({ activity, initialDate, defaultCalendarId,
                 color: values.color,
                 presetId: values.presetId,
                 calendarId: values.calendarId && values.calendarId !== 'personale' ? values.calendarId : null,
+                resource: values.calendarId && values.calendarId !== 'personale' && values.resource ? values.resource : null,
                 ...peopleFields(values.userIds),
                 clientIds: values.clientIds || [],
             };
@@ -590,6 +605,40 @@ export function CalendarActivityForm({ activity, initialDate, defaultCalendarId,
                             )}
                         />
                     </div>
+
+                    {resourceOptions.length > 0 && (
+                        <FormField
+                            control={form.control}
+                            name="resource"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>{currentCalendar?.resourceLabel || 'Risorsa'}</FormLabel>
+                                    <div className="flex flex-wrap gap-1.5">
+                                        {resourceOptions.map((r) => {
+                                            const busy = resourceConflicts(calendarActivities, { calendarId: currentCalendar!.id, resource: r, start: new Date(`${watchedStartDate}T${watchedAllDay ? '00:00' : (watchedStartTime || '00:00')}`), end: new Date(`${watchedEndDate || watchedStartDate}T${watchedAllDay ? '23:59' : (watchedEndTime || '23:59')}`), excludeId: activity?.id }).length > 0;
+                                            const on = field.value === r;
+                                            return (
+                                                <button key={r} type="button" onClick={() => field.onChange(on ? '' : r)} aria-pressed={on}
+                                                    className={cn('inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm', on ? 'border-foreground bg-foreground text-background' : 'border-border bg-background hover:bg-muted', busy && !on && 'border-dashed text-muted-foreground')}>
+                                                    {r}{busy && <span className={cn('h-2 w-2 rounded-full', on ? 'bg-[#F5C518]' : 'bg-[#C4442A]')} title="Già prenotata in questo orario" />}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                    {conflicts.length > 0 && (
+                                        <div className="rounded-lg border border-[#E8B4A6] bg-[#FBEFEC] px-3 py-2 text-xs text-[#C4442A]">
+                                            <b>{watchedResource}</b> è già prenotata in questo orario:
+                                            <ul className="mt-1 list-disc pl-4">
+                                                {conflicts.map((c) => <li key={c.id}>{c.title} · {new Date(c.start).toLocaleString('it-IT', { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}–{new Date(c.end).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}{c.userIds.length ? ` (${c.userIds.map((id) => users.find((u) => u.id === id)?.name?.split(' ')[0]).filter(Boolean).join(', ')})` : ''}</li>)}
+                                            </ul>
+                                            Puoi salvare lo stesso, ma mettetevi d'accordo.
+                                        </div>
+                                    )}
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                    )}
 
                     <details
                         className="group rounded-xl border"

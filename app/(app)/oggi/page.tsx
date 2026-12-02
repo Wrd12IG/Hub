@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useLayoutData } from '@/app/(app)/layout-context';
 import { useAuthFetch } from '@/hooks/useAuthFetch';
 import { dueLabel, groupTasks, oggiHeadline, waitingDays } from '@/lib/oggi';
+import { fmtMin } from '@/lib/lavoro';
 import { localDay, nextMailDate, type CruscottoPayload } from '@/lib/cruscotto';
 import type { Task } from '@/lib/data';
 import { cn, getInitials, getUserAvatar } from '@/lib/utils';
@@ -13,6 +14,8 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ClientMark } from '@/components/client-mark';
 import { TaskDetailDrawer } from '@/components/task-detail-drawer';
 import { AgendaStrip } from '@/components/agenda-strip';
+import { DecisionButtons, useTaskDecision } from '@/components/task-decision';
+import { Play, Square } from 'lucide-react';
 
 /*
  * «Oggi»: cosa devo fare io, adesso. Tre gruppi (scadute, oggi, entro sette giorni) con i colori dei mockup,
@@ -22,7 +25,10 @@ import { AgendaStrip } from '@/components/agenda-strip';
 
 const card = 'rounded-2xl border border-[#DCD8CE] bg-white';
 const link = 'text-sm font-semibold text-[#8A6A00] hover:underline';
-const PRIORITY_DOT: Record<string, string> = { Critica: 'bg-[#C4442A]', Alta: 'bg-[#F5C518]', Media: 'bg-[#B9BBC2]', Bassa: 'bg-[#DCD8CE]' };
+const STATUS_TONE: Record<string, string> = {
+    'Da Fare': 'bg-[#F3F1EB] text-[#141518]', 'In Lavorazione': 'bg-[#FFF6D1] text-[#8A6A00]', 'In Approvazione': 'bg-[#D6E1FB] text-[#2E63E8]', 'In Approvazione Cliente': 'bg-[#E6DDFA] text-[#7B4FE0]',
+};
+const GROUP_HINT: Record<string, string> = { Scadute: 'la data è passata: chiudile o sposta la scadenza', Oggi: 'in scadenza oggi', 'Entro sette giorni': 'in ordine di scadenza' };
 
 function dateHeading(now: Date): string {
     const s = new Intl.DateTimeFormat('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }).format(now);
@@ -30,7 +36,8 @@ function dateHeading(now: Date): string {
 }
 
 export default function OggiPage() {
-    const { currentUser, isLoadingLayout, users, allTasks, isLoadingWorkData, clientsById, projectsById } = useLayoutData();
+    const { currentUser, isLoadingLayout, users, allTasks, isLoadingWorkData, clientsById, projectsById, activityTypes, startTimer, stopTimer, isTimerRunning } = useLayoutData();
+    const { ask, decisionsFor, dialog: decisionDialog } = useTaskDecision();
     const { authFetch } = useAuthFetch();
     const router = useRouter();
     const [now, setNow] = useState<Date | null>(null);
@@ -50,6 +57,7 @@ export default function OggiPage() {
 
     const staff = useMemo(() => users.filter((u) => u.role !== 'Cliente' && u.status !== 'Inattivo' && u.id !== currentUser?.id), [users, currentUser]);
     const usersById = useMemo(() => Object.fromEntries(users.map((u) => [u.id, u])), [users]);
+    const typeColor = useMemo(() => { const m: Record<string, string> = {}; for (const a of activityTypes) if (a.color) { m[a.name] = a.color; m[a.id] = a.color; } return m; }, [activityTypes]);
     const groups = useMemo(() => (now ? groupTasks(allTasks, who === 'team' ? null : who, now) : null), [allTasks, who, now]);
 
     if (!now || isLoadingLayout || !currentUser || !groups) return <div className="p-8 text-sm text-[#5F626B]">Sto preparando la giornata…</div>;
@@ -64,36 +72,54 @@ export default function OggiPage() {
         const client = clientsById[t.clientId];
         const project = t.projectId ? projectsById[t.projectId] : undefined;
         const assignee = t.assignedUserId ? usersById[t.assignedUserId] : undefined;
+        const creator = t.createdBy ? usersById[t.createdBy] : undefined;
+        const color = t.activityType ? typeColor[t.activityType] : undefined;
+        const running = isTimerRunning(t.id);
+        const estMin = t.estimatedDuration || 0;
+        const spentMin = Math.round((t.timeSpent || 0) / 60);
         return (
-            <button
-                key={t.id} type="button" onClick={() => setOpenTaskId(t.id)}
+            <div
+                key={t.id} role="link" tabIndex={0} onClick={() => setOpenTaskId(t.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpenTaskId(t.id); } }}
+                aria-label={`Apri il task ${t.title}`}
                 className={cn(
-                    'grid w-full grid-cols-[34px_minmax(0,1fr)_auto] items-center gap-3 border-b border-[#ECE9E1] px-4 py-3 text-left last:border-b-0 hover:bg-[#FAF9F5] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#F5C518]',
-                    tint === 'red' && 'bg-[#FBEFEC]/60', tint === 'amber' && 'bg-[#FFF6D1]/50',
+                    'grid w-full cursor-pointer grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-3 border-b border-[#ECE9E1] px-4 py-3 text-left last:border-b-0 hover:bg-[#FAF9F5] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#F5C518]',
+                    tint === 'red' && 'bg-[#FBEFEC]/60', tint === 'amber' && 'bg-[#FFF6D1]/50', running && 'ring-2 ring-inset ring-[#F5C518]',
                 )}
+                style={{ boxShadow: `inset 4px 0 0 ${color ?? '#DCD8CE'}` }}
             >
-                <ClientMark client={client} size={34} />
-                <span className="flex min-w-0 flex-col gap-0.5">
-                    <span className="flex items-center gap-2">
-                        <span className={cn('h-2 w-2 shrink-0 rounded-full', PRIORITY_DOT[t.priority] ?? 'bg-[#B9BBC2]')} aria-label={`Priorità ${t.priority}`} />
-                        <span className="truncate text-sm font-semibold">{t.title}</span>
+                <ClientMark client={client} size={36} />
+                <span className="flex min-w-0 flex-col gap-1">
+                    <span className="truncate text-[15px] font-semibold leading-snug">{t.title}</span>
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#5F626B]">
+                        <span className="truncate font-semibold text-[#141518]">{client?.name ?? 'Senza cliente'}</span>
+                        {project && <span className="truncate">· {project.name}</span>}
+                        {t.activityType && <span className="inline-flex h-5 items-center rounded px-1.5 text-[11px] font-semibold" style={{ background: color ? `${color}22` : '#ECE9E1', color: color ?? '#5F626B' }}>{t.activityType}</span>}
+                        <span className={cn('inline-flex h-5 items-center rounded px-1.5 text-[11px] font-semibold', STATUS_TONE[t.status] ?? 'bg-[#F3F1EB]')}>{t.status === 'In Approvazione Cliente' ? 'Attesa cliente' : t.status}</span>
+                        {(t.priority === 'Critica' || t.priority === 'Alta') && <span className={cn('inline-flex h-5 items-center rounded px-1.5 text-[11px] font-bold', t.priority === 'Critica' ? 'bg-[#FBEFEC] text-[#C4442A]' : 'bg-[#FFF6D1] text-[#8A6A00]')}>{t.priority}</span>}
+                        {estMin > 0 && <span>{spentMin ? `${fmtMin(spentMin)} su ` : ''}{fmtMin(estMin)}{spentMin ? '' : ' previste'}</span>}
+                        {creator && creator.id !== assignee?.id && <span>· da {creator.name.split(' ')[0]}</span>}
                     </span>
-                    <span className="truncate text-xs text-[#5F626B]">{client?.name ?? 'Senza cliente'}{project ? ` · ${project.name}` : ''}{t.status !== 'Da Fare' ? ` · ${t.status.toLowerCase()}` : ''}</span>
                 </span>
-                <span className="flex items-center gap-3">
+                <span className="flex shrink-0 items-center gap-2">
                     <span className={cn('whitespace-nowrap text-xs font-semibold', tint === 'red' ? 'text-[#C4442A]' : tint === 'amber' ? 'text-[#8A6A00]' : 'text-[#5F626B]')}>{dueLabel(t.dueDate, now)}</span>
                     {showAssignee && (
-                        <Avatar className="h-6 w-6"><AvatarImage src={getUserAvatar(assignee)} alt="" /><AvatarFallback className="text-[9px]">{getInitials(assignee?.name ?? '?')}</AvatarFallback></Avatar>
+                        <Avatar className="h-6 w-6" title={assignee?.name}><AvatarImage src={getUserAvatar(assignee)} alt="" /><AvatarFallback className="text-[9px]">{getInitials(assignee?.name ?? '?')}</AvatarFallback></Avatar>
+                    )}
+                    <DecisionButtons task={t} decisions={decisionsFor(t).filter((d) => d !== 'delete' && d !== 'send-client')} ask={ask} compact />
+                    {running ? (
+                        <button type="button" onClick={(e) => { e.stopPropagation(); stopTimer(t.id); }} className="inline-flex h-7 items-center gap-1 rounded-md bg-[#141518] px-2 text-xs font-semibold text-white"><Square className="h-3 w-3" />Ferma</button>
+                    ) : (
+                        <button type="button" onClick={(e) => { e.stopPropagation(); startTimer(t); }} title="Avvia il timer" className="inline-flex h-7 items-center gap-1 rounded-md border border-[#DCD8CE] bg-white px-2 text-xs font-semibold hover:bg-[#FAF9F5]"><Play className="h-3 w-3" />Timer</button>
                     )}
                 </span>
-            </button>
+            </div>
         );
     };
 
     const group = (title: string, items: Task[], tint: 'red' | 'amber' | 'none', empty: string) => (
         <section aria-label={title} className={cn(card, 'overflow-hidden')}>
-            <div className="flex items-baseline justify-between px-4 py-2.5">
-                <h2 className="text-sm font-semibold">{title}</h2>
+            <div className={cn('flex items-baseline justify-between px-4 py-2.5', tint === 'red' ? 'bg-[#FBEFEC]' : tint === 'amber' ? 'bg-[#FFF6D1]' : 'bg-[#F3F1EB]')}>
+                <h2 className="flex items-baseline gap-2 text-sm font-semibold">{title}<span className="text-xs font-normal text-[#5F626B]">{GROUP_HINT[title]}</span></h2>
                 <span className={cn('text-xs font-semibold', tint === 'red' && items.length ? 'text-[#C4442A]' : 'text-[#5F626B]')}>{items.length}</span>
             </div>
             {items.length === 0 ? <p className="border-t border-[#ECE9E1] px-4 py-3 text-sm text-[#5F626B]">{empty}</p> : <div className="border-t border-[#ECE9E1]">{items.map((t) => row(t, tint))}</div>}
@@ -115,14 +141,14 @@ export default function OggiPage() {
 
             <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
                 <div className="flex min-w-0 flex-col gap-4">
+                    <AgendaStrip now={now} userId={isTeam ? null : who} compact />
                     {group('Scadute', groups.overdue, 'red', 'Niente di scaduto.')}
                     {group('Oggi', groups.today, 'amber', 'Niente in scadenza oggi.')}
                     {group('Entro sette giorni', groups.week, 'none', 'Settimana libera, per ora.')}
-                    {groups.later > 0 && <p className="px-1 text-sm text-[#5F626B]">{groups.later === 1 ? 'Un altro task' : `Altri ${groups.later} task`} più in là o senza data: <Link href="/tasks" className={link}>tutti in Lavoro</Link>.</p>}
+                    {groups.later > 0 && <p className="px-1 text-sm text-[#5F626B]">{groups.later === 1 ? 'Un altro task' : `Altri ${groups.later} task`} più in là o senza data: <Link href="/lavoro" className={link}>tutti in Lavoro</Link>.</p>}
                 </div>
 
                 <aside className="flex flex-col gap-4">
-                    <AgendaStrip now={now} userId={isTeam ? null : who} compact />
                     <section aria-label="Fermi dal cliente" className={cn(card, 'flex flex-col gap-3 px-5 py-4')}>
                         <div className="flex items-baseline justify-between">
                             <h2 className="text-base font-semibold">Fermi dal cliente</h2>
@@ -170,6 +196,7 @@ export default function OggiPage() {
                 </aside>
             </div>
             <TaskDetailDrawer taskId={openTaskId} onClose={() => setOpenTaskId(null)} />
+            {decisionDialog}
         </div>
     );
 }
@@ -187,3 +214,4 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
         </button>
     );
 }
+

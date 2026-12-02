@@ -13,6 +13,7 @@ import { cn, getInitials, getUserAvatar } from '@/lib/utils';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { toast } from 'sonner';
 import { taskPeople } from '@/lib/task-people';
+import { fmtMin } from '@/lib/lavoro';
 import { DecisionButtons, useTaskDecision } from '@/components/task-decision';
 import { Copy } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -28,11 +29,7 @@ const TaskForm = dynamic(() => import('@/components/task-form'), { ssr: false })
  */
 
 /** «2h30», «45 min» dai secondi (timeSpent) o dai minuti (estimatedDuration). */
-export function fmtMinutes(min: number): string {
-    const h = Math.floor(min / 60), m = Math.round(min % 60);
-    if (h === 0) return `${m} min`;
-    return m ? `${h}h${String(m).padStart(2, '0')}` : `${h}h`;
-}
+export const fmtMinutes = fmtMin;
 
 const STATUS_TONE: Record<string, string> = {
     'Da Fare': 'bg-[#F3F1EB] text-[#141518]', 'In Lavorazione': 'bg-[#FFF6D1] text-[#8A6A00]', 'In Approvazione': 'bg-[#D6E1FB] text-[#2E63E8]',
