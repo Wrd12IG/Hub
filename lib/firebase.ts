@@ -1,6 +1,6 @@
 // Import the functions you need from the SDKs you need
 import { initializeApp, getApps } from "firebase/app";
-import { getFirestore, initializeFirestore } from "firebase/firestore";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, memoryLocalCache } from "firebase/firestore";
 import { getAuth } from "firebase/auth";
 
 // Your web app's Firebase configuration
@@ -21,8 +21,13 @@ if (!getApps().length) {
     app = getApps()[0];
 }
 
-// Enable auto-detect long polling to resolve WebChannel Listen 400 errors
+// Enable auto-detect long polling to resolve WebChannel Listen 400 errors.
+// Cache locale persistente (IndexedDB): al ricaricamento tasks, progetti e clienti arrivano subito dal disco e dalla rete
+// scendono solo le differenze, invece di riscaricare tutta la collezione ogni volta. Multi-tab: più schede condividono
+// la stessa cache. Sul server (SSR) e dove IndexedDB manca si resta in memoria.
+const canPersist = typeof window !== 'undefined' && typeof indexedDB !== 'undefined';
 export const db = initializeFirestore(app, {
   experimentalAutoDetectLongPolling: true,
+  localCache: canPersist ? persistentLocalCache({ tabManager: persistentMultipleTabManager() }) : memoryLocalCache(),
 });
 export const auth = getAuth(app);
