@@ -227,6 +227,13 @@ export function CalendarActivityForm({ activity, initialDate, defaultCalendarId,
     const watchedUserIds = form.watch("userIds");
     const watchedAllDay = form.watch("allDay");
     const watchedCalendarId = form.watch("calendarId");
+    /** Il calendario «personale» porta il nome di chi è scelto in «Chi»: «Personale di Giada», «di Giada e Valeria». */
+    const personalLabel = React.useMemo(() => {
+        const names = (watchedUserIds || []).map((id) => users.find((u) => u.id === id)?.name?.split(' ')[0]).filter(Boolean) as string[];
+        if (names.length === 0) return 'Personale (la vede chi ci lavora)';
+        if (names.length <= 2) return `Personale di ${names.join(' e ')}`;
+        return `Personale di ${names.slice(0, 2).join(', ')} e altri ${names.length - 2}`;
+    }, [watchedUserIds, users]);
     const staffUsers = React.useMemo(() => [...users].filter(u => u.role !== 'Cliente' && u.status !== 'Inattivo').sort((a, b) => (a.name || '').localeCompare(b.name || '', 'it', { sensitivity: 'base' })), [users]);
     const togglePerson = (id: string) => {
         const cur = form.getValues('userIds') || [];
@@ -374,7 +381,7 @@ export function CalendarActivityForm({ activity, initialDate, defaultCalendarId,
                                         </SelectTrigger>
                                     </FormControl>
                                     <SelectContent>
-                                        <SelectItem value="personale">Personale (la vede chi ci lavora)</SelectItem>
+                                        <SelectItem value="personale">{personalLabel}</SelectItem>
                                         {sharedCalendars.map((c) => (
                                             <SelectItem key={c.id} value={c.id}>
                                                 <span className="inline-flex items-center gap-2"><span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: c.color || '#B9BBC2' }} />{c.name} · condiviso</span>
