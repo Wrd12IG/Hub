@@ -173,10 +173,15 @@ export default function LavoroPage() {
                         <section key={col} aria-label={COLUMN_LABEL[col]} className={cn(card, 'flex min-h-[200px] flex-col overflow-hidden', COLUMN_TINT[col].bg)}>
                             <div className={cn('flex items-center justify-between border-b border-[#ECE9E1] px-4 py-3', COLUMN_TINT[col].head)}>
                                 <h2 className="flex items-center gap-2 text-sm font-semibold"><span className="h-2.5 w-2.5 rounded-full" style={{ background: COLUMN_TINT[col].dot }} />{COLUMN_LABEL[col]}</h2>
-                                <span className="text-xs font-semibold text-[#5F626B]">{items.length}</span>
+                                <span className="text-xs font-semibold text-[#5F626B]">{isLoadingWorkData && items.length === 0 ? '…' : items.length}</span>
                             </div>
-                            <div className="flex flex-1 flex-col gap-2 overflow-y-auto p-3">
-                                {items.length === 0 && <p className="px-1 py-2 text-xs text-[#5F626B]">{col === 'done' ? 'Niente chiuso negli ultimi sette giorni.' : 'Vuoto.'}</p>}
+                            <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-3">
+                                {isLoadingWorkData && items.length === 0 && (
+                                    <div className="flex animate-pulse flex-col gap-3" aria-label="Sto leggendo i task">
+                                        <div className="h-36 rounded-xl bg-[#ECE9E1]" /><div className="h-36 rounded-xl bg-[#ECE9E1]" />
+                                    </div>
+                                )}
+                                {!isLoadingWorkData && items.length === 0 && <p className="px-1 py-2 text-xs text-[#5F626B]">Niente qui.</p>}
                                 {items.slice(0, 60).map((t) => cardOf(t, col))}
                                 {items.length > 60 && <p className="px-1 text-xs text-[#5F626B]">e altri {items.length - 60}: <Link href="/tasks" className="font-semibold text-[#8A6A00]">elenco completo</Link></p>}
                             </div>
@@ -187,7 +192,7 @@ export default function LavoroPage() {
 
             <section aria-label={COLUMN_LABEL.done} className={cn(card, 'overflow-hidden', COLUMN_TINT.done.bg)}>
                 <button type="button" onClick={() => setShowDone((v) => !v)} aria-expanded={showDone} className={cn('flex w-full items-center justify-between px-4 py-3 text-left', COLUMN_TINT.done.head)}>
-                    <span className="flex items-center gap-2 text-sm font-semibold"><span className="h-2.5 w-2.5 rounded-full" style={{ background: COLUMN_TINT.done.dot }} />{COLUMN_LABEL.done}<span className="text-xs font-semibold text-[#5F626B]">{board.done.length}</span></span>
+                    <span className="flex items-center gap-2 text-sm font-semibold"><span className="h-2.5 w-2.5 rounded-full" style={{ background: COLUMN_TINT.done.dot }} />{COLUMN_LABEL.done}<span className="text-xs font-semibold text-[#5F626B]">{isLoadingWorkData ? '…' : board.done.length}</span></span>
                     <span className="text-xs font-semibold text-[#5F626B]">{showDone ? 'Nascondi' : 'Mostra'}</span>
                 </button>
                 {showDone && (
