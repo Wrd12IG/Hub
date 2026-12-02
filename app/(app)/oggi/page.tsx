@@ -181,7 +181,7 @@ export default function OggiPage() {
             <div className="relative pl-4 pt-3 text-xs font-semibold text-[#5F626B] after:absolute after:bottom-0 after:right-0 after:top-0 after:w-px after:bg-[#ECE9E1]">{b.label}</div>
             <div className="flex min-w-0 flex-col">
                 {b.activities.map((a) => activityRow(a, b.id === 'done'))}
-                {b.tasks.map((t) => taskRow(t, { tone: b.id === 'approve' ? 'approve' : 'now' }))}
+                {b.tasks.map((t) => taskRow(t, { tone: b.id === 'approve' ? 'approve' : b.id === 'waiting' ? 'amber' : 'now' }))}
                 {b.id === 'now' && b.tasks.length === 0 && <p className="px-4 py-3 text-sm text-[#5F626B]">Niente in scadenza oggi{giornata.blocks.some((x) => x.id === 'later') ? ': restano le attività qui sotto.' : '.'}</p>}
             </div>
         </div>

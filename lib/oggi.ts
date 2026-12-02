@@ -114,7 +114,7 @@ export function waitingDays(t: Task, now: Date): number | null {
 
 /* ─── La giornata: attività e task di oggi in una sola lista ordinata ─── */
 
-export type DayBlockId = 'done' | 'now' | 'approve' | 'later';
+export type DayBlockId = 'done' | 'now' | 'approve' | 'waiting' | 'later';
 export interface DayBlock {
     id: DayBlockId;
     /** «09:00», «Adesso», «Da approvare», «17:30». */
@@ -149,11 +149,15 @@ export function buildGiornata(tasks: Task[], activities: CalendarActivity[], use
     const approve = opts.canApprove
         ? tasks.filter((t) => !isClosedTask(t) && t.status === 'In Approvazione' && (userId ? t.createdBy === userId : true)).sort(byDueThenPriority)
         : [];
+    // I task di oggi già mandati in approvazione (li approva qualcun altro): si vedono, così il conto in testa torna
+    const approveIds = new Set(approve.map((t) => t.id));
+    const waiting = opts.todayTasks.filter((t) => (t.status === 'In Approvazione' || t.status === 'In Approvazione Cliente') && !approveIds.has(t.id));
 
     const blocks: DayBlock[] = [];
     if (past.length) blocks.push({ id: 'done', label: hm(past[0].startIso), activities: past, tasks: [] });
     blocks.push({ id: 'now', label: 'Adesso', activities: [], tasks: working });
     if (approve.length) blocks.push({ id: 'approve', label: 'Da approvare', activities: [], tasks: approve });
+    if (waiting.length) blocks.push({ id: 'waiting', label: 'In approvazione', activities: [], tasks: waiting });
     if (future.length) blocks.push({ id: 'later', label: hm(future[0].startIso), activities: future, tasks: [] });
 
     let done = 0, planned = 0;
@@ -162,7 +166,7 @@ export function buildGiornata(tasks: Task[], activities: CalendarActivity[], use
         done += spent; planned += Math.max(0, est - spent);
     }
     const actMin = agenda.reduce((acc, a) => acc + Math.max(0, (new Date(a.endIso).getTime() - new Date(a.startIso).getTime()) / 60000), 0);
-    return { blocks, minutes: { done, planned, activities: Math.round(actMin) }, count: agenda.length + working.length + approve.length };
+    return { blocks, minutes: { done, planned, activities: Math.round(actMin) }, count: agenda.length + working.length + approve.length + waiting.length };
 }
 
 /** Scadenze rapide per «Sposta»: domani, lunedì prossimo, fra una settimana (a mezzanotte locale, come il modulo). */

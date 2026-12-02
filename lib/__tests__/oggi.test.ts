@@ -84,14 +84,15 @@ describe('buildGiornata e quickDueOptions', () => {
         const tasks = [...todayTasks, t({ id: 'ap', status: 'In Approvazione', createdBy: 'me', assignedUserId: 'other' }), t({ id: 'ap2', status: 'In Approvazione', createdBy: 'boss', assignedUserId: 'other' })];
         const acts = [a({ id: 'sh', startTime: iso(9), endTime: iso(11) }), a({ id: 'call', startTime: iso(17, 30), endTime: iso(18) }), a({ id: 'other', startTime: iso(10), endTime: iso(11), userId: 'other' })];
         const g = buildGiornata(tasks, acts, 'me', now, { canApprove: true, todayTasks });
-        expect(g.blocks.map((b) => b.id)).toEqual(['done', 'now', 'approve', 'later']);
+        expect(g.blocks.map((b) => b.id)).toEqual(['done', 'now', 'approve', 'waiting', 'later']);
+        expect(g.blocks[3].tasks.map((x) => x.id)).toEqual(['t3']);
         expect(g.blocks[0].label).toBe('09:00');
         expect(g.blocks[1].tasks.map((x) => x.id)).toEqual(['t1', 't2']);
         expect(g.blocks[2].tasks.map((x) => x.id)).toEqual(['ap']);
-        expect(g.blocks[3].label).toBe('17:30');
+        expect(g.blocks[4].label).toBe('17:30');
         expect(g.minutes).toEqual({ done: 12, planned: 38, activities: 150 });
-        expect(g.count).toBe(5);
-        expect(buildGiornata(tasks, acts, 'me', now, { canApprove: false, todayTasks }).blocks.map((b) => b.id)).toEqual(['done', 'now', 'later']);
+        expect(g.count).toBe(6);
+        expect(buildGiornata(tasks, acts, 'me', now, { canApprove: false, todayTasks }).blocks.map((b) => b.id)).toEqual(['done', 'now', 'waiting', 'later']);
         expect(buildGiornata(tasks, acts, null, now, { canApprove: true, todayTasks }).blocks.find((b) => b.id === 'approve')!.tasks).toHaveLength(3);
     });
     it('scadenze rapide: domani, lunedì, fra una settimana', () => {
