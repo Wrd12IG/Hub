@@ -26,7 +26,7 @@ import {
     ScanSearch,
     UserCog,
     Repeat,
-    Send, LayoutDashboard } from 'lucide-react';
+    Send, LayoutDashboard, Sun, KanbanSquare } from 'lucide-react';
 import {
     Tooltip,
     TooltipContent,
@@ -62,13 +62,17 @@ interface DockNavItem {
 // Un colore per gruppo (si legge come un blocco) e un'icona diversa per ogni voce.
 const allNavItems: DockNavItem[] = [
     // Lavoro quotidiano
-    { href: '/cruscotto', icon: LayoutDashboard, label: 'Cruscotto', color: 'text-amber-500', group: 'lavoro' },
+    // Nuova interfaccia (lib/nuova-interfaccia.ts): chi vede la pagina classica vede anche quella nuova, senza una spunta in più
+    { href: '/cruscotto', icon: LayoutDashboard, label: 'Cruscotto', color: 'text-amber-500', group: 'lavoro', altHrefs: ['/dashboard'] },
+    { href: '/oggi', icon: Sun, label: 'Oggi', color: 'text-amber-500', group: 'lavoro', altHrefs: ['/dashboard'] },
     { href: '/dashboard', icon: Gauge, label: 'Dashboard', short: 'Home', color: 'text-blue-500', group: 'lavoro' },
+    { href: '/lavoro', icon: KanbanSquare, label: 'Lavoro', color: 'text-amber-500', group: 'lavoro', altHrefs: ['/tasks'] },
     { href: '/tasks', icon: ClipboardList, label: 'Tasks', short: 'Task', color: 'text-blue-500', group: 'lavoro' },
     { href: '/projects', icon: LayoutGrid, label: 'Progetti', color: 'text-blue-500', group: 'lavoro' },
     { href: '/calendar', icon: Calendar, label: 'Calendario', color: 'text-blue-500', group: 'lavoro' },
     // Clienti
-    { href: '/clients', icon: Users, label: 'Clienti', color: 'text-cyan-500', group: 'clienti' },
+    { href: '/clienti', icon: Users, label: 'Clienti', color: 'text-amber-500', group: 'clienti', altHrefs: ['/clients'] },
+    { href: '/clients', icon: Users, label: 'Clienti (classica)', short: 'Classica', color: 'text-cyan-500', group: 'clienti' },
     { href: '/briefs', icon: BookOpen, label: 'Brief', color: 'text-cyan-500', group: 'clienti' },
     { href: '/editorial-plan', icon: CalendarDays, label: 'Piano Editoriale', short: 'Piano', color: 'text-cyan-500', altHrefs: ['/import-editorial'], group: 'clienti' },
     { href: '/social-strategies', icon: Compass, label: 'Strategie Social', short: 'Strategie', color: 'text-cyan-500', group: 'clienti' },

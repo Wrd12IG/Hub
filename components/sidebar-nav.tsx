@@ -57,7 +57,7 @@ import {
   TrendingUp,
   Car,
   ScanSearch,
-  UserCog, LayoutDashboard } from 'lucide-react';
+  UserCog, LayoutDashboard, KanbanSquare, Users } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
@@ -86,18 +86,23 @@ export type NavItem = {
   label: string;
   permission?: string;
   color?: string;
+  /** Pagine classiche che questa voce sostituisce: chi ha il permesso di una di quelle vede anche questa. */
+  altHrefs?: string[];
 };
 
 export const allNavItems: NavItem[] = [
   // Lavoro quotidiano — blu
-  { href: '/cruscotto', icon: LayoutDashboard, label: 'Cruscotto', color: 'text-amber-400' },
+  { href: '/cruscotto', icon: LayoutDashboard, label: 'Cruscotto', color: 'text-amber-400', altHrefs: ['/dashboard'] },
+  { href: '/oggi', icon: Sun, label: 'Oggi', color: 'text-amber-400', altHrefs: ['/dashboard'] },
   { href: '/dashboard', icon: Gauge, label: 'Dashboard', color: 'text-blue-400' },
+  { href: '/lavoro', icon: KanbanSquare, label: 'Lavoro', color: 'text-amber-400', altHrefs: ['/tasks'] },
   { href: '/tasks', icon: ClipboardList, label: 'Tasks', color: 'text-blue-400' },
   { href: '/admin/recurring-tasks', icon: Repeat, label: 'Task Ricorrenti', permission: '_create-recurring-projects', color: 'text-blue-400' },
   { href: '/projects', icon: LayoutGrid, label: 'Progetti', color: 'text-blue-400' },
   { href: '/admin/recurring-projects', icon: FolderSync, label: 'Progetti Ricorrenti', permission: '_create-recurring-projects', color: 'text-blue-400' },
 
   // Clienti — azzurro
+  { href: '/clienti', icon: Users, label: 'Clienti', color: 'text-amber-400', altHrefs: ['/clients'] },
   { href: '/briefs', icon: BookOpen, label: 'Brief', color: 'text-cyan-400' },
   { href: '/social-strategies', icon: Compass, label: 'Strategie Social', color: 'text-cyan-400' },
   { href: '/documents', icon: FolderOpen, label: 'Documenti', color: 'text-cyan-400' },
@@ -209,8 +214,9 @@ export function SidebarNav() {
 
       // 1. Permission key match
       if (item.permission && userPermissions.includes(item.permission)) return true;
-      // 2. Href match
+      // 2. Href match (o una pagina classica che la nuova sostituisce)
       if (userPermissions.includes(item.href)) return true;
+      if (item.altHrefs?.some((h) => userPermissions.includes(h))) return true;
       // 3. Special case for PM and recurring
       const isPM = (normalizedRole.includes('project') && normalizedRole.includes('manager')) || normalizedRole === 'pm';
 
