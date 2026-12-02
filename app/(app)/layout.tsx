@@ -29,7 +29,7 @@ import GlassSkinToggle from '@/components/glass-skin-toggle';
 import { TranslationProvider } from '@/hooks/useTranslation';
 import { isClientAreaPath } from '@/lib/client-area';
 import { StaffShell, useNuovaInterfacciaSwitch } from '@/components/staff-shell';
-import { usaNuovaInterfaccia } from '@/lib/nuova-interfaccia';
+import { inPilota, paginaClassicaPer, usaNuovaInterfaccia } from '@/lib/nuova-interfaccia';
 
 
 /** Pagine che riempiono lo schermo da sole: uno spazio in fondo le farebbe scorrere senza motivo. */
@@ -69,7 +69,17 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   // Lo spinner va solo mentre si reindirizza: prima valeva per ogni pagina diversa dai risultati, anche per PED e Brief.
   const redirectingClient = currentUser?.role === 'Cliente' && !!currentUser.clientId && !isClientAreaPath(pathname, currentUser.clientId);
 
-  if (!isMounted || !nuovaReady || isLoadingLayout || !currentUser || redirectingClient) {
+  // Nuova interfaccia in prova: chi non è nel pilota (lib/nuova-interfaccia.ts) resta sulla classica, e una pagina
+  // solo-nuova (Cruscotto, Oggi, Lavagna, Clienti, Calendario) lo riporta alla gemella classica.
+  const pilota = inPilota(currentUser);
+  const classicTwin = currentUser && currentUser.role !== 'Cliente' && !pilota
+    ? paginaClassicaPer(pathname, typeof window !== 'undefined' ? window.location.search : '')
+    : null;
+  useEffect(() => {
+    if (isMounted && !isLoadingLayout && classicTwin) router.replace(classicTwin);
+  }, [classicTwin, isMounted, isLoadingLayout, router]);
+
+  if (!isMounted || !nuovaReady || isLoadingLayout || !currentUser || redirectingClient || classicTwin) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-4">
@@ -88,7 +98,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (usaNuovaInterfaccia(pathname, { switchOn: nuovaOn, isClientUser: currentUser.role === 'Cliente' })) {
+  if (usaNuovaInterfaccia(pathname, { switchOn: nuovaOn, isClientUser: currentUser.role === 'Cliente', inPilota: pilota })) {
     return (
       <TranslationProvider>
         <CommandMenuProvider>

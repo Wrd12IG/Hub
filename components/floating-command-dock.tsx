@@ -1,4 +1,5 @@
 'use client';
+import { inPilota, paginaSoloNuova } from '@/lib/nuova-interfaccia';
 
 import React, { useMemo } from 'react';
 import Link from 'next/link';
@@ -185,13 +186,16 @@ export function FloatingCommandDock() {
         const roleName = (currentUser.role || '').trim();
         const normalizedRole = roleName.toLowerCase();
 
+        // Nuova interfaccia in prova: le sue pagine si vedono solo nel pilota (lib/nuova-interfaccia.ts)
+        const navItems = inPilota(currentUser) ? allNavItems : allNavItems.filter((item) => !paginaSoloNuova(item.href));
+
         if (normalizedRole === 'amministratore' || normalizedRole === 'admin') {
-            return byGroup([...allNavItems, ...adminNavItems]);
+            return byGroup([...navItems, ...adminNavItems]);
         }
 
         const userPermissions = getRolePermissions(roleName, permissions);
 
-        const mainItems = allNavItems.filter(item => {
+        const mainItems = navItems.filter(item => {
             const isRecurringItem = item.href.includes('recurring');
             if (item.permission && userPermissions.includes(item.permission)) return true;
             if (userPermissions.includes(item.href)) return true;

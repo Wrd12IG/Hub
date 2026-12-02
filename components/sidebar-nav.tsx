@@ -1,6 +1,7 @@
 
 
 'use client';
+import { inPilota, paginaSoloNuova } from '@/lib/nuova-interfaccia';
 import React from 'react';
 import {
   Sidebar,
@@ -204,13 +205,16 @@ export function SidebarNav() {
     const roleName = (currentUser.role || '').trim();
     const normalizedRole = roleName.toLowerCase();
 
+    // Nuova interfaccia in prova: le sue pagine si vedono solo nel pilota (lib/nuova-interfaccia.ts)
+    const navItems = inPilota(currentUser) ? allNavItems : allNavItems.filter((item) => !paginaSoloNuova(item.href));
+
     if (normalizedRole === 'amministratore' || normalizedRole === 'admin') {
-      return allNavItems;
+      return navItems;
     }
 
     const userPermissions = getRolePermissions(roleName, permissions);
 
-    return allNavItems.filter(item => {
+    return navItems.filter(item => {
       const isRecurringItem = item.href.includes('recurring');
 
       // 1. Permission key match
