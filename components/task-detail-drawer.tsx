@@ -10,8 +10,11 @@ import { dueLabel, waitingDays } from '@/lib/oggi';
 import { isWaitingOnClient } from '@/lib/task-model';
 import { isLate } from '@/lib/lavoro';
 import { cn, getInitials, getUserAvatar } from '@/lib/utils';
-import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { toast } from 'sonner';
+import { duplicateTask } from '@/lib/actions';
+import { taskPeople } from '@/lib/task-people';
+import { Copy } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ClientMark } from '@/components/client-mark';
 import { TaskChat } from '@/components/task-chat';
@@ -19,7 +22,7 @@ import { TaskChat } from '@/components/task-chat';
 const TaskForm = dynamic(() => import('@/components/task-form'), { ssr: false });
 
 /*
- * Il dettaglio di un task dentro la nuova interfaccia: un pannello a destra, senza tornare all'elenco classico.
+ * Il dettaglio di un task dentro la nuova interfaccia: una finestra al centro (come quella classica), senza tornare all'elenco.
  * Legge dal contesto (il task è già in memoria), modifica col TaskForm esistente, chatta col TaskChat esistente.
  * Approvazioni e cambi di stato con allegato restano all'elenco classico («Apri nell'elenco»).
  */
@@ -44,12 +47,22 @@ export function TaskDetailDrawer({ taskId, onClose }: { taskId: string | null; o
     const usersById = useMemo(() => Object.fromEntries(users.map((u) => [u.id, u])), [users]);
     const now = useMemo(() => new Date(), [taskId]); // eslint-disable-line react-hooks/exhaustive-deps -- «adesso» basta che sia quello dell'apertura
 
-    if (!task) return <Sheet open={!!taskId} onOpenChange={(o) => !o && onClose()}><SheetContent className="w-full sm:max-w-xl"><SheetTitle>Task</SheetTitle><p className="pt-4 text-sm text-[#5F626B]">Task non trovato.</p></SheetContent></Sheet>;
+    if (!task) return <Dialog open={!!taskId} onOpenChange={(o) => !o && onClose()}><DialogContent><DialogTitle>Task</DialogTitle><p className="pt-2 text-sm text-[#5F626B]">Task non trovato.</p></DialogContent></Dialog>;
 
     const client = clientsById[task.clientId];
     const project = task.projectId ? projectsById[task.projectId] : undefined;
     const assignee = task.assignedUserId ? usersById[task.assignedUserId] : undefined;
+    const others = taskPeople(task).slice(1).map((id) => usersById[id]).filter(Boolean);
     const creator = task.createdBy ? usersById[task.createdBy] : undefined;
+    const duplicate = async () => {
+        if (!currentUser) return;
+        try {
+            await duplicateTask(task, currentUser.id);
+            await refetchData('tasks');
+            toast.success(`Duplicato: «Copia di ${task.title}» è in Da Fare, senza scadenza`);
+            onClose();
+        } catch (e: any) { toast.error(e.message || 'Duplicazione non riuscita'); }
+    };
     const type = activityTypes.find((a) => a.name === task.activityType || a.id === task.activityType);
     const spentMin = Math.round((task.timeSpent || 0) / 60);
     const estMin = task.estimatedDuration || 0;
@@ -62,8 +75,8 @@ export function TaskDetailDrawer({ taskId, onClose }: { taskId: string | null; o
 
     return (
         <>
-            <Sheet open={!!taskId && !editing} onOpenChange={(o) => !o && onClose()}>
-                <SheetContent className="flex w-full flex-col gap-0 overflow-y-auto bg-[#F3F1EB] p-0 text-[#141518] sm:max-w-xl" style={{ fontFamily: 'var(--font-instrument), ui-sans-serif, system-ui' }}>
+            <Dialog open={!!taskId && !editing} onOpenChange={(o) => !o && onClose()}>
+                <DialogContent className="flex max-h-[92vh] w-[min(96vw,1040px)] max-w-none flex-col gap-0 overflow-y-auto border-[#DCD8CE] bg-[#F3F1EB] p-0 text-[#141518]" style={{ fontFamily: 'var(--font-instrument), ui-sans-serif, system-ui' }}>
                     {/* testata */}
                     <div className="flex flex-col gap-3 border-b border-[#DCD8CE] bg-white px-6 pb-5 pt-6">
                         <div className="flex items-center gap-3">
@@ -74,7 +87,7 @@ export function TaskDetailDrawer({ taskId, onClose }: { taskId: string | null; o
                             </span>
                             <span className={cn('ml-auto shrink-0 rounded-md px-2 py-1 text-xs font-semibold', STATUS_TONE[task.status] ?? 'bg-[#ECE9E1]')}>{task.status}</span>
                         </div>
-                        <SheetTitle className="text-[22px] font-semibold leading-tight tracking-[-0.4px] text-[#141518]">{task.title}</SheetTitle>
+                        <DialogTitle className="text-[24px] font-semibold leading-tight tracking-[-0.4px] text-[#141518]">{task.title}</DialogTitle>
                         <div className="flex flex-wrap items-center gap-2 text-xs text-[#5F626B]">
                             {task.activityType && <span className="inline-flex h-6 items-center rounded-md px-2 font-semibold" style={{ background: type?.color ? `${type.color}22` : '#ECE9E1', color: type?.color ?? '#5F626B' }}>{task.activityType}</span>}
                             <span className={cn('rounded-md px-2 py-1 font-semibold', task.priority === 'Critica' ? 'bg-[#FBEFEC] text-[#C4442A]' : task.priority === 'Alta' ? 'bg-[#FFF6D1] text-[#8A6A00]' : 'bg-[#ECE9E1]')}>Priorità {task.priority}</span>
@@ -86,11 +99,13 @@ export function TaskDetailDrawer({ taskId, onClose }: { taskId: string | null; o
                                 : <button type="button" onClick={() => startTimer(task)} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#F5C518] px-3 text-sm font-semibold text-[#141518] hover:bg-[#E9BA12]"><Play className="h-3.5 w-3.5" />Timer</button>)}
                             <button type="button" onClick={() => setEditing(true)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#DCD8CE] bg-white px-3 text-sm font-semibold hover:bg-[#FAF9F5]"><Pencil className="h-3.5 w-3.5" />Modifica</button>
                             <button type="button" onClick={() => setChatting(true)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#DCD8CE] bg-white px-3 text-sm font-semibold hover:bg-[#FAF9F5]"><MessageSquare className="h-3.5 w-3.5" />Chat</button>
+                            <button type="button" onClick={duplicate} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#DCD8CE] bg-white px-3 text-sm font-semibold hover:bg-[#FAF9F5]"><Copy className="h-3.5 w-3.5" />Duplica</button>
                             <Link href={`/tasks?taskId=${task.id}`} className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-[#8A6A00] hover:underline">Apri nell'elenco<ExternalLink className="h-3.5 w-3.5" /></Link>
                         </div>
                     </div>
 
-                    <div className="flex flex-col gap-4 px-6 py-5">
+                    <div className="grid grid-cols-1 gap-4 px-6 py-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+                      <div className="flex flex-col gap-4">
                         {/* quando e quanto */}
                         <section className="grid grid-cols-2 gap-3">
                             <Fact label="Scadenza" value={dueLabel(task.dueDate, now) || 'senza scadenza'} tone={isLate(task, now) ? 'bad' : undefined} />
@@ -108,6 +123,20 @@ export function TaskDetailDrawer({ taskId, onClose }: { taskId: string | null; o
                             <Person label="In carico a" user={assignee} />
                             <Person label="Assegnato da" user={creator} />
                         </section>
+                        {others.length > 0 && (
+                            <section className="flex flex-col gap-2 rounded-xl border border-[#DCD8CE] bg-white p-4">
+                                <span className="text-xs text-[#5F626B]">Ci lavorano anche</span>
+                                <div className="flex flex-wrap gap-2">
+                                    {others.map((u) => (
+                                        <span key={u.id} className="inline-flex items-center gap-1.5 rounded-full border border-[#DCD8CE] py-0.5 pl-0.5 pr-2.5 text-sm">
+                                            <Avatar className="h-6 w-6"><AvatarImage src={getUserAvatar(u)} alt="" /><AvatarFallback className="text-[9px]">{getInitials(u.name)}</AvatarFallback></Avatar>{u.name}
+                                        </span>
+                                    ))}
+                                </div>
+                            </section>
+                        )}
+                      </div>
+                      <div className="flex flex-col gap-4">
 
                         {/* cosa */}
                         {desc && (
@@ -153,9 +182,10 @@ export function TaskDetailDrawer({ taskId, onClose }: { taskId: string | null; o
                             )}
                         </section>
                         <p className="text-xs text-[#5F626B]">Per approvare, rifiutare o mandare in approvazione con un allegato: «Apri nell'elenco».</p>
+                      </div>
                     </div>
-                </SheetContent>
-            </Sheet>
+                </DialogContent>
+            </Dialog>
 
             {editing && (
                 <Dialog open onOpenChange={(o) => !o && setEditing(false)}>

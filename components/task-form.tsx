@@ -78,6 +78,7 @@ const formSchema = z.object({
     clientId: z.string().min(1, "Seleziona un cliente"),
     projectId: z.string().optional(),
     assignedUserId: z.string().optional(),
+    assignedUserIds: z.array(z.string()).optional(),
     activityType: z.string().min(1, "Seleziona un'attività"),
     attachments: z.array(z.object({
         url: z.string(), // Removed .url() validation to allow placeholders or local paths
@@ -126,6 +127,7 @@ export default function TaskForm({ task, defaultClientId, initialDate, onSuccess
             clientId: task?.clientId || defaultClientId || "",
             projectId: task?.projectId || "nessuno",
             assignedUserId: task?.assignedUserId || "nessuno",
+            assignedUserIds: task?.assignedUserIds || [],
             activityType: task?.activityType || "",
             attachments: (task?.attachments || []) as any,
             dependencies: task?.dependencies || [],
@@ -285,6 +287,7 @@ export default function TaskForm({ task, defaultClientId, initialDate, onSuccess
             clientId: task!.clientId || "",
             projectId: task!.projectId || "nessuno",
             assignedUserId: task!.assignedUserId || "nessuno",
+            assignedUserIds: task!.assignedUserIds || [],
             activityType: task!.activityType || "",
             attachments: (task!.attachments || []) as any,
             dependencies: task!.dependencies || [],
@@ -501,6 +504,7 @@ export default function TaskForm({ task, defaultClientId, initialDate, onSuccess
                 clientId: values.clientId,
                 projectId: values.projectId === "nessuno" ? undefined : values.projectId,
                 assignedUserId: values.assignedUserId === "nessuno" ? undefined : values.assignedUserId,
+                assignedUserIds: (values.assignedUserIds || []).filter((id) => id && id !== values.assignedUserId),
                 activityType: values.activityType,
                 attachments: validAttachments,
                 dependencies: values.dependencies,
@@ -886,6 +890,37 @@ export default function TaskForm({ task, defaultClientId, initialDate, onSuccess
                         )}
                     />
                 </div>
+
+                {/* ─── Altre persone che ci lavorano insieme ─── */}
+                <FormField
+                    control={form.control}
+                    name="assignedUserIds"
+                    render={({ field }) => {
+                        const main = form.watch("assignedUserId")
+                        const chosen = (field.value || []).filter((id) => id !== main)
+                        const staff = [...users].filter(u => u.role !== 'Cliente' && u.id !== main).sort((a, b) => (a.name || "").localeCompare(b.name || "", "it"))
+                        return (
+                            <FormItem>
+                                <FormLabel>Con chi <span className="font-normal text-muted-foreground">(facoltativo: altre persone che ci lavorano insieme)</span></FormLabel>
+                                <div className="flex flex-wrap gap-2">
+                                    {staff.map((u) => {
+                                        const on = chosen.includes(u.id)
+                                        return (
+                                            <button
+                                                key={u.id} type="button" aria-pressed={on}
+                                                onClick={() => field.onChange(on ? chosen.filter((id) => id !== u.id) : [...chosen, u.id])}
+                                                className={cn("h-8 rounded-full border px-3 text-sm", on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background hover:bg-muted")}
+                                            >
+                                                {u.name}
+                                            </button>
+                                        )
+                                    })}
+                                </div>
+                                <FormMessage />
+                            </FormItem>
+                        )
+                    }}
+                />
 
                 {/* ─── Workload 3-day + week/month — full width ─── */}
                 <UserWorkloadPreview

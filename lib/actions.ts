@@ -27,6 +27,7 @@ import type {
     Message, Attachment, Department, Team, EditorialPillar, Brief,
     CompanyCosts
 } from './data';
+import { duplicateFields, taskPeople } from './task-people';
 import {
     notifyTaskAssigned,
     notifyTaskComment,
@@ -256,18 +257,24 @@ export async function addTask(data: Omit<Task, 'id'>, createdBy: string): Promis
         updatedAt: Timestamp.now(),
     });
 
-    // Send notification if task is assigned to someone
-    if (data.assignedUserId && data.assignedUserId !== createdBy) {
+    // Avvisa chi ci lavora (principale e altre persone), tranne chi lo ha creato
+    const people = taskPeople(data).filter((uid) => uid !== createdBy);
+    if (people.length > 0) {
         try {
             const creatorUser = await getUser(createdBy);
             const task = { ...data, id: docRef.id } as Task;
-            await notifyTaskAssigned(task, data.assignedUserId, creatorUser?.name || 'Un collega');
+            for (const uid of people) await notifyTaskAssigned(task, uid, creatorUser?.name || 'Un collega');
         } catch (error) {
             console.error('Error sending task assignment notification:', error);
         }
     }
 
     return { taskId: docRef.id };
+}
+
+/** Una copia del task: stesso lavoro da fare (titolo «Copia di …», descrizione, tipo, stima, cliente, persone), nessuna storia. */
+export async function duplicateTask(task: Task, userId: string): Promise<{ taskId: string }> {
+    return addTask(duplicateFields(task), userId);
 }
 
 export async function updateTask(

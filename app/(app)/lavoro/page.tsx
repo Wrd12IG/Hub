@@ -12,6 +12,7 @@ import { cn, getInitials, getUserAvatar } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ClientMark } from '@/components/client-mark';
 import { TaskDetailDrawer } from '@/components/task-detail-drawer';
+import { taskPeople } from '@/lib/task-people';
 
 /*
  * «Lavoro»: la lavagna dal mockup «Area staff · Lavoro». Quattro colonne, filtro per persona, timer dal pannello
@@ -76,6 +77,7 @@ export default function LavoroPage() {
         const client = clientsById[t.clientId];
         const project = t.projectId ? projectsById[t.projectId] : undefined;
         const assignee = t.assignedUserId ? usersById[t.assignedUserId] : undefined;
+        const people = taskPeople(t).map((id) => usersById[id]).filter(Boolean);
         const creator = t.createdBy ? usersById[t.createdBy] : undefined;
         const late = isLate(t, now);
         const running = isTimerRunning(t.id);
@@ -146,10 +148,13 @@ export default function LavoroPage() {
                         {creator && creator.id !== assignee?.id && <span className="truncate text-xs text-[#5F626B]">assegnato da {creator.name.split(' ')[0]}</span>}
                     </span>
                     <span className="flex shrink-0 items-center gap-2">
-                        {assignee && (
-                            <span className="flex items-center gap-1.5" title={`In carico a ${assignee.name}`}>
-                                <Avatar className="h-6 w-6"><AvatarImage src={getUserAvatar(assignee)} alt="" /><AvatarFallback className="text-[9px]">{getInitials(assignee.name)}</AvatarFallback></Avatar>
-                                {!mine && <span className="text-xs text-[#5F626B]">{assignee.name.split(' ')[0]}</span>}
+                        {people.length > 0 && (
+                            <span className="flex items-center gap-1.5" title={people.map((u) => u.name).join(', ')}>
+                                <span className="flex -space-x-2">
+                                    {people.slice(0, 3).map((u) => <Avatar key={u.id} className="h-6 w-6 ring-2 ring-white"><AvatarImage src={getUserAvatar(u)} alt="" /><AvatarFallback className="text-[9px]">{getInitials(u.name)}</AvatarFallback></Avatar>)}
+                                    {people.length > 3 && <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#ECE9E1] text-[10px] font-semibold ring-2 ring-white">+{people.length - 3}</span>}
+                                </span>
+                                {!mine && people.length === 1 && <span className="text-xs text-[#5F626B]">{people[0].name.split(' ')[0]}</span>}
                             </span>
                         )}
                         {col !== 'done' && col !== 'client' && (

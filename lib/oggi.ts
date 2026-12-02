@@ -5,6 +5,7 @@
  * per una persona o per tutta la squadra. Pura: la pagina porta i task, qui si decide cosa va dove e la frase in testa.
  */
 import type { Task } from './data';
+import { isAssignedTo } from './task-people';
 import { isClosedTask, isWaitingOnClient, CLIENT_WAIT_REMINDER_DAYS } from './task-model';
 import { taskSince } from './staff-todo';
 import { dueDay, localDay } from './cruscotto';
@@ -43,7 +44,7 @@ export function groupTasks(tasks: Task[], userId: string | null, now: Date): Ogg
     const g: OggiGroups = { overdue: [], today: [], week: [], waitingClient: [], later: 0 };
     for (const t of tasks) {
         if (isClosedTask(t)) continue;
-        if (userId && t.assignedUserId !== userId) continue;
+        if (userId && !isAssignedTo(t, userId)) continue;
         if (isWaitingOnClient(t)) {
             const since = taskSince(t);
             const days = since ? (now.getTime() - Date.parse(since)) / 86_400_000 : 0;

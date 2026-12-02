@@ -167,6 +167,8 @@ export interface Task {
     clientId: string;
     projectId?: string;
     assignedUserId?: string;
+    /** Altre persone che ci lavorano insieme alla principale (lib/task-people.ts). */
+    assignedUserIds?: string[];
     createdBy?: string;
     activityType?: string;
     dependencies?: string[];
