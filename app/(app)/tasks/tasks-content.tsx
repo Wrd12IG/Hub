@@ -48,6 +48,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import Link from 'next/link';
 import { playSound } from '@/lib/sounds';
+import { NUOVA_INTERFACCIA_KEY, taskLinkRedirect } from '@/lib/nuova-interfaccia';
 import { EmptyTasksState, EmptySearchState } from '@/components/ui/empty-state';
 import { SkeletonTaskBoard, SkeletonTaskList } from '@/components/ui/skeleton-card';
 import TaskGanttChart from '@/components/task-gantt-chart';
@@ -851,6 +852,14 @@ export function TasksPageContent({ forcedClientId }: { forcedClientId?: string }
         const projectIdFromUrl = searchParams.get('projectId');
         const clientIdFromUrl = searchParams.get('clientId');
 
+        // Con la nuova interfaccia accesa, il link a un task (notifiche, mail, ⌘K) si apre nella Lavagna
+        if (taskIdFromUrl && currentUser) {
+            let switchOn = false;
+            try { switchOn = window.localStorage.getItem(NUOVA_INTERFACCIA_KEY) === '1'; } catch { /* storage non disponibile */ }
+            const to = taskLinkRedirect(new URLSearchParams(searchParams.toString()), { switchOn, isClientUser: currentUser.role === 'Cliente' });
+            if (to) { router.replace(to); return; }
+        }
+
         if (projectIdFromUrl) handleFilterChange('projectId', projectIdFromUrl);
         if (clientIdFromUrl) handleFilterChange('clientId', clientIdFromUrl);
 
@@ -871,7 +880,7 @@ export function TasksPageContent({ forcedClientId }: { forcedClientId?: string }
             return () => clearTimeout(timer);
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [searchParams, router, tasksLoaded]);
+    }, [searchParams, router, tasksLoaded, currentUser]);
 
 
     const handleOpenModal = (mode: 'create' | 'edit', task?: Task | Partial<Task>) => {

@@ -49,6 +49,10 @@ import { CalendarActivity } from '@/lib/data';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { UserWorkloadPreview } from '@/components/UserWorkloadPreview';
+import { activityPeople, isAllDay, peopleFields } from '@/lib/activity-people';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { getInitials, getUserAvatar } from '@/lib/utils';
+import { addDays, differenceInCalendarDays } from 'date-fns';
 
 const ClientMultiSelect = ({
     value = [],
@@ -144,7 +148,8 @@ const formSchema = z.object({
     presetId: z.string().optional(),
     calendarId: z.string().optional(),
     title: z.string().min(1, "Il titolo è obbligatorio"),
-    userId: z.string().min(1, "Seleziona un utente"),
+    userIds: z.array(z.string()).min(1, "Scegli almeno una persona"),
+    allDay: z.boolean().optional(),
     clientIds: z.array(z.string()).optional(),
     startDate: z.string().min(1, "Data inizio richiesta"),
     startTime: z.string().min(1, "Ora inizio richiesta"),
@@ -154,6 +159,7 @@ const formSchema = z.object({
     notes: z.string().optional(),
 }).superRefine((data, ctx) => {
     // Cross-field validation: endDate+endTime must be strictly after startDate+startTime
+    if (data.allDay) return; // tutto il giorno: le ore le mettiamo noi
     if (data.startDate && data.startTime && data.endDate && data.endTime) {
         const start = new Date(`${data.startDate}T${data.startTime}`);
         const end = new Date(`${data.endDate}T${data.endTime}`);
@@ -189,7 +195,8 @@ export function CalendarActivityForm({ activity, initialDate, defaultCalendarId,
         presetId: activity.presetId || '',
         calendarId: activity.calendarId || 'personale',
         title: activity.title,
-        userId: activity.userId || '',
+        userIds: activityPeople(activity),
+        allDay: isAllDay(activityStart, activityEnd),
         clientIds: activity.clientIds || (activity.clientId ? [activity.clientId] : []),
         startDate: activityStart ? format(new Date(activityStart), 'yyyy-MM-dd') : format(new Date(), 'yyyy-MM-dd'),
         startTime: activityStart ? format(new Date(activityStart), 'HH:mm') : '09:00',
@@ -201,7 +208,8 @@ export function CalendarActivityForm({ activity, initialDate, defaultCalendarId,
         presetId: '',
         calendarId: defaultCalendarId || 'personale',
         title: '',
-        userId: '',
+        userIds: currentUser && currentUser.role !== 'Cliente' ? [currentUser.id] : [],
+        allDay: false,
         clientIds: [],
         startDate: format(initialDate || new Date(), 'yyyy-MM-dd'),
         startTime: '09:00',
@@ -216,13 +224,44 @@ export function CalendarActivityForm({ activity, initialDate, defaultCalendarId,
         defaultValues,
     });
 
-    const watchedUserId = form.watch("userId");
+    const watchedUserIds = form.watch("userIds");
+    const watchedAllDay = form.watch("allDay");
+    const watchedCalendarId = form.watch("calendarId");
+    /** Il calendario «personale» porta il nome di chi è scelto in «Chi»: «Personale di Giada», «di Giada e Valeria». */
+    const personalLabel = React.useMemo(() => {
+        const names = (watchedUserIds || []).map((id) => users.find((u) => u.id === id)?.name?.split(' ')[0]).filter(Boolean) as string[];
+        if (names.length === 0) return 'Personale (la vede chi ci lavora)';
+        if (names.length <= 2) return `Personale di ${names.join(' e ')}`;
+        return `Personale di ${names.slice(0, 2).join(', ')} e altri ${names.length - 2}`;
+    }, [watchedUserIds, users]);
+    const staffUsers = React.useMemo(() => [...users].filter(u => u.role !== 'Cliente' && u.status !== 'Inattivo').sort((a, b) => (a.name || '').localeCompare(b.name || '', 'it', { sensitivity: 'base' })), [users]);
+    const togglePerson = (id: string) => {
+        const cur = form.getValues('userIds') || [];
+        form.setValue('userIds', cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id], { shouldValidate: true });
+    };
+    /** Cambiando la data di inizio, la fine la segue (stessa distanza di prima): niente «fine prima dell'inizio». */
+    const onStartDateChange = (next: string) => {
+        const prevStart = form.getValues('startDate'); const prevEnd = form.getValues('endDate');
+        form.setValue('startDate', next);
+        if (!next) return;
+        const gap = prevStart && prevEnd ? Math.max(0, differenceInCalendarDays(new Date(prevEnd), new Date(prevStart))) : 0;
+        form.setValue('endDate', format(addDays(new Date(next), gap), 'yyyy-MM-dd'));
+    };
+    /** Durata al volo: fine = inizio + minuti. */
+    const setDuration = (minutes: number) => {
+        const d = form.getValues('startDate'); const t = form.getValues('startTime') || '09:00';
+        if (!d) return;
+        const end = new Date(`${d}T${t}`); end.setMinutes(end.getMinutes() + minutes);
+        form.setValue('endDate', format(end, 'yyyy-MM-dd')); form.setValue('endTime', format(end, 'HH:mm'), { shouldValidate: true });
+        form.setValue('allDay', false);
+    };
     const watchedStartDate = form.watch("startDate");
     const watchedStartTime = form.watch("startTime");
     const watchedEndDate = form.watch("endDate");
     const watchedEndTime = form.watch("endTime");
 
     const previewHours = React.useMemo(() => {
+        if (watchedAllDay) return 8 * (1 + Math.max(0, differenceInCalendarDays(new Date(watchedEndDate || watchedStartDate), new Date(watchedStartDate))));
         if (!watchedStartDate || !watchedStartTime || !watchedEndDate || !watchedEndTime) return 0;
         try {
             const start = new Date(`${watchedStartDate}T${watchedStartTime}`).getTime();
@@ -232,12 +271,13 @@ export function CalendarActivityForm({ activity, initialDate, defaultCalendarId,
         } catch {
             return 0;
         }
-    }, [watchedStartDate, watchedStartTime, watchedEndDate, watchedEndTime]);
+    }, [watchedStartDate, watchedStartTime, watchedEndDate, watchedEndTime, watchedAllDay]);
 
     const onSubmit = async (values: z.infer<typeof formSchema>) => {
         try {
-            const startDateTime = new Date(`${values.startDate}T${values.startTime}`);
-            const endDateTime = new Date(`${values.endDate}T${values.endTime}`);
+            // «Tutto il giorno» = dalle 00:00 del primo giorno alle 23:59 dell'ultimo, così resta leggibile anche dalle pagine vecchie
+            const startDateTime = new Date(`${values.startDate}T${values.allDay ? '00:00' : values.startTime}`);
+            const endDateTime = new Date(`${values.endDate}T${values.allDay ? '23:59' : values.endTime}`);
 
             const activityData = {
                 title: values.title,
@@ -247,7 +287,7 @@ export function CalendarActivityForm({ activity, initialDate, defaultCalendarId,
                 color: values.color,
                 presetId: values.presetId,
                 calendarId: values.calendarId && values.calendarId !== 'personale' ? values.calendarId : null,
-                userId: values.userId,
+                ...peopleFields(values.userIds),
                 clientIds: values.clientIds || [],
             };
 
@@ -341,7 +381,7 @@ export function CalendarActivityForm({ activity, initialDate, defaultCalendarId,
                                         </SelectTrigger>
                                     </FormControl>
                                     <SelectContent>
-                                        <SelectItem value="personale">Personale (la vede chi ci lavora)</SelectItem>
+                                        <SelectItem value="personale">{personalLabel}</SelectItem>
                                         {sharedCalendars.map((c) => (
                                             <SelectItem key={c.id} value={c.id}>
                                                 <span className="inline-flex items-center gap-2"><span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: c.color || '#B9BBC2' }} />{c.name} · condiviso</span>
@@ -353,32 +393,6 @@ export function CalendarActivityForm({ activity, initialDate, defaultCalendarId,
                             </FormItem>
                         )}
                     />
-                        <FormField
-                            control={form.control}
-                            name="userId"
-                            render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel>Assegna a</FormLabel>
-                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                        <FormControl>
-                                            <SelectTrigger className="rounded-full">
-                                                <SelectValue placeholder="Seleziona utente" />
-                                            </SelectTrigger>
-                                        </FormControl>
-                                        <SelectContent>
-                                            {[...users].filter(u => u.role !== 'Cliente' || u.id === field.value).sort((a, b) => (a.name || '').localeCompare(b.name || '', 'it', { sensitivity: 'base' })).map((user) => (
-                                                <SelectItem key={user.id} value={user.id}>
-                                                    {user.name || `${user.id}`}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                    <FormMessage />
-                                </FormItem>
-                            )}
-                        />
-
-
                         <FormField
                             control={form.control}
                             name="clientIds"
@@ -396,73 +410,73 @@ export function CalendarActivityForm({ activity, initialDate, defaultCalendarId,
                         />
                     </div>
 
-                    {watchedUserId && (
+                    <FormField
+                        control={form.control}
+                        name="userIds"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Chi <span className="font-normal text-muted-foreground">(anche più persone: la prima è la referente)</span></FormLabel>
+                                <div className="flex flex-wrap gap-1.5">
+                                    {staffUsers.map((u) => {
+                                        const on = (field.value || []).includes(u.id);
+                                        const idx = (field.value || []).indexOf(u.id);
+                                        return (
+                                            <button key={u.id} type="button" onClick={() => togglePerson(u.id)} aria-pressed={on}
+                                                className={cn('inline-flex h-8 items-center gap-1.5 rounded-full border pl-0.5 pr-2.5 text-sm transition-colors', on ? 'border-foreground bg-foreground text-background' : 'border-border bg-background text-foreground hover:bg-muted')}>
+                                                <Avatar className="h-6 w-6"><AvatarImage src={getUserAvatar(u)} alt="" /><AvatarFallback className="text-[9px]">{getInitials(u.name || '?')}</AvatarFallback></Avatar>
+                                                {u.name}{on && idx === 0 && (field.value || []).length > 1 && <span className="text-[10px] opacity-70">referente</span>}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+
+
+                    {(watchedUserIds || []).slice(0, 1).map((uid) => (
                         <UserWorkloadPreview
-                            userId={watchedUserId}
+                            key={uid}
+                            userId={uid}
                             selectedDate={watchedStartDate || new Date()}
                             previewHours={previewHours}
                             excludeActivityId={activity?.id}
                             allTasks={allTasks}
                             calendarActivities={calendarActivities}
                         />
-                    )}
+                    ))}
 
-                    <div className="grid grid-cols-2 gap-4">
-                        <FormField
-                            control={form.control}
-                            name="startDate"
-                            render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel>Data Inizio</FormLabel>
-                                    <FormControl>
-                                        <Input {...field} type="date" className="rounded-full" />
-                                    </FormControl>
-                                    <FormMessage />
-                                </FormItem>
+                    <div className="rounded-xl border p-3 space-y-3">
+                        <div className="flex flex-wrap items-end gap-3">
+                            <FormField control={form.control} name="startDate" render={({ field }) => (
+                                <FormItem className="flex-1 min-w-[150px]"><FormLabel>Giorno</FormLabel><FormControl><Input {...field} onChange={(e) => onStartDateChange(e.target.value)} type="date" className="rounded-full" /></FormControl><FormMessage /></FormItem>
+                            )} />
+                            {!watchedAllDay && (
+                                <>
+                                    <FormField control={form.control} name="startTime" render={({ field }) => (
+                                        <FormItem className="w-[120px]"><FormLabel>Dalle</FormLabel><FormControl><Input {...field} type="time" className="rounded-full" /></FormControl><FormMessage /></FormItem>
+                                    )} />
+                                    <FormField control={form.control} name="endTime" render={({ field }) => (
+                                        <FormItem className="w-[120px]"><FormLabel>Alle</FormLabel><FormControl><Input {...field} type="time" className="rounded-full" /></FormControl><FormMessage /></FormItem>
+                                    )} />
+                                </>
                             )}
-                        />
-                        <FormField
-                            control={form.control}
-                            name="startTime"
-                            render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel>Ora Inizio</FormLabel>
-                                    <FormControl>
-                                        <Input {...field} type="time" className="rounded-full" />
-                                    </FormControl>
-                                    <FormMessage />
-                                </FormItem>
-                            )}
-                        />
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4">
-                        <FormField
-                            control={form.control}
-                            name="endDate"
-                            render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel>Data Fine</FormLabel>
-                                    <FormControl>
-                                        <Input {...field} type="date" className="rounded-full" />
-                                    </FormControl>
-                                    <FormMessage />
-                                </FormItem>
-                            )}
-                        />
-                        <FormField
-                            control={form.control}
-                            name="endTime"
-                            render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel>Ora Fine</FormLabel>
-                                    <FormControl>
-                                        <Input {...field} type="time" className="rounded-full" />
-                                    </FormControl>
-                                    <FormMessage />
-                                </FormItem>
-                            )}
-                        />
+                            <FormField control={form.control} name="allDay" render={({ field }) => (
+                                <FormItem className="flex h-10 items-center gap-2 space-y-0"><FormControl><Checkbox checked={!!field.value} onCheckedChange={(v) => field.onChange(!!v)} /></FormControl><FormLabel className="font-normal">Tutto il giorno</FormLabel></FormItem>
+                            )} />
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                            <span className="text-muted-foreground mr-1">Durata:</span>
+                            {[[30, '30 min'], [60, '1 h'], [120, '2 h'], [240, 'mezza giornata']].map(([m, l]) => (
+                                <button key={m} type="button" onClick={() => setDuration(Number(m))} className="h-7 rounded-full border px-2.5 hover:bg-muted">{l}</button>
+                            ))}
+                            <button type="button" onClick={() => form.setValue('allDay', true)} className="h-7 rounded-full border px-2.5 hover:bg-muted">giornata intera</button>
+                            <span className="ml-auto text-muted-foreground">{previewHours > 0 ? `${previewHours % 1 === 0 ? previewHours : previewHours.toFixed(1)} h${(watchedUserIds || []).length > 1 ? ` × ${(watchedUserIds || []).length} persone` : ''}` : ''}</span>
+                        </div>
+                        <FormField control={form.control} name="endDate" render={({ field }) => (
+                            <FormItem className="flex flex-wrap items-center gap-2 space-y-0"><FormLabel className="text-muted-foreground font-normal">Finisce un altro giorno?</FormLabel><FormControl><Input {...field} type="date" min={watchedStartDate} className="h-8 w-[160px] rounded-full" /></FormControl><FormMessage /></FormItem>
+                        )} />
                     </div>
 
                     <FormField
@@ -473,7 +487,13 @@ export function CalendarActivityForm({ activity, initialDate, defaultCalendarId,
                                 <FormLabel>Colore</FormLabel>
                                 <FormControl>
                                     <div className="flex items-center gap-2">
-                                        <Input {...field} type="color" className="w-full h-10 rounded-full p-1" />
+                                        {['#FBBF24', '#2E63E8', '#0E8A7E', '#7B4FE0', '#C4442A', '#1F8A5B', '#F97316', '#64748B'].map((c) => (
+                                            <button key={c} type="button" onClick={() => field.onChange(c)} aria-label={`Colore ${c}`} className={cn('h-7 w-7 rounded-full border-2', field.value?.toLowerCase() === c.toLowerCase() ? 'border-foreground' : 'border-transparent')} style={{ background: c }} />
+                                        ))}
+                                        <Input {...field} type="color" className="h-8 w-10 rounded-full p-0.5" aria-label="Altro colore" />
+                                        {watchedCalendarId && watchedCalendarId !== 'personale' && sharedCalendars.find(c => c.id === watchedCalendarId)?.color && (
+                                            <button type="button" onClick={() => field.onChange(sharedCalendars.find(c => c.id === watchedCalendarId)!.color)} className="ml-auto text-xs text-muted-foreground underline">colore del calendario</button>
+                                        )}
                                     </div>
                                 </FormControl>
                                 <FormMessage />

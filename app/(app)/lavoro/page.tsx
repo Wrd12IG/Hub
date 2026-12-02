@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Play, Square } from 'lucide-react';
 import { useLayoutData } from '@/app/(app)/layout-context';
 import { boardHeadline, buildBoard, COLUMN_LABEL, isLate, type ColumnId } from '@/lib/lavoro';
@@ -37,6 +37,7 @@ const COLUMN_TINT: Record<ColumnId, { head: string; dot: string; bg: string }> =
 export default function LavoroPage() {
     const { currentUser, isLoadingLayout, users, allTasks, isLoadingWorkData, clientsById, projectsById, activityTypes, startTimer, stopTimer, isTimerRunning } = useLayoutData();
     const router = useRouter();
+    const searchParams = useSearchParams();
     const [now, setNow] = useState<Date | null>(null);
     const [who, setWho] = useState<string | 'team' | null>(null);
     const [q, setQ] = useState('');
@@ -45,6 +46,13 @@ export default function LavoroPage() {
     const [openTaskId, setOpenTaskId] = useState<string | null>(null);
 
     useEffect(() => { setNow(new Date()); }, []);
+    // Link diretto a un task (?taskId=…, da notifiche e dall'elenco classico): apre il dettaglio e pulisce l'indirizzo
+    useEffect(() => {
+        const id = searchParams.get('taskId');
+        if (!id) return;
+        setOpenTaskId(id);
+        router.replace('/lavoro', { scroll: false });
+    }, [searchParams, router]);
     useEffect(() => {
         if (!isLoadingLayout && currentUser?.role === 'Cliente') router.replace(`/clients/${currentUser.clientId ?? ''}`);
     }, [currentUser, isLoadingLayout, router]);

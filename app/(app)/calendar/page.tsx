@@ -70,6 +70,8 @@ import dynamic from 'next/dynamic';
 const TaskForm = dynamic(() => import('@/components/task-form'), { ssr: false });
 import ProjectForm from "@/components/project-form"
 import { CalendarActivityForm } from "@/components/calendar-activity-form"
+import { activityPeople, isActivityOf, isAllDay } from '@/lib/activity-people';
+import { getInitials } from '@/lib/utils';
 import { useSharedCalendars } from "@/hooks/useSharedCalendars"
 import { updateTask, updateProject, updateCalendarActivity } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
@@ -98,7 +100,8 @@ export default function CalendarPage() {
     useEffect(() => {
         const action = searchParams.get('action');
         if (action === 'new-activity' || action === 'new') {
-            setIsSelectionOpen(true);
+            // «new-activity» arriva da chi vuole un'attività (strip agenda, calendari condivisi): salta la scelta task/attività
+            if (action === 'new-activity') { setCreationDate(new Date()); setIsCreatingActivity(true); } else setIsSelectionOpen(true);
             const newUrl = new URL(window.location.href);
             newUrl.searchParams.delete('action');
             router.replace(newUrl.pathname + newUrl.search, { scroll: false });
@@ -110,9 +113,10 @@ export default function CalendarPage() {
     // ... (Filter states remain same)
     const [selectedUser, setSelectedUser] = useState<string>('all');
     const [selectedClient, setSelectedClient] = useState<string>('all');
-    const [selectedCalendar, setSelectedCalendar] = useState<string>('all');
-    const { calendars: sharedCalendars } = useSharedCalendars();
     const defaultCalendarId = searchParams.get('calendar') || undefined;
+    // Arrivando da un calendario condiviso (?calendar=ID) il filtro parte già su quel calendario
+    const [selectedCalendar, setSelectedCalendar] = useState<string>(defaultCalendarId ?? 'all');
+    const { calendars: sharedCalendars } = useSharedCalendars();
     const [selectedStatus, setSelectedStatus] = useState<string>('all');
     const [selectedAbsenceType, setSelectedAbsenceType] = useState<string>('all');
 
@@ -232,17 +236,13 @@ export default function CalendarPage() {
             // Prima applica il filtro basato sul ruolo
             // Un'attività di un calendario condiviso (es. Shooting) la vedono tutti; le altre solo chi ci lavora (gli amministratori tutto)
             if (currentUser && !a.calendarId) {
-                if (currentUser.role === 'Collaboratore') {
-                    if (a.userId !== currentUser.id) return false;
-                } else if (currentUser.role === 'Project Manager') {
-                    if (a.userId !== currentUser.id) return false;
-                }
+                if ((currentUser.role === 'Collaboratore' || currentUser.role === 'Project Manager') && !isActivityOf(a, currentUser.id)) return false;
             }
             if (selectedCalendar === 'personali' && a.calendarId) return false;
             if (selectedCalendar !== 'all' && selectedCalendar !== 'personali' && a.calendarId !== selectedCalendar) return false;
 
             if (selectedClient !== 'all' && a.clientId !== selectedClient) return false;
-            if (selectedUser !== 'all' && a.userId !== selectedUser) return false;
+            if (selectedUser !== 'all' && !isActivityOf(a, selectedUser)) return false;
             return true;
         });
 
@@ -344,6 +344,8 @@ export default function CalendarPage() {
                 style: a.color ? { backgroundColor: a.color, color: '#fff' } : undefined,
                 clientName: getClientNames(),
                 clientIds: a.clientIds || (a.clientId ? [a.clientId] : []),
+                people: activityPeople(a).map((id: string) => users.find((u) => u.id === id)).filter(Boolean),
+                when: isAllDay(a.startTime, a.endTime) ? 'tutto il giorno' : `${format(new Date(a.startTime), 'HH:mm')}–${format(new Date(a.endTime), 'HH:mm')}`,
                 isStart,
                 isEnd,
                 original: a
@@ -819,16 +821,23 @@ export default function CalendarPage() {
                                                                 )} />
                                                             )}
 
+                                                            {item.type === 'activity' && item.isStart && item.when !== 'tutto il giorno' && <span className="shrink-0 opacity-80">{item.when.slice(0, 5)}</span>}
                                                             <span className="truncate font-medium">
                                                                 {item.clientName ? `[${item.clientName}] ` : ''}
                                                                 {item.title}
                                                             </span>
+                                                            {item.type === 'activity' && item.people?.length > 0 && (
+                                                                <span className="ml-auto flex shrink-0 -space-x-1">{item.people.slice(0, 3).map((u: any) => <span key={u.id} className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-white/90 text-[8px] font-bold text-[#141518] ring-1 ring-black/10" title={u.name}>{getInitials(u.name)}</span>)}{item.people.length > 3 && <span className="inline-flex h-4 items-center rounded-full bg-white/90 px-1 text-[8px] font-bold text-[#141518]">+{item.people.length - 3}</span>}</span>
+                                                            )}
                                                         </div>
                                                     </TooltipTrigger>
                                                     <TooltipContent side="right" className="max-w-xs">
                                                         <div className="space-y-1">
                                                             <p className="font-semibold">{item.title}</p>
                                                             <div className="text-xs space-y-0.5 text-muted-foreground">
+                                                                {item.type === 'activity' && <p><span className="font-medium">Quando:</span> {item.when}</p>}
+                                                                {item.type === 'activity' && item.people?.length > 0 && <p><span className="font-medium">Chi:</span> {item.people.map((u: any) => u.name).join(', ')}</p>}
+                                                                {item.type === 'activity' && item.original?.calendarId && sharedCalendars.find((c) => c.id === item.original.calendarId) && <p><span className="font-medium">Calendario:</span> {sharedCalendars.find((c) => c.id === item.original.calendarId)!.name}</p>}
                                                                 <p className="capitalize">
                                                                     <span className="font-medium">Tipo:</span>{' '}
                                                                     {item.type === 'task' ? 'Task' :
@@ -953,16 +962,23 @@ export default function CalendarPage() {
                                                                 )} />
                                                             )}
 
+                                                            {item.type === 'activity' && item.isStart && item.when !== 'tutto il giorno' && <span className="shrink-0 opacity-80">{item.when.slice(0, 5)}</span>}
                                                             <span className="truncate font-medium">
                                                                 {item.clientName ? `[${item.clientName}] ` : ''}
                                                                 {item.title}
                                                             </span>
+                                                            {item.type === 'activity' && item.people?.length > 0 && (
+                                                                <span className="ml-auto flex shrink-0 -space-x-1">{item.people.slice(0, 3).map((u: any) => <span key={u.id} className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-white/90 text-[8px] font-bold text-[#141518] ring-1 ring-black/10" title={u.name}>{getInitials(u.name)}</span>)}{item.people.length > 3 && <span className="inline-flex h-4 items-center rounded-full bg-white/90 px-1 text-[8px] font-bold text-[#141518]">+{item.people.length - 3}</span>}</span>
+                                                            )}
                                                         </div>
                                                     </TooltipTrigger>
                                                     <TooltipContent side="right" className="max-w-xs">
                                                         <div className="space-y-1">
                                                             <p className="font-semibold">{item.title}</p>
                                                             <div className="text-xs space-y-0.5 text-muted-foreground">
+                                                                {item.type === 'activity' && <p><span className="font-medium">Quando:</span> {item.when}</p>}
+                                                                {item.type === 'activity' && item.people?.length > 0 && <p><span className="font-medium">Chi:</span> {item.people.map((u: any) => u.name).join(', ')}</p>}
+                                                                {item.type === 'activity' && item.original?.calendarId && sharedCalendars.find((c) => c.id === item.original.calendarId) && <p><span className="font-medium">Calendario:</span> {sharedCalendars.find((c) => c.id === item.original.calendarId)!.name}</p>}
                                                                 <p><span className="font-medium capitalize">{item.type}</span></p>
                                                                 {item.clientName && <p>Cliente: {item.clientName}</p>}
                                                             </div>

@@ -6,6 +6,7 @@
  */
 import type { CalendarActivity } from './data';
 import { localDay } from './cruscotto';
+import { activityPeople, isActivityOf, isAllDay } from './activity-people';
 
 export interface AgendaItem {
     id: string;
@@ -16,6 +17,8 @@ export interface AgendaItem {
     day: string;
     color: string | null;
     userId: string | null;
+    /** Tutte le persone (la principale per prima). */
+    userIds: string[];
     clientIds: string[];
     notes: string | null;
     /** Calendario condiviso a cui appartiene, o null se personale. */
@@ -36,13 +39,13 @@ export function agendaBetween(activities: CalendarActivity[], from: Date, to: Da
         if (!s) continue;
         const start = new Date(s);
         if (Number.isNaN(start.getTime()) || start < from || start >= to) continue;
-        if (userId && a.userId !== userId && !a.calendarId) continue;
+        if (userId && !isActivityOf(a, userId) && !a.calendarId) continue;
         const e = endOf(a);
         const end = e ? new Date(e) : null;
-        const allDay = start.getHours() === 0 && start.getMinutes() === 0 && (!end || (end.getHours() === 0 && end.getMinutes() === 0 && end.getTime() - start.getTime() >= 86_400_000));
+        const allDay = isAllDay(s, e ?? undefined);
         const when = allDay ? 'tutto il giorno' : end && !Number.isNaN(end.getTime()) && localDay(end) === localDay(start) ? `${hm(start)}–${hm(end)}` : hm(start);
         out.push({
-            id: a.id, title: a.title || 'Attività', when, startIso: start.toISOString(), day: localDay(start), color: a.color ?? null, userId: a.userId ?? null,
+            id: a.id, title: a.title || 'Attività', when, startIso: start.toISOString(), day: localDay(start), color: a.color ?? null, userId: a.userId ?? null, userIds: activityPeople(a),
             clientIds: Array.isArray(a.clientIds) && a.clientIds.length ? a.clientIds : a.clientId ? [a.clientId] : [], notes: a.notes ?? null,
             calendarId: a.calendarId ?? null,
         });

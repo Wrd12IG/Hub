@@ -1,0 +1,72 @@
+/**
+ * lib/task-decisions.ts
+ *
+ * Cosa si può fare con un task dal dettaglio della nuova interfaccia (mandare in approvazione, approvare, rifiutare,
+ * eliminare) e come si prepara l'aggiornamento. Logica pura: la UI è components/task-detail-drawer.tsx, la scrittura è
+ * updateTask/deleteTask di lib/actions.ts. Le regole sono le stesse dell'elenco classico (tasks-content.tsx).
+ */
+import type { Attachment, Task } from './data';
+
+export type TaskDecision = 'send-approval' | 'send-client' | 'approve' | 'reject' | 'delete';
+
+export interface DecisionContext {
+    /** Amministratore o ruolo con «_approve-tasks». */
+    canApprove: boolean;
+    isAdmin: boolean;
+}
+
+const IN_APPROVAL = ['In Approvazione', 'In Approvazione Cliente'];
+const CLOSED = ['Approvato', 'Annullato'];
+
+/** Le azioni disponibili per questo task e questa persona, nell'ordine in cui mostrarle. */
+export function availableDecisions(task: Pick<Task, 'status'>, ctx: DecisionContext): TaskDecision[] {
+    const out: TaskDecision[] = [];
+    if (!CLOSED.includes(task.status)) {
+        if (!IN_APPROVAL.includes(task.status)) {
+            out.push('send-approval');
+            if (ctx.canApprove) out.push('send-client');
+        } else if (task.status === 'In Approvazione' && ctx.canApprove) {
+            out.push('send-client');
+        }
+        if (IN_APPROVAL.includes(task.status) && ctx.canApprove) out.push('approve', 'reject');
+    }
+    if (ctx.isAdmin) out.push('delete');
+    return out;
+}
+
+/** Per mandare in approvazione serve almeno un allegato, salvo il task dica di no. */
+export function needsAttachmentToSend(task: Pick<Task, 'attachments' | 'skipAttachmentOnApproval'>): boolean {
+    if (task.skipAttachmentOnApproval) return false;
+    return !(task.attachments && task.attachments.length > 0);
+}
+
+/** Un allegato «di approvazione» da un link incollato: il nome è l'ultimo pezzo dell'indirizzo se non dato. */
+export function approvalAttachment(url: string, filename: string | undefined, userId: string, at: Date): Attachment | null {
+    const u = url.trim();
+    if (!/^https?:\/\//i.test(u)) return null;
+    let name = (filename || '').trim();
+    if (!name) {
+        try { name = decodeURIComponent(new URL(u).pathname.split('/').filter(Boolean).pop() || new URL(u).hostname); } catch { name = u; }
+    }
+    return { url: u, filename: name, date: at.toISOString(), userId, version: 1, documentType: 'Approvazione' };
+}
+
+/** L'aggiornamento di un rifiuto: torna in Da Fare, perde gli allegati di approvazione, conta la rilavorazione. */
+export function rejectionUpdate(task: Pick<Task, 'attachments' | 'reworkCount'>, reason: string, newDueDate?: string): Partial<Task> {
+    const update: Partial<Task> = {
+        status: 'Da Fare',
+        rejectionReason: reason.trim(),
+        attachments: (task.attachments || []).filter((a) => a.documentType !== 'Approvazione'),
+        reworkCount: (task.reworkCount ?? 0) + 1,
+    };
+    if (newDueDate) update.dueDate = newDueDate;
+    return update;
+}
+
+export const DECISION_LABEL: Record<TaskDecision, string> = {
+    'send-approval': 'Manda in approvazione',
+    'send-client': 'Manda al cliente',
+    approve: 'Approva',
+    reject: 'Rifiuta',
+    delete: 'Elimina',
+};

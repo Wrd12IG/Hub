@@ -29,6 +29,17 @@ export function usaNuovaInterfaccia(pathname: string, opts: { switchOn: boolean;
     return !NEVER_NEW_PREFIX.some((p) => pathname.startsWith(p));
 }
 
+/**
+ * Un link vecchio a un task (/tasks?taskId=…, da notifiche, mail, ⌘K) con la nuova interfaccia accesa va aperto nella
+ * Lavagna: ritorna l'indirizzo nuovo, oppure null se si resta nell'elenco classico (interruttore spento, utente cliente,
+ * o «vista=classica» chiesto apposta).
+ */
+export function taskLinkRedirect(search: URLSearchParams, opts: { switchOn: boolean; isClientUser: boolean }): string | null {
+    const taskId = search.get('taskId');
+    if (!taskId || !opts.switchOn || opts.isClientUser || search.get('vista') === 'classica') return null;
+    return `/lavoro?taskId=${encodeURIComponent(taskId)}`;
+}
+
 export interface Area {
     id: 'cruscotto' | 'oggi' | 'clienti' | 'lavoro' | 'contenuti' | 'report' | 'admin';
     label: string;

@@ -22,7 +22,7 @@ export function AgendaStrip({ now, userId, days = 7, compact = false, className 
     const fmtDay = (iso: string) => new Intl.DateTimeFormat('it-IT', { weekday: 'short', day: 'numeric' }).format(new Date(iso)).replace('.', '');
 
     const row = (a: AgendaItem, showDay: boolean) => {
-        const u = a.userId ? usersById[a.userId] : undefined;
+        const people = a.userIds.map((id) => usersById[id]).filter(Boolean);
         const clients = a.clientIds.map((id) => clientsById[id]?.name).filter(Boolean);
         return (
             <li key={a.id} className="flex items-center gap-3 py-1.5">
@@ -32,7 +32,9 @@ export function AgendaStrip({ now, userId, days = 7, compact = false, className 
                     <span className="flex items-center gap-2"><span className="truncate text-sm font-semibold">{a.title}</span>{a.calendarId && calById[a.calendarId] && <span className="shrink-0 rounded px-1.5 text-[11px] font-semibold" style={{ background: `${calById[a.calendarId].color ?? '#B9BBC2'}33`, color: '#141518' }}>{calById[a.calendarId].name}</span>}</span>
                     {(clients.length > 0 || a.notes) && <span className="truncate text-xs text-[#5F626B]">{clients.join(', ')}{clients.length && a.notes ? ' · ' : ''}{a.notes ?? ''}</span>}
                 </span>
-                {!userId && u && <Avatar className="ml-auto h-6 w-6" title={u.name}><AvatarImage src={getUserAvatar(u)} alt="" /><AvatarFallback className="text-[9px]">{getInitials(u.name)}</AvatarFallback></Avatar>}
+                {people.length > 0 && (!userId || people.length > 1) && (
+                    <span className="ml-auto flex shrink-0 -space-x-1.5">{people.slice(0, 4).map((u) => <Avatar key={u.id} className="h-6 w-6 ring-2 ring-white" title={u.name}><AvatarImage src={getUserAvatar(u)} alt="" /><AvatarFallback className="text-[9px]">{getInitials(u.name)}</AvatarFallback></Avatar>)}{people.length > 4 && <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-[#ECE9E1] px-1 text-[10px] font-semibold ring-2 ring-white">+{people.length - 4}</span>}</span>
+                )}
             </li>
         );
     };

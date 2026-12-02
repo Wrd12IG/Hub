@@ -135,13 +135,13 @@ export default function CalendariPage() {
                                     <div className={cn('px-5 py-2.5 text-sm font-semibold', day === items[0]?.day && day === new Date().toISOString().slice(0, 10) ? 'bg-[#FFF6D1] text-[#8A6A00]' : 'bg-[#F3F1EB]')}>{dayLabel(day)}</div>
                                     <ul className="divide-y divide-[#ECE9E1]">
                                         {list.map((a) => {
-                                            const u = a.userId ? usersById[a.userId] : undefined;
+                                            const people = a.userIds.map((id) => usersById[id]).filter(Boolean);
                                             const clients = a.clientIds.map((id) => clientsById[id]?.name).filter(Boolean);
                                             return (
                                                 <li key={a.id} className="flex items-center gap-4 px-5 py-3">
                                                     <span className="w-[104px] shrink-0 text-sm font-semibold text-[#5F626B]">{a.when}</span>
                                                     <span className="flex min-w-0 flex-1 flex-col"><span className="truncate text-[15px] font-semibold">{a.title}</span>{(clients.length > 0 || a.notes) && <span className="truncate text-xs text-[#5F626B]">{clients.join(', ')}{clients.length && a.notes ? ' · ' : ''}{a.notes ?? ''}</span>}</span>
-                                                    {u && <span className="flex items-center gap-1.5 text-xs text-[#5F626B]"><Avatar className="h-6 w-6"><AvatarImage src={getUserAvatar(u)} alt="" /><AvatarFallback className="text-[9px]">{getInitials(u.name)}</AvatarFallback></Avatar>{u.name.split(' ')[0]}</span>}
+                                                    {people.length > 0 && <span className="flex items-center gap-2 text-xs text-[#5F626B]"><span className="flex -space-x-1.5">{people.map((u) => <Avatar key={u.id} className="h-6 w-6 ring-2 ring-white" title={u.name}><AvatarImage src={getUserAvatar(u)} alt="" /><AvatarFallback className="text-[9px]">{getInitials(u.name)}</AvatarFallback></Avatar>)}</span>{people.map((u) => u.name.split(' ')[0]).join(', ')}</span>}
                                                 </li>
                                             );
                                         })}

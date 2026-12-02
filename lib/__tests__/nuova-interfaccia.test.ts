@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AREAS, areaOf, usaNuovaInterfaccia, visibleAreas } from '@/lib/nuova-interfaccia';
+import { AREAS, areaOf, taskLinkRedirect, usaNuovaInterfaccia, visibleAreas } from '@/lib/nuova-interfaccia';
 
 describe('usaNuovaInterfaccia', () => {
     it('il Cruscotto la ha sempre, il cliente mai', () => {
@@ -13,6 +13,17 @@ describe('usaNuovaInterfaccia', () => {
         expect(usaNuovaInterfaccia('/calendar', { switchOn: false, isClientUser: false })).toBe(true);
         expect(usaNuovaInterfaccia('/clients/abc', { switchOn: true, isClientUser: false })).toBe(false);
         expect(usaNuovaInterfaccia('/clients', { switchOn: true, isClientUser: false })).toBe(true);
+    });
+});
+
+describe('taskLinkRedirect', () => {
+    const on = { switchOn: true, isClientUser: false };
+    it('porta il link vecchio nella Lavagna, salvo eccezioni', () => {
+        expect(taskLinkRedirect(new URLSearchParams('taskId=abc'), on)).toBe('/lavoro?taskId=abc');
+        expect(taskLinkRedirect(new URLSearchParams('taskId=abc&vista=classica'), on)).toBeNull();
+        expect(taskLinkRedirect(new URLSearchParams('taskId=abc'), { switchOn: false, isClientUser: false })).toBeNull();
+        expect(taskLinkRedirect(new URLSearchParams('taskId=abc'), { switchOn: true, isClientUser: true })).toBeNull();
+        expect(taskLinkRedirect(new URLSearchParams('projectId=p1'), on)).toBeNull();
     });
 });
 

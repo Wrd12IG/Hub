@@ -227,7 +227,10 @@ export interface CalendarActivity {
     end?: string;    // Legacy field name
     color?: string;
     presetId?: string;
+    /** La persona principale (filtri, report, costi la attribuiscono a lei). */
     userId?: string;
+    /** Tutte le persone dell'attività, la principale per prima: uno shooting lo fanno in due o tre. */
+    userIds?: string[];
     clientId?: string;  // Legacy - single client
     clientIds?: string[]; // New - multiple clients
     /** Calendario condiviso (es. «Shooting»): se c'è, l'attività la vedono tutti, non solo chi l'ha creata. */
