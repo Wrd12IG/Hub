@@ -1,0 +1,312 @@
+'use client';
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useParams, useRouter } from 'next/navigation';
+import { ExternalLink, Loader2, RefreshCw, Upload } from 'lucide-react';
+import { toast } from 'sonner';
+import { useLayoutData } from '@/app/(app)/layout-context';
+import { useAuthFetch } from '@/hooks/useAuthFetch';
+import { updateClient, uploadFilesAndGetAttachments } from '@/lib/actions';
+import { formatDelta, formatValue, type KpiResult, type VerdictState } from '@/lib/kpi-compute';
+import { type SchedaPayload } from '@/lib/cruscotto';
+import { PROFILE_LABEL } from '@/lib/clienti';
+import { groupTasks, dueLabel, waitingDays } from '@/lib/oggi';
+import { agoLabel } from '@/lib/clienti';
+import { isAdminUser } from '@/lib/roles';
+import { typeText, type LogEntry } from '@/lib/client-scheda/types';
+import type { SchedaClient } from '@/lib/client-scheda/whitelist';
+import { cn, getInitials, getUserAvatar } from '@/lib/utils';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { ClientMark } from '@/components/client-mark';
+
+/*
+ * La scheda del cliente nella nuova interfaccia (mockup «Area staff · Scheda cliente»): testata con logo e referenti,
+ * sezioni (Risultati qui; Campagne, Contenuti, Sito, Lavoro, Setup aprono le pagine esistenti), e in Risultati il
+ * verdetto del mese, i KPI del profilo, le fonti, il lavoro aperto, i post fermi, il registro dei contatti.
+ */
+
+const card = 'rounded-2xl border border-[#DCD8CE] bg-white';
+const link = 'text-sm font-semibold text-[#8A6A00] hover:underline';
+const STATE: Record<VerdictState, { label: string; bg: string; fg: string; dot: string }> = {
+    up: { label: 'In crescita', bg: '#1F3A2C', fg: '#8FE3B5', dot: '#3DD68C' },
+    flat: { label: 'Stabile', bg: '#2B2D33', fg: '#C9CBD1', dot: '#B9BBC2' },
+    down: { label: 'In calo', bg: '#3F2420', fg: '#F2B8A9', dot: '#E0603F' },
+    unknown: { label: 'Dati insufficienti', bg: '#2B2D33', fg: '#C9CBD1', dot: '#B9BBC2' },
+};
+
+export default function SchedaClientePage() {
+    const { id } = useParams<{ id: string }>();
+    const { currentUser, isLoadingLayout, users, allTasks, clientsById, projectsById, refetchData } = useLayoutData();
+    const { authFetch } = useAuthFetch();
+    const router = useRouter();
+    const [now, setNow] = useState<Date | null>(null);
+    const [data, setData] = useState<SchedaPayload | null>(null);
+    const [scheda, setScheda] = useState<{ client: SchedaClient; entries: LogEntry[] } | null>(null);
+    const [loading, setLoading] = useState(true);
+    const [recomputing, setRecomputing] = useState(false);
+    const [uploading, setUploading] = useState(false);
+    const fileRef = useRef<HTMLInputElement>(null);
+
+    useEffect(() => { setNow(new Date()); }, []);
+    useEffect(() => {
+        if (!isLoadingLayout && currentUser?.role === 'Cliente') router.replace(`/clients/${currentUser.clientId ?? ''}`);
+    }, [currentUser, isLoadingLayout, router]);
+
+    const load = useCallback(async () => {
+        setLoading(true);
+        try {
+            const [a, b] = await Promise.all([
+                authFetch(`/api/clienti/${id}`, { cache: 'no-store' }),
+                authFetch(`/api/clients/${id}/scheda?limit=6`, { cache: 'no-store' }),
+            ]);
+            if (a.ok) setData(await a.json()); else toast.error('Impossibile leggere la scheda');
+            if (b.ok) setScheda(await b.json()); // chi non è referente del cliente non vede contatti e registro: va bene così
+        } finally { setLoading(false); }
+    }, [authFetch, id]);
+    useEffect(() => { if (currentUser && currentUser.role !== 'Cliente' && id) load(); }, [currentUser, id, load]);
+
+    const usersById = useMemo(() => Object.fromEntries(users.map((u) => [u.id, u])), [users]);
+    const client = clientsById[id];
+    const clientTasks = useMemo(() => allTasks.filter((t) => t.clientId === id), [allTasks, id]);
+    const groups = useMemo(() => (now ? groupTasks(clientTasks, null, now) : null), [clientTasks, now]);
+    const isAdmin = isAdminUser(currentUser);
+
+    const recompute = async () => {
+        if (!data) return;
+        setRecomputing(true);
+        try {
+            const month = new Date().toISOString().slice(0, 7);
+            const res = await authFetch('/api/admin/monthly-kpi-mail/client', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clientId: id, month }) });
+            if (!res.ok) throw new Error((await res.json().catch(() => ({})))?.error || `Errore ${res.status}`);
+            toast.success('Fotografia del mese ricalcolata');
+            await load();
+        } catch (e: any) { toast.error(e.message || 'Ricalcolo non riuscito'); } finally { setRecomputing(false); }
+    };
+
+    const onLogo = async (file: File | undefined) => {
+        if (!file) return;
+        if (!file.type.startsWith('image/')) { toast.error('Serve un file immagine (PNG, JPG, SVG)'); return; }
+        if (file.size > 2 * 1024 * 1024) { toast.error('Il logo deve pesare meno di 2 MB'); return; }
+        setUploading(true);
+        try {
+            const [att] = await uploadFilesAndGetAttachments([file], `clients/${id}/logo`, currentUser?.id ?? 'staff');
+            await updateClient(id, { logoUrl: att.url } as any);
+            await refetchData('clients');
+            setData((d) => (d ? { ...d, client: { ...d.client, logoUrl: att.url } } : d));
+            toast.success('Logo aggiornato');
+        } catch (e: any) { toast.error(e.message || 'Caricamento non riuscito'); } finally { setUploading(false); if (fileRef.current) fileRef.current.value = ''; }
+    };
+
+    if (!now || isLoadingLayout || !currentUser) return <div className="p-8 text-sm text-[#5F626B]">Sto aprendo la scheda…</div>;
+    if (!loading && !data && !client) return <div className="p-8 text-sm text-[#5F626B]">Cliente non trovato. <Link href="/clienti" className={link}>Torna ai clienti</Link></div>;
+
+    const name = data?.client.name ?? client?.name ?? '…';
+    const refIds = (client?.managedBy ?? []).filter((u) => usersById[u]);
+    const social = client?.socialManagerId && !refIds.includes(client.socialManagerId) ? usersById[client.socialManagerId] : undefined;
+    const snap = data?.snapshot ?? null;
+    const st = snap ? STATE[snap.verdict.state] : null;
+    const sources = data?.client.sources;
+    const profile = PROFILE_LABEL[data?.client.kpiProfile ?? client?.kpiProfile ?? ''] ?? 'Senza profilo KPI';
+
+    const tabs = [
+        { label: 'Risultati', href: `/clienti/${id}`, active: true },
+        { label: 'Campagne', href: `/clients/${id}/meta-ads` },
+        { label: 'Google Ads', href: `/clients/${id}/google-ads` },
+        { label: 'Contenuti', href: `/clients/${id}/editorial-plan` },
+        { label: 'Sito', href: `/clients/${id}/ga4` },
+        { label: 'Lavoro', href: `/clients/${id}/tasks` },
+        { label: 'Setup', href: `/clients/${id}` },
+    ];
+
+    return (
+        <div className="flex flex-col pb-16">
+            {/* ───── Testata ───── */}
+            <header className="border-b border-[#DCD8CE] bg-white px-8 pt-6">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div className="flex items-center gap-4">
+                        <Link href="/clienti" aria-label="Torna ai clienti" className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#DCD8CE] text-lg hover:bg-[#FAF9F5]">‹</Link>
+                        <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading} title="Cambia il logo" className="group relative rounded-xl focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#F5C518]">
+                            <ClientMark client={{ ...(client ?? {}), name, logoUrl: data?.client.logoUrl ?? client?.logoUrl }} size={56} />
+                            <span className="absolute inset-0 flex items-center justify-center rounded-xl bg-[#141518]/70 text-white opacity-0 transition-opacity group-hover:opacity-100">{uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}</span>
+                        </button>
+                        <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => onLogo(e.target.files?.[0])} aria-label="Carica il logo del cliente" />
+                        <div className="flex flex-col gap-1">
+                            <h1 className="text-[24px] font-semibold leading-none tracking-[-0.6px]">{name}{data?.client.archived ? <span className="ml-2 text-sm font-medium text-[#5F626B]">archiviato</span> : null}</h1>
+                            <span className="flex flex-wrap items-center gap-x-2 text-sm text-[#5F626B]">
+                                <span>{profile}</span>
+                                {refIds.length > 0 && <span>· segue {refIds.map((u) => usersById[u].name.split(' ')[0]).join(', ')}{social ? ` + ${social.name.split(' ')[0]} (social)` : ''}</span>}
+                                {data?.client.websiteUrl && <a href={data.client.websiteUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:underline">· {data.client.websiteUrl.replace(/^https?:\/\/(www\.)?/, '')}<ExternalLink className="h-3 w-3" /></a>}
+                            </span>
+                        </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <Link href={`/clients/${id}`} className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-[#DCD8CE] bg-white px-3.5 text-sm font-semibold hover:bg-[#FAF9F5]">Scheda classica</Link>
+                        {client?.publicToken && <a href={`/share/client/${encodeURIComponent(client.publicToken)}`} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-[#DCD8CE] bg-white px-3.5 text-sm font-semibold hover:bg-[#FAF9F5]">Vedi come il cliente<ExternalLink className="h-3.5 w-3.5" /></a>}
+                    </div>
+                </div>
+                <nav aria-label="Sezioni del cliente" className="mt-5 flex gap-1 overflow-x-auto">
+                    {tabs.map((t) => (
+                        <Link key={t.label} href={t.href} aria-current={t.active ? 'page' : undefined} className={cn('whitespace-nowrap border-b-2 px-3 pb-3 text-sm font-semibold', t.active ? 'border-[#F5C518] text-[#141518]' : 'border-transparent text-[#5F626B] hover:text-[#141518]')}>{t.label}</Link>
+                    ))}
+                </nav>
+            </header>
+
+            {/* ───── Verdetto ───── */}
+            <section aria-label="Come va" className="bg-[#141518] px-8 py-6 text-[#F3F1EB]">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div className="flex max-w-3xl flex-col gap-3">
+                        <span className="flex items-center gap-3 text-sm text-[#B9BBC2]">
+                            {data ? `Come va a ${data.monthLabel.toLowerCase()}` : 'Come va'}
+                            {st && <span className="inline-flex h-6 items-center gap-2 rounded-full px-2.5 text-xs font-semibold" style={{ background: st.bg, color: st.fg }}><span className="h-2 w-2 rounded-full" style={{ background: st.dot }} />{st.label}</span>}
+                        </span>
+                        <h2 className="text-2xl font-semibold leading-[1.15] tracking-[-0.6px] text-white">
+                            {loading && !data ? 'Sto leggendo la fotografia…' : snap ? snap.verdict.headline : 'Nessuna fotografia del mese per questo cliente.'}
+                        </h2>
+                        {snap && snap.alerts.length > 0 && <ul className="flex flex-col gap-1 text-sm text-[#B9BBC2]">{snap.alerts.map((a, i) => <li key={i}>· {a}</li>)}</ul>}
+                        {!loading && !snap && <p className="text-sm text-[#B9BBC2]">{isAdmin ? 'Puoi calcolarla adesso: legge le piattaforme collegate, ci vuole mezzo minuto.' : 'La calcola un amministratore o la mail mensile dei KPI.'}</p>}
+                    </div>
+                    {isAdmin && (
+                        <button type="button" onClick={recompute} disabled={recomputing} className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#2B2D33] px-3 text-sm font-medium text-[#F3F1EB] hover:bg-[#3A3D45] disabled:opacity-50">
+                            {recomputing ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}{snap ? 'Ricalcola il mese in corso' : 'Calcola adesso'}
+                        </button>
+                    )}
+                </div>
+            </section>
+
+            <div className="grid grid-cols-1 gap-5 px-8 pt-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+                <div className="flex min-w-0 flex-col gap-5">
+                    {/* ───── KPI ───── */}
+                    {snap && snap.kpis.length > 0 && (
+                        <section aria-label="I numeri del mese" className="flex flex-col gap-3">
+                            <div className="flex items-baseline justify-between">
+                                <h2 className="text-lg font-semibold tracking-tight">I numeri di {data!.monthLabel.toLowerCase()}</h2>
+                                <Link href="/andamento-clienti" className={link}>Mese per mese</Link>
+                            </div>
+                            <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-4">
+                                {snap.kpis.map((k) => <KpiCard key={k.id} k={k} />)}
+                            </div>
+                        </section>
+                    )}
+
+                    {/* ───── Fonti ───── */}
+                    <section aria-label="Fonti dati" className="flex flex-col gap-3">
+                        <div className="flex items-baseline justify-between">
+                            <h2 className="text-lg font-semibold tracking-tight">Fonti dati</h2>
+                            <Link href={`/clients/${id}`} className={link}>Setup</Link>
+                        </div>
+                        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                            {([['meta', 'Meta', '#2E63E8'], ['google_ads', 'Google Ads', '#0E8A7E'], ['ga4', 'GA4', '#7B4FE0'], ['gbp', 'Schede Google', '#0E8A7E']] as const).map(([key, label, color]) => {
+                                const on = !!sources?.[key];
+                                return (
+                                    <div key={key} className={cn(card, 'flex flex-col gap-1 p-3.5', !on && 'opacity-60')} style={{ borderTop: `3px solid ${on ? color : '#DCD8CE'}` }}>
+                                        <span className="text-sm font-semibold">{label}</span>
+                                        <span className={cn('text-xs font-semibold', on ? 'text-[#1F8A5B]' : 'text-[#5F626B]')}>{on ? 'collegata' : 'non collegata'}</span>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </section>
+
+                    {/* ───── Contenuti ───── */}
+                    <section aria-label="Contenuti" className={cn(card, 'flex flex-col gap-3 p-5')}>
+                        <div className="flex items-baseline justify-between">
+                            <h2 className="text-base font-semibold">Contenuti</h2>
+                            <Link href={`/clients/${id}/editorial-plan`} className={link}>Apri il piano</Link>
+                        </div>
+                        <div className="flex flex-wrap gap-6 text-sm">
+                            <span><b className="text-xl font-semibold">{data?.published ?? '…'}</b> <span className="text-[#5F626B]">pubblicati {data ? `a ${data.monthLabel.toLowerCase()}` : ''}</span></span>
+                            <span><b className={cn('text-xl font-semibold', (data?.pendingPosts.length ?? 0) > 0 && 'text-[#8A6A00]')}>{data?.pendingPosts.length ?? '…'}</b> <span className="text-[#5F626B]">fermi</span></span>
+                        </div>
+                        {data && data.pendingPosts.length > 0 && (
+                            <ul className="flex flex-col divide-y divide-[#ECE9E1]">
+                                {data.pendingPosts.slice(0, 5).map((p) => {
+                                    const days = p.requestedAt ? Math.floor((now.getTime() - Date.parse(p.requestedAt)) / 86_400_000) : null;
+                                    return (
+                                        <li key={p.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                                            <span className="truncate"><span className="font-semibold">{p.topic}</span><span className="text-[#5F626B]"> · {p.status === 'requested' ? 'aspetta il cliente' : 'modifiche da fare'}{p.publicationDate ? ` · esce ${p.publicationDate.slice(0, 10)}` : ''}</span></span>
+                                            {days !== null && <span className={cn('shrink-0 text-xs font-semibold', days >= 3 ? 'text-[#C4442A]' : 'text-[#5F626B]')}>{days === 0 ? 'oggi' : `${days} g`}</span>}
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        )}
+                        {data && data.recent.length > 0 && (
+                            <p className="text-xs text-[#5F626B]">Ultima risposta: {data.recent[0].status === 'approved' ? 'approvato' : 'modifica chiesta a'} «{data.recent[0].topic}», {agoLabel(data.recent[0].at, now)}{data.recent[0].by ? ` da ${data.recent[0].by}` : ''}.</p>
+                        )}
+                    </section>
+                </div>
+
+                <aside className="flex flex-col gap-4">
+                    {/* ───── Lavoro aperto ───── */}
+                    <section aria-label="Lavoro aperto" className={cn(card, 'flex flex-col gap-2 px-5 py-4')}>
+                        <div className="flex items-baseline justify-between">
+                            <h2 className="text-base font-semibold">Lavoro aperto</h2>
+                            <Link href={`/clients/${id}/tasks`} className={link}>Tutti</Link>
+                        </div>
+                        {groups && groups.overdue.length + groups.today.length + groups.week.length + groups.waitingClient.length === 0 && <p className="text-sm text-[#5F626B]">Niente in scadenza né fermo.</p>}
+                        {groups && [...groups.overdue, ...groups.today, ...groups.week].slice(0, 6).map((t) => {
+                            const late = groups.overdue.includes(t);
+                            const assignee = t.assignedUserId ? usersById[t.assignedUserId] : undefined;
+                            return (
+                                <Link key={t.id} href={`/tasks?taskId=${t.id}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-1 hover:underline">
+                                    <span className="flex min-w-0 flex-col"><span className="truncate text-sm font-semibold">{t.title}</span><span className="truncate text-xs text-[#5F626B]">{t.projectId && projectsById[t.projectId] ? projectsById[t.projectId].name : t.status}</span></span>
+                                    <span className="flex items-center gap-2"><span className={cn('text-xs font-semibold', late ? 'text-[#C4442A]' : 'text-[#5F626B]')}>{dueLabel(t.dueDate, now)}</span>{assignee && <Avatar className="h-5 w-5"><AvatarImage src={getUserAvatar(assignee)} alt="" /><AvatarFallback className="text-[8px]">{getInitials(assignee.name)}</AvatarFallback></Avatar>}</span>
+                                </Link>
+                            );
+                        })}
+                        {groups && groups.waitingClient.map((t) => (
+                            <Link key={t.id} href={`/tasks?taskId=${t.id}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-1 hover:underline">
+                                <span className="flex min-w-0 flex-col"><span className="truncate text-sm font-semibold">{t.title}</span><span className="text-xs text-[#5F626B]">dal cliente</span></span>
+                                <span className="text-xs font-semibold text-[#8A6A00]">fermo da {waitingDays(t, now)} g</span>
+                            </Link>
+                        ))}
+                    </section>
+
+                    {/* ───── Contatti e registro ───── */}
+                    <section aria-label="Contatti e registro" className={cn(card, 'flex flex-col gap-3 px-5 py-4')}>
+                        <div className="flex items-baseline justify-between">
+                            <h2 className="text-base font-semibold">Contatti e registro</h2>
+                            <Link href={`/clients/${id}/scheda`} className={link}>Apri</Link>
+                        </div>
+                        {!scheda && !loading && <p className="text-sm text-[#5F626B]">Visibili a chi segue il cliente.</p>}
+                        {scheda && (
+                            <>
+                                <div className="flex flex-col gap-0.5 text-sm">
+                                    {scheda.client.email && <a href={`mailto:${scheda.client.email}`} className="truncate hover:underline">{scheda.client.email}</a>}
+                                    {scheda.client.phone && <a href={`tel:${scheda.client.phone}`} className="hover:underline">{scheda.client.phone}</a>}
+                                    {scheda.client.address && <span className="text-[#5F626B]">{scheda.client.address}</span>}
+                                </div>
+                                {scheda.entries.length === 0 ? <p className="text-sm text-[#5F626B]">Nessuna nota nel registro.</p> : (
+                                    <ul className="flex flex-col divide-y divide-[#ECE9E1]">
+                                        {scheda.entries.map((e) => (
+                                            <li key={e.id} className="flex flex-col gap-0.5 py-2">
+                                                <span className="text-xs text-[#5F626B]">{agoLabel(e.createdAt, now)} · {typeText(e)} · {e.authorName}</span>
+                                                <span className="line-clamp-2 text-sm">{e.text}</span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
+                            </>
+                        )}
+                    </section>
+                </aside>
+            </div>
+        </div>
+    );
+}
+
+function KpiCard({ k }: { k: KpiResult }) {
+    const delta = k.vsPrev ? formatDelta(k.vsPrev, k.unit) : null;
+    const tone = k.vsPrev?.tone ?? 'neutral';
+    return (
+        <div className={cn(card, 'flex flex-col gap-1.5 p-4')}>
+            <span className="text-sm text-[#5F626B]">{k.label}{k.kind === 'proxy' ? ' (stima)' : ''}</span>
+            <div className="flex flex-wrap items-baseline gap-2">
+                <span className="text-2xl font-semibold leading-none tracking-tight">{k.value === null ? '—' : formatValue(k.value, k.unit)}</span>
+                {delta && <span className={cn('text-sm font-semibold', tone === 'good' ? 'text-[#1F8A5B]' : tone === 'bad' ? 'text-[#C4442A]' : 'text-[#5F626B]')}>{delta}</span>}
+            </div>
+            <span className="text-xs text-[#5F626B]">{k.value === null ? (k.missing ?? 'nessun dato') : k.previous !== null ? `mese prima ${formatValue(k.previous, k.unit)}` : 'nessun confronto'}</span>
+        </div>
+    );
+}
