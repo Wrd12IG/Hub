@@ -5,7 +5,9 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Play, Square } from 'lucide-react';
 import { useLayoutData } from '@/app/(app)/layout-context';
-import { boardHeadline, buildBoard, COLUMN_LABEL, isLate, type ColumnId } from '@/lib/lavoro';
+import { boardHeadline, buildBoard, COLUMN_LABEL, dropPlan, isLate, type ColumnId } from '@/lib/lavoro';
+import { updateTask } from '@/lib/actions';
+import { toast } from 'sonner';
 import { dueLabel, waitingDays } from '@/lib/oggi';
 import type { Task } from '@/lib/data';
 import { cn, getInitials, getUserAvatar } from '@/lib/utils';
@@ -36,7 +38,7 @@ const COLUMN_TINT: Record<ColumnId, { head: string; dot: string; bg: string }> =
 };
 
 export default function LavoroPage() {
-    const { currentUser, isLoadingLayout, users, allTasks, isLoadingWorkData, clientsById, projectsById, activityTypes, startTimer, stopTimer, isTimerRunning } = useLayoutData();
+    const { currentUser, isLoadingLayout, users, allTasks, isLoadingWorkData, clientsById, projectsById, activityTypes, startTimer, stopTimer, isTimerRunning, refetchData } = useLayoutData();
     const router = useRouter();
     const searchParams = useSearchParams();
     const [now, setNow] = useState<Date | null>(null);
@@ -46,7 +48,10 @@ export default function LavoroPage() {
     const [showDone, setShowDone] = useState(false);
     const [openTaskId, setOpenTaskId] = useState<string | null>(null);
     // Invia / Approva / Rifiuta direttamente dalla scheda, senza aprirla
-    const { ask, decisionsFor, dialog: decisionDialog } = useTaskDecision();
+    const { ask, decisionsFor, dialog: decisionDialog, canApprove } = useTaskDecision();
+    // Trascinamento tra colonne (HTML5 nativo): la scheda porta con sé id e colonna di partenza
+    const [dragging, setDragging] = useState<{ id: string; from: ColumnId } | null>(null);
+    const [overCol, setOverCol] = useState<ColumnId | null>(null);
 
     useEffect(() => { setNow(new Date()); }, []);
     // Link diretto a un task (?taskId=…, da notifiche e dall'elenco classico): apre il dettaglio e pulisce l'indirizzo
@@ -82,6 +87,20 @@ export default function LavoroPage() {
     }, [allTasks, clientsById]);
     const board = useMemo(() => (now ? buildBoard(filtered, who === 'team' ? null : who, now) : null), [filtered, who, now]);
 
+    const onDrop = async (to: ColumnId) => {
+        const d = dragging; setDragging(null); setOverCol(null);
+        if (!d || !currentUser) return;
+        const t = allTasks.find((x) => x.id === d.id); if (!t) return;
+        const plan = dropPlan(d.from, to, { canApprove });
+        if (plan.kind === 'none') { if (plan.reason) toast.info(plan.reason); return; }
+        if (plan.kind === 'ask') { ask(t, plan.decision); return; }
+        try {
+            await updateTask(t.id, { status: plan.status }, currentUser.id, canApprove, false);
+            await refetchData('tasks');
+            toast.success(`«${t.title}» → ${COLUMN_LABEL[to]}`);
+        } catch (e: any) { toast.error(e?.message || 'Spostamento non riuscito'); }
+    };
+
     if (!now || isLoadingLayout || !currentUser || !board) return <div className="p-8 text-sm text-[#5F626B]">Sto preparando la lavagna…</div>;
 
     const mine = who === currentUser.id;
@@ -110,7 +129,10 @@ export default function LavoroPage() {
             <div
                 key={t.id} role="link" tabIndex={0} onClick={open} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } }}
                 aria-label={`Apri il task ${t.title}`}
-                className={cn('flex cursor-pointer flex-col gap-3 rounded-xl border bg-white p-4 pl-[18px] transition-shadow hover:shadow-[0_2px_12px_rgba(20,21,24,0.08)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#F5C518]', late ? 'border-[#E8B4A6]' : 'border-[#ECE9E1]', running && 'ring-2 ring-[#F5C518]')}
+                draggable={col !== 'done'}
+                onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', t.id); setDragging({ id: t.id, from: col }); }}
+                onDragEnd={() => { setDragging(null); setOverCol(null); }}
+                className={cn('flex cursor-grab flex-col gap-3 rounded-xl border bg-white p-4 pl-[18px] transition-shadow hover:shadow-[0_2px_12px_rgba(20,21,24,0.08)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#F5C518] active:cursor-grabbing', late ? 'border-[#E8B4A6]' : 'border-[#ECE9E1]', running && 'ring-2 ring-[#F5C518]', dragging?.id === t.id && 'opacity-40')}
                 style={{ borderLeft: `5px solid ${color ?? '#DCD8CE'}` }}
             >
                 {/* chi: cliente e progetto */}
@@ -236,7 +258,13 @@ export default function LavoroPage() {
                 {COLUMNS.map((col) => {
                     const items = board[col];
                     return (
-                        <section key={col} aria-label={COLUMN_LABEL[col]} className={cn(card, 'flex min-h-[200px] flex-col overflow-hidden', COLUMN_TINT[col].bg)}>
+                        <section
+                            key={col} aria-label={COLUMN_LABEL[col]}
+                            onDragOver={(e) => { if (dragging && dragging.from !== col) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; if (overCol !== col) setOverCol(col); } }}
+                            onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOverCol((c) => (c === col ? null : c)); }}
+                            onDrop={(e) => { e.preventDefault(); onDrop(col); }}
+                            className={cn(card, 'flex min-h-[200px] flex-col overflow-hidden transition-shadow', COLUMN_TINT[col].bg, overCol === col && 'ring-[3px] ring-[#F5C518]')}
+                        >
                             <div className={cn('flex items-center justify-between border-b border-[#ECE9E1] px-4 py-3', COLUMN_TINT[col].head)}>
                                 <h2 className="flex items-center gap-2 text-sm font-semibold"><span className="h-2.5 w-2.5 rounded-full" style={{ background: COLUMN_TINT[col].dot }} />{COLUMN_LABEL[col]}</h2>
                                 <span className="text-xs font-semibold text-[#5F626B]">{isLoadingWorkData && items.length === 0 ? '…' : items.length}</span>
