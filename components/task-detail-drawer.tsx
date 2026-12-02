@@ -132,7 +132,14 @@ export function TaskDetailDrawer({ taskId, onClose }: { taskId: string | null; o
                         {/* cosa */}
                         {desc && (
                             <section className="rounded-xl border border-[#DCD8CE] bg-white p-4">
-                                <span className="text-sm font-semibold">Descrizione</span>
+                                <div className="flex items-center justify-between">
+                                    <span className="text-sm font-semibold">Descrizione</span>
+                                    <button
+                                        type="button" title="Copia la descrizione"
+                                        onClick={async () => { try { await navigator.clipboard.writeText(desc); toast.success('Descrizione copiata'); } catch { toast.error('Non sono riuscita a copiare'); } }}
+                                        className="inline-flex h-7 items-center gap-1.5 rounded-md border border-[#DCD8CE] px-2 text-xs font-semibold text-[#5F626B] hover:bg-[#FAF9F5] hover:text-[#141518]"
+                                    ><Copy className="h-3 w-3" />Copia</button>
+                                </div>
                                 <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-[#3E424D]">{desc}</p>
                             </section>
                         )}
