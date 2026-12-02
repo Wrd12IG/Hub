@@ -127,13 +127,13 @@ export default function CruscottoPage() {
                                 <ClientMark client={clientsById[w.clientId]} name={w.name} size={36} />
                                 <span className="flex min-w-0 flex-col gap-0.5">
                                     <span className="flex flex-wrap items-center gap-2">
-                                        <Link href={`/clients/${w.clientId}`} className="text-sm font-semibold hover:underline">{w.name}</Link>
+                                        <Link href={`/clienti/${w.clientId}`} className="text-sm font-semibold hover:underline">{w.name}</Link>
                                         <span className={cn('text-xs font-semibold', w.state === 'down' ? 'text-[#C4442A]' : 'text-[#5F626B]')}>{STATE_LABEL[w.state]} · {KIND_LABEL[w.kind]}</span>
                                     </span>
                                     <span className="text-sm leading-snug text-[#3E424D]">{w.why}</span>
                                     {w.more.length > 0 && <span className="text-xs leading-snug text-[#5F626B]">{w.more.join(' ')}</span>}
                                 </span>
-                                <Link href={`/clients/${w.clientId}`} className="inline-flex h-8 items-center rounded-lg bg-[#141518] px-3 text-xs font-semibold text-white">Apri la scheda</Link>
+                                <Link href={`/clienti/${w.clientId}`} className="inline-flex h-8 items-center rounded-lg bg-[#141518] px-3 text-xs font-semibold text-white">Apri la scheda</Link>
                             </div>
                         ))}
                         {data && data.watch.length > 0 && (

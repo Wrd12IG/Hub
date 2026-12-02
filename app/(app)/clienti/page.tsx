@@ -130,7 +130,7 @@ export default function ClientiPage() {
                     const st = row.state ? STATE[row.state] : null;
                     return (
                         <Link
-                            key={row.id} href={`/clients/${row.id}`}
+                            key={row.id} href={`/clienti/${row.id}`}
                             className="grid grid-cols-1 gap-2 border-b border-[#ECE9E1] px-5 py-3.5 last:border-b-0 hover:bg-[#FAF9F5] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#F5C518] lg:grid-cols-[minmax(220px,1.4fr)_120px_130px_minmax(200px,1.6fr)_140px_150px] lg:items-center lg:gap-4"
                         >
                             <span className="flex items-center gap-3">

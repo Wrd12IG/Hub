@@ -276,4 +276,19 @@ export interface CruscottoPayload {
     recent: { clientId: string; name: string; topic: string; status: 'approved' | 'changes'; at: string; by: string | null }[];
 }
 
+/** Quello che la scheda cliente della nuova interfaccia legge in una chiamata. */
+export interface SchedaPayload {
+    client: ClientRow & { archived: boolean; websiteUrl: string | null; logoUrl: string | null; hasPublicToken: boolean; monthlyKpiMail: boolean };
+    /** La fotografia più recente (mese in corso, altrimenti fino a tre mesi indietro) o null. */
+    snapshot: ClientMonthly | null;
+    month: string;
+    monthLabel: string;
+    /** Post del PED fermi: dal cliente o con modifiche chieste. */
+    pendingPosts: { id: string; topic: string; status: 'requested' | 'changes'; requestedAt: string | null; publicationDate: string | null }[];
+    /** Post pubblicati nel mese della fotografia. */
+    published: number;
+    /** Ultime risposte del cliente ai post (30 giorni). */
+    recent: { id: string; topic: string; status: 'approved' | 'changes'; at: string; by: string | null }[];
+}
+
 export { formatDelta, formatValue };
