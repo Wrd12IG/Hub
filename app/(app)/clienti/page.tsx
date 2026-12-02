@@ -11,6 +11,7 @@ import type { VerdictState } from '@/lib/kpi-compute';
 import { agoLabel, buildList, filterList, PROFILE_LABEL, type Need } from '@/lib/clienti';
 import { cn, getInitials, getUserAvatar } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { ClientMark } from '@/components/client-mark';
 
 /*
  * Clienti: una riga per cliente, dal mockup «Area staff · Clienti». Chi è, cosa è collegato, come va, cosa serve
@@ -133,7 +134,7 @@ export default function ClientiPage() {
                             className="grid grid-cols-1 gap-2 border-b border-[#ECE9E1] px-5 py-3.5 last:border-b-0 hover:bg-[#FAF9F5] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#F5C518] lg:grid-cols-[minmax(220px,1.4fr)_120px_130px_minmax(200px,1.6fr)_140px_150px] lg:items-center lg:gap-4"
                         >
                             <span className="flex items-center gap-3">
-                                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#2B2D33] text-xs font-bold text-white">{getInitials(row.name)}</span>
+                                <ClientMark client={c} name={row.name} size={36} />
                                 <span className="flex min-w-0 flex-col">
                                     <span className="truncate text-sm font-semibold">{row.name}</span>
                                     <span className="truncate text-xs text-[#5F626B]">{PROFILE_LABEL[row.kpiProfile ?? ''] ?? 'Senza profilo KPI'}</span>

@@ -10,6 +10,7 @@ import { localDay, nextMailDate, type CruscottoPayload } from '@/lib/cruscotto';
 import type { Task } from '@/lib/data';
 import { cn, getInitials, getUserAvatar } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { ClientMark } from '@/components/client-mark';
 
 /*
  * «Oggi»: cosa devo fare io, adesso. Tre gruppi (scadute, oggi, entro sette giorni) con i colori dei mockup,
@@ -68,7 +69,7 @@ export default function OggiPage() {
                     tint === 'red' && 'bg-[#FBEFEC]/60', tint === 'amber' && 'bg-[#FFF6D1]/50',
                 )}
             >
-                <span className="flex h-[34px] w-[34px] items-center justify-center rounded-lg bg-[#2B2D33] text-[11px] font-bold text-white">{getInitials(client?.name ?? '?')}</span>
+                <ClientMark client={client} size={34} />
                 <span className="flex min-w-0 flex-col gap-0.5">
                     <span className="flex items-center gap-2">
                         <span className={cn('h-2 w-2 shrink-0 rounded-full', PRIORITY_DOT[t.priority] ?? 'bg-[#B9BBC2]')} aria-label={`Priorità ${t.priority}`} />
