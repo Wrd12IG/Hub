@@ -23,6 +23,7 @@ describe('areaOf', () => {
         expect(areaOf('/clienti')).toBe('clienti');
         expect(areaOf('/clients/abc/meta-ads')).toBe('clienti');
         expect(areaOf('/andamento-clienti')).toBe('clienti');
+        expect(areaOf('/lavoro')).toBe('lavoro');
         expect(areaOf('/projects/123')).toBe('lavoro');
         expect(areaOf('/import-editorial')).toBe('contenuti');
         expect(areaOf('/site-monitor')).toBe('report');

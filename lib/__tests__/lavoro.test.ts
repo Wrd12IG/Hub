@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+import type { Task } from '@/lib/data';
+import { boardHeadline, buildBoard, isLate } from '@/lib/lavoro';
+
+const now = new Date(2026, 11, 2, 9, 0);
+const task = (p: Partial<Task>): Task => ({ id: Math.random().toString(36).slice(2), title: 't', status: 'Da Fare', priority: 'Media', clientId: 'c', assignedUserId: 'g', ...p } as Task);
+
+describe('buildBoard', () => {
+    const tasks = [
+        task({ title: 'da fare scaduto', dueDate: '2026-11-30' }),
+        task({ title: 'da fare', dueDate: '2026-12-10' }),
+        task({ title: 'in lavorazione', status: 'In Lavorazione' }),
+        task({ title: 'in approvazione', status: 'In Approvazione', dueDate: '2026-12-01' }),
+        task({ title: 'dal cliente', status: 'In Approvazione Cliente', dueDate: '2026-11-20' }),
+        task({ title: 'chiuso ieri', status: 'Approvato', statusChangedAt: '2026-12-01T10:00:00.000Z' }),
+        task({ title: 'chiuso un mese fa', status: 'Approvato', statusChangedAt: '2026-11-01T10:00:00.000Z' }),
+        task({ title: 'archiviato', status: 'Annullato' }),
+        task({ title: 'di rebecca', assignedUserId: 'r' }),
+    ];
+    it('ogni task nella sua colonna, scaduti contati solo tra gli aperti nostri', () => {
+        const b = buildBoard(tasks, 'g', now);
+        expect(b.todo.map((t) => t.title)).toEqual(['da fare scaduto', 'da fare']);
+        expect(b.doing.map((t) => t.title)).toEqual(['in approvazione', 'in lavorazione']);
+        expect(b.client.map((t) => t.title)).toEqual(['dal cliente']);
+        expect(b.done.map((t) => t.title)).toEqual(['chiuso ieri']);
+        expect(b.overdue).toBe(2);
+    });
+    it('per la squadra prende tutti', () => {
+        expect(buildBoard(tasks, null, now).todo).toHaveLength(3);
+    });
+    it('la frase in testa', () => {
+        expect(boardHeadline(buildBoard(tasks, 'g', now), 'mine')).toBe('Hai 5 task aperti, 2 scaduti, 1 dal cliente. 1 chiuso negli ultimi sette giorni.');
+        expect(boardHeadline(buildBoard([], 'g', now), 'team')).toBe('La squadra ha 0 task aperti.');
+    });
+});
+
+describe('isLate', () => {
+    it('in ritardo solo se aperto, nostro e con data passata', () => {
+        expect(isLate(task({ dueDate: '2026-11-30' }), now)).toBe(true);
+        expect(isLate(task({ dueDate: '2026-12-02' }), now)).toBe(false);
+        expect(isLate(task({ dueDate: '2026-11-30', status: 'In Approvazione Cliente' }), now)).toBe(false);
+        expect(isLate(task({ dueDate: '2026-11-30', status: 'Approvato' }), now)).toBe(false);
+    });
+});
