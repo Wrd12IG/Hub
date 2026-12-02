@@ -10,7 +10,7 @@
 export const NUOVA_INTERFACCIA_KEY = 'hub:nuova-interfaccia';
 
 /** Le pagine che hanno SOLO la nuova interfaccia, a prescindere dall'interruttore: sono nate dentro di lei. */
-const ALWAYS_NEW = ['/cruscotto'];
+const ALWAYS_NEW = ['/cruscotto', '/oggi'];
 
 /** Le pagine che restano sempre classiche: l'area del cliente non è dello staff. */
 const NEVER_NEW_PREFIX = ['/clients/'];
@@ -44,7 +44,7 @@ export interface Area {
 /** Le sei aree della nuova sidebar, più il Cruscotto in testa: ogni pagina dell'Hub di oggi ha una casa in una di queste. */
 export const AREAS: Area[] = [
     { id: 'cruscotto', label: 'Cruscotto', href: '/cruscotto', also: [], tone: 'amber', permission: '/cruscotto' },
-    { id: 'oggi', label: 'Oggi', href: '/dashboard', also: ['/focus'], tone: 'amber', permission: '/dashboard' },
+    { id: 'oggi', label: 'Oggi', href: '/oggi', also: ['/dashboard', '/focus'], tone: 'amber', permission: '/oggi' },
     { id: 'clienti', label: 'Clienti', href: '/clients', also: ['/briefs', '/andamento-clienti', '/kpi-concessionari'], tone: 'neutral', permission: '/clients' },
     { id: 'lavoro', label: 'Lavoro', href: '/tasks', also: ['/projects', '/calendar', '/absences', '/chat'], tone: 'amber', permission: '/tasks' },
     { id: 'contenuti', label: 'Contenuti', href: '/editorial-plan', also: ['/import-editorial', '/social-strategies', '/documents', '/assets'], tone: 'blue', permission: '/editorial-plan' },

@@ -18,6 +18,7 @@ describe('usaNuovaInterfaccia', () => {
 describe('areaOf', () => {
     it('trova l\'area dalla pagina, anche per le pagine «ospitate»', () => {
         expect(areaOf('/cruscotto')).toBe('cruscotto');
+        expect(areaOf('/oggi')).toBe('oggi');
         expect(areaOf('/dashboard')).toBe('oggi');
         expect(areaOf('/clients/abc/meta-ads')).toBe('clienti');
         expect(areaOf('/andamento-clienti')).toBe('clienti');
@@ -32,7 +33,7 @@ describe('areaOf', () => {
 describe('visibleAreas', () => {
     it('l\'amministratore vede tutto, gli altri solo le aree permesse', () => {
         expect(visibleAreas({ isAdmin: true, permissions: [] })).toHaveLength(AREAS.length);
-        const some = visibleAreas({ isAdmin: false, permissions: ['/tasks', '/editorial-plan', '/briefs'] }).map((a) => a.id);
-        expect(some).toEqual(['clienti', 'lavoro', 'contenuti']);
+        const some = visibleAreas({ isAdmin: false, permissions: ['/dashboard', '/tasks', '/editorial-plan', '/briefs'] }).map((a) => a.id);
+        expect(some).toEqual(['oggi', 'clienti', 'lavoro', 'contenuti']);
     });
 });

@@ -34,6 +34,7 @@ export const PAGE_GROUPS: PermissionGroup[] = [
         title: 'Lavoro quotidiano',
         items: [
             { key: '/cruscotto', label: 'Cruscotto', description: 'La home dello staff: clienti da guardare, post fermi, scadenze e fonti dati, in una pagina.' },
+            { key: '/oggi', label: 'Oggi', description: 'La lista personale della nuova interfaccia: scadute, di oggi, entro sette giorni, fermi dal cliente.' },
             { key: '/dashboard', label: 'Dashboard', description: 'La panoramica con i widget personali.' },
             { key: '/tasks', label: 'Tasks', description: 'Le attività, proprie e del team.' },
             { key: '/projects', label: 'Progetti', description: 'I progetti dei clienti.' },
