@@ -20,7 +20,8 @@ describe('buildBoard', () => {
     it('ogni task nella sua colonna, scaduti contati solo tra gli aperti nostri', () => {
         const b = buildBoard(tasks, 'g', now);
         expect(b.todo.map((t) => t.title)).toEqual(['da fare scaduto', 'da fare']);
-        expect(b.doing.map((t) => t.title)).toEqual(['in approvazione', 'in lavorazione']);
+        expect(b.doing.map((t) => t.title)).toEqual(['in lavorazione']);
+        expect(b.review.map((t) => t.title)).toEqual(['in approvazione']);
         expect(b.client.map((t) => t.title)).toEqual(['dal cliente']);
         expect(b.done.map((t) => t.title)).toEqual(['chiuso ieri']);
         expect(b.overdue).toBe(2);
