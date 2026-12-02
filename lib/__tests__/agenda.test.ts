@@ -30,3 +30,16 @@ describe('agendaNext', () => {
         expect(agendaNext(acts, now, 3, 'g')).toEqual([]);
     });
 });
+
+describe('includeShared', () => {
+    it("con includeShared: false restano solo le attività della persona, anche se c'è un calendario condiviso", () => {
+        const now = new Date(2026, 11, 2, 10, 0);
+        const acts = [
+            { id: 'mine', title: 'Mia', startTime: new Date(2026, 11, 2, 9).toISOString(), userId: 'g' },
+            { id: 'shared', title: 'Shooting', startTime: new Date(2026, 11, 2, 11).toISOString(), userId: 'v', calendarId: 'cal' },
+        ] as any[];
+        expect(agendaToday(acts, now, 'g').map((a) => a.id)).toEqual(['mine', 'shared']);
+        expect(agendaToday(acts, now, 'g', { includeShared: false }).map((a) => a.id)).toEqual(['mine']);
+        expect(agendaToday(acts, now, null, { includeShared: false }).map((a) => a.id)).toEqual(['mine', 'shared']);
+    });
+});

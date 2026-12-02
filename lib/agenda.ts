@@ -34,16 +34,22 @@ const endOf = (a: CalendarActivity): string | undefined => a.endTime ?? a.end;
 
 const hm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
+export interface AgendaOptions {
+    /** Con una persona scelta: aggiungere anche le attività dei calendari condivisi in cui non è coinvolta? (default sì) */
+    includeShared?: boolean;
+}
+
 /** Le attività tra `from` (compreso) e `to` (escluso), in ordine di inizio. `userId` null = tutti; con una persona,
- * le sue più quelle dei calendari condivisi (che riguardano tutti). */
-export function agendaBetween(activities: CalendarActivity[], from: Date, to: Date, userId: string | null): AgendaItem[] {
+ * le sue più quelle dei calendari condivisi (che riguardano tutti), salvo `includeShared: false`. */
+export function agendaBetween(activities: CalendarActivity[], from: Date, to: Date, userId: string | null, opts: AgendaOptions = {}): AgendaItem[] {
+    const includeShared = opts.includeShared !== false;
     const out: AgendaItem[] = [];
     for (const a of activities) {
         const s = startOf(a);
         if (!s) continue;
         const start = new Date(s);
         if (Number.isNaN(start.getTime()) || start < from || start >= to) continue;
-        if (userId && !isActivityOf(a, userId) && !a.calendarId) continue;
+        if (userId && !isActivityOf(a, userId) && !(includeShared && a.calendarId)) continue;
         const e = endOf(a);
         const end = e ? new Date(e) : null;
         const allDay = isAllDay(s, e ?? undefined);
@@ -58,15 +64,15 @@ export function agendaBetween(activities: CalendarActivity[], from: Date, to: Da
 }
 
 /** Oggi, dalla mezzanotte locale alla prossima. */
-export function agendaToday(activities: CalendarActivity[], now: Date, userId: string | null): AgendaItem[] {
+export function agendaToday(activities: CalendarActivity[], now: Date, userId: string | null, opts: AgendaOptions = {}): AgendaItem[] {
     const from = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const to = new Date(from.getTime() + 86_400_000);
-    return agendaBetween(activities, from, to, userId);
+    return agendaBetween(activities, from, to, userId, opts);
 }
 
 /** I prossimi `days` giorni a partire da domani. */
-export function agendaNext(activities: CalendarActivity[], now: Date, days: number, userId: string | null): AgendaItem[] {
+export function agendaNext(activities: CalendarActivity[], now: Date, days: number, userId: string | null, opts: AgendaOptions = {}): AgendaItem[] {
     const from = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
     const to = new Date(from.getTime() + days * 86_400_000);
-    return agendaBetween(activities, from, to, userId);
+    return agendaBetween(activities, from, to, userId, opts);
 }
