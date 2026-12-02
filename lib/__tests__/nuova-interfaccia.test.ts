@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AREAS, areaOf, taskLinkRedirect, usaNuovaInterfaccia, visibleAreas } from '@/lib/nuova-interfaccia';
+import { AREAS, areaOf, calendarLinkRedirect, taskLinkRedirect, usaNuovaInterfaccia, visibleAreas } from '@/lib/nuova-interfaccia';
 
 describe('usaNuovaInterfaccia', () => {
     it('il Cruscotto la ha sempre, il cliente mai', () => {
@@ -27,6 +27,16 @@ describe('taskLinkRedirect', () => {
     });
 });
 
+describe('calendarLinkRedirect', () => {
+    const on = { switchOn: true, isClientUser: false };
+    it('porta /calendar al nuovo /calendario con i parametri utili', () => {
+        expect(calendarLinkRedirect(new URLSearchParams(''), on)).toBe('/calendario');
+        expect(calendarLinkRedirect(new URLSearchParams('action=new-activity&calendar=shoot&date=2026-12-05'), on)).toBe('/calendario?action=new-activity&calendar=shoot&day=2026-12-05');
+        expect(calendarLinkRedirect(new URLSearchParams('vista=classica'), on)).toBeNull();
+        expect(calendarLinkRedirect(new URLSearchParams(''), { switchOn: false, isClientUser: false })).toBeNull();
+    });
+});
+
 describe('areaOf', () => {
     it('trova l\'area dalla pagina, anche per le pagine «ospitate»', () => {
         expect(areaOf('/cruscotto')).toBe('cruscotto');
@@ -37,6 +47,7 @@ describe('areaOf', () => {
         expect(areaOf('/andamento-clienti')).toBe('clienti');
         expect(areaOf('/lavoro')).toBe('lavoro');
         expect(areaOf('/projects/123')).toBe('lavoro');
+        expect(areaOf('/calendario')).toBe('lavoro');
         expect(areaOf('/import-editorial')).toBe('contenuti');
         expect(areaOf('/site-monitor')).toBe('report');
         expect(areaOf('/admin/recurring-tasks')).toBe('admin');

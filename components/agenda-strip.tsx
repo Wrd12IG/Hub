@@ -44,9 +44,9 @@ export function AgendaStrip({ now, userId, days = 7, compact = false, className 
             <div className="flex items-baseline justify-between">
                 <h2 className="text-base font-semibold">In agenda</h2>
                 <span className="flex items-center gap-3">
-                    <Link href="/calendar?action=new-activity" className="text-sm font-semibold text-[#8A6A00] hover:underline">Nuova attività</Link>
+                    <Link href="/calendario?action=new-activity" className="text-sm font-semibold text-[#8A6A00] hover:underline">Nuova attività</Link>
                     <Link href="/calendari" className="text-sm font-semibold text-[#8A6A00] hover:underline">Calendari condivisi</Link>
-                    <Link href="/calendar" className="text-sm font-semibold text-[#8A6A00] hover:underline">Calendario</Link>
+                    <Link href="/calendario" className="text-sm font-semibold text-[#8A6A00] hover:underline">Calendario</Link>
                 </span>
             </div>
             {today.length === 0 && next.length === 0 && <p className="pt-1 text-sm text-[#5F626B]">Niente in agenda {userId ? 'per te' : ''} nei prossimi {days} giorni.</p>}
@@ -60,7 +60,7 @@ export function AgendaStrip({ now, userId, days = 7, compact = false, className 
                 <>
                     <span className="mt-2 block text-xs font-semibold text-[#5F626B]">Prossimi giorni</span>
                     <ul className="divide-y divide-[#ECE9E1]">{next.slice(0, compact ? 4 : 8).map((a) => row(a, true))}</ul>
-                    {next.length > (compact ? 4 : 8) && <Link href="/calendar" className="mt-1 block text-xs font-semibold text-[#8A6A00] hover:underline">e altre {next.length - (compact ? 4 : 8)} nel calendario</Link>}
+                    {next.length > (compact ? 4 : 8) && <Link href="/calendario?view=agenda" className="mt-1 block text-xs font-semibold text-[#8A6A00] hover:underline">e altre {next.length - (compact ? 4 : 8)} nel calendario</Link>}
                 </>
             )}
         </section>

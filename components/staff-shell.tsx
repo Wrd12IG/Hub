@@ -142,7 +142,7 @@ export function StaffShell({ children, switchOn, onSwitch }: { children: React.R
                 </div>
             </nav>
 
-            <main className={cn('min-w-0 flex-1 bg-[#F3F1EB]', !(['/cruscotto', '/oggi', '/clienti', '/lavoro', '/calendari'].includes(pathname) || pathname.startsWith('/clienti/')) && 'p-6 pb-24')}>
+            <main className={cn('min-w-0 flex-1 bg-[#F3F1EB]', !(['/cruscotto', '/oggi', '/clienti', '/lavoro', '/calendario', '/calendari'].includes(pathname) || pathname.startsWith('/clienti/')) && 'p-6 pb-24')}>
                 {children}
             </main>
         </div>

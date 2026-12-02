@@ -69,7 +69,7 @@ const allNavItems: DockNavItem[] = [
     { href: '/lavoro', icon: KanbanSquare, label: 'Lavoro', color: 'text-amber-500', group: 'lavoro', altHrefs: ['/tasks'] },
     { href: '/tasks', icon: ClipboardList, label: 'Tasks', short: 'Task', color: 'text-blue-500', group: 'lavoro' },
     { href: '/projects', icon: LayoutGrid, label: 'Progetti', color: 'text-blue-500', group: 'lavoro' },
-    { href: '/calendar', icon: Calendar, label: 'Calendario', color: 'text-blue-500', group: 'lavoro' },
+    { href: '/calendar', icon: Calendar, label: 'Calendario', color: 'text-blue-500', group: 'lavoro', altHrefs: ['/calendario'] },
     { href: '/calendari', icon: CalendarDays, label: 'Calendari condivisi', short: 'Condivisi', color: 'text-amber-500', group: 'lavoro', altHrefs: ['/calendar'] },
     // Clienti
     { href: '/clienti', icon: Users, label: 'Clienti', color: 'text-amber-500', group: 'clienti', altHrefs: ['/clients'] },

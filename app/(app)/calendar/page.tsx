@@ -73,6 +73,7 @@ import { CalendarActivityForm } from "@/components/calendar-activity-form"
 import { activityPeople, isActivityOf, isAllDay } from '@/lib/activity-people';
 import { getInitials } from '@/lib/utils';
 import { useSharedCalendars } from "@/hooks/useSharedCalendars"
+import { NUOVA_INTERFACCIA_KEY, calendarLinkRedirect } from '@/lib/nuova-interfaccia';
 import { updateTask, updateProject, updateCalendarActivity } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
 
@@ -95,6 +96,15 @@ export default function CalendarPage() {
 
     const router = useRouter();
     const searchParams = useSearchParams();
+
+    // Con la nuova interfaccia accesa il calendario è /calendario: questa pagina resta per chi usa quella classica
+    useEffect(() => {
+        if (!currentUser) return;
+        let switchOn = false;
+        try { switchOn = window.localStorage.getItem(NUOVA_INTERFACCIA_KEY) === '1'; } catch { /* storage non disponibile */ }
+        const to = calendarLinkRedirect(new URLSearchParams(searchParams.toString()), { switchOn, isClientUser: currentUser.role === 'Cliente' });
+        if (to) router.replace(to);
+    }, [searchParams, router, currentUser]);
 
     // Auto-open create selection modal from URL (?action=new-activity or ?action=new)
     useEffect(() => {

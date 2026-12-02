@@ -109,7 +109,7 @@ export const allNavItems: NavItem[] = [
   { href: '/assets', icon: ImageIcon, label: 'Media & Assets', color: 'text-cyan-400' },
 
   // Team — verde
-  { href: '/calendar', icon: Calendar, label: 'Calendario', color: 'text-emerald-400' },
+  { href: '/calendar', icon: Calendar, label: 'Calendario', color: 'text-emerald-400', altHrefs: ['/calendario'] },
   { href: '/calendari', icon: CalendarDays, label: 'Calendari condivisi', color: 'text-amber-400', altHrefs: ['/calendar'] },
   { href: '/absences', icon: UserRoundX, label: 'Assenze', color: 'text-emerald-400' },
   { href: '/chat', icon: MessageSquare, label: 'Chat', color: 'text-emerald-400' },

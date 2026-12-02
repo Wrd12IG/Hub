@@ -10,7 +10,7 @@
 export const NUOVA_INTERFACCIA_KEY = 'hub:nuova-interfaccia';
 
 /** Le pagine che hanno SOLO la nuova interfaccia, a prescindere dall'interruttore: sono nate dentro di lei. */
-const ALWAYS_NEW = ['/cruscotto', '/oggi', '/clienti', '/lavoro', '/calendar', '/calendari', '/projects', '/absences'];
+const ALWAYS_NEW = ['/cruscotto', '/oggi', '/clienti', '/lavoro', '/calendar', '/calendario', '/calendari', '/projects', '/absences'];
 
 /** Le pagine che restano sempre classiche: l'area del cliente non è dello staff. */
 const NEVER_NEW_PREFIX = ['/clients/'];
@@ -40,6 +40,21 @@ export function taskLinkRedirect(search: URLSearchParams, opts: { switchOn: bool
     return `/lavoro?taskId=${encodeURIComponent(taskId)}`;
 }
 
+/**
+ * Il vecchio /calendar (link da notifiche, dock, ⌘K, pagine classiche) con la nuova interfaccia accesa va al nuovo
+ * /calendario, portandosi dietro ?action=new-activity, ?calendar= e la data. «vista=classica» lo lascia dov'è.
+ */
+export function calendarLinkRedirect(search: URLSearchParams, opts: { switchOn: boolean; isClientUser: boolean }): string | null {
+    if (!opts.switchOn || opts.isClientUser || search.get('vista') === 'classica') return null;
+    const q = new URLSearchParams();
+    const action = search.get('action'); const cal = search.get('calendar'); const date = search.get('date');
+    if (action === 'new-activity') q.set('action', 'new-activity');
+    if (cal) q.set('calendar', cal);
+    if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) q.set('day', date);
+    const qs = q.toString();
+    return `/calendario${qs ? `?${qs}` : ''}`;
+}
+
 export interface Area {
     id: 'cruscotto' | 'oggi' | 'clienti' | 'lavoro' | 'contenuti' | 'report' | 'admin';
     label: string;
@@ -57,7 +72,7 @@ export const AREAS: Area[] = [
     { id: 'cruscotto', label: 'Cruscotto', href: '/cruscotto', also: [], tone: 'amber', permission: '/cruscotto' },
     { id: 'oggi', label: 'Oggi', href: '/oggi', also: ['/dashboard', '/focus'], tone: 'amber', permission: '/oggi' },
     { id: 'clienti', label: 'Clienti', href: '/clienti', also: ['/clients', '/briefs', '/andamento-clienti', '/kpi-concessionari'], tone: 'neutral', permission: '/clienti' },
-    { id: 'lavoro', label: 'Lavoro', href: '/lavoro', also: ['/tasks', '/projects', '/calendar', '/calendari', '/absences', '/chat'], tone: 'amber', permission: '/lavoro' },
+    { id: 'lavoro', label: 'Lavoro', href: '/lavoro', also: ['/tasks', '/projects', '/calendar', '/calendario', '/calendari', '/absences', '/chat'], tone: 'amber', permission: '/lavoro' },
     { id: 'contenuti', label: 'Contenuti', href: '/editorial-plan', also: ['/import-editorial', '/social-strategies', '/documents', '/assets'], tone: 'blue', permission: '/editorial-plan' },
     { id: 'report', label: 'Report', href: '/reports', also: ['/site-monitor', '/outreach'], tone: 'violet', permission: '/reports' },
     { id: 'admin', label: 'Admin', href: '/admin', also: ['/admin/'], tone: 'neutral', permission: '/admin' },

@@ -119,7 +119,7 @@ export default function CalendariPage() {
                             <div className="flex flex-wrap items-center justify-between gap-3">
                                 <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight"><span className="h-3.5 w-3.5 rounded-full" style={{ background: current.color || '#B9BBC2' }} />{current.name}</h2>
                                 <div className="flex items-center gap-2">
-                                    <Link href={`/calendar?action=new-activity&calendar=${current.id}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#F5C518] px-3 text-sm font-semibold text-[#141518] hover:bg-[#E9BA12]"><Plus className="h-4 w-4" />Nuova attività</Link>
+                                    <Link href={`/calendario?action=new-activity&calendar=${current.id}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#F5C518] px-3 text-sm font-semibold text-[#141518] hover:bg-[#E9BA12]"><Plus className="h-4 w-4" />Nuova attività</Link>
                                     {isAdmin && (
                                         <>
                                             <button type="button" onClick={() => rename(current)} className="h-9 rounded-lg border border-[#DCD8CE] bg-white px-3 text-sm font-semibold hover:bg-[#FAF9F5]">Rinomina</button>
@@ -129,7 +129,7 @@ export default function CalendariPage() {
                                     )}
                                 </div>
                             </div>
-                            {items.length === 0 && <div className={cn(card, 'p-5 text-sm text-[#5F626B]')}>Niente in programma nei prossimi 60 giorni. <Link href={`/calendar?action=new-activity&calendar=${current.id}`} className={link}>Aggiungi la prima attività</Link>.</div>}
+                            {items.length === 0 && <div className={cn(card, 'p-5 text-sm text-[#5F626B]')}>Niente in programma nei prossimi 60 giorni. <Link href={`/calendario?action=new-activity&calendar=${current.id}`} className={link}>Aggiungi la prima attività</Link>.</div>}
                             {Object.entries(byDay).map(([day, list]) => (
                                 <div key={day} className={cn(card, 'overflow-hidden')}>
                                     <div className={cn('px-5 py-2.5 text-sm font-semibold', day === items[0]?.day && day === new Date().toISOString().slice(0, 10) ? 'bg-[#FFF6D1] text-[#8A6A00]' : 'bg-[#F3F1EB]')}>{dayLabel(day)}</div>
@@ -148,7 +148,7 @@ export default function CalendariPage() {
                                     </ul>
                                 </div>
                             ))}
-                            {past.length > 0 && <p className="text-xs text-[#5F626B]">{past.length} {past.length === 1 ? 'attività' : 'attività'} negli ultimi 30 giorni: <Link href="/calendar" className={link}>nel calendario</Link>.</p>}
+                            {past.length > 0 && <p className="text-xs text-[#5F626B]">{past.length} {past.length === 1 ? 'attività' : 'attività'} negli ultimi 30 giorni: <Link href={`/calendario?calendar=${current.id}&view=agenda`} className={link}>nel calendario</Link>.</p>}
                             <p className="text-xs text-[#5F626B]">Le attività si creano e si modificano dal Calendario (campo «Calendario» nel modulo). Qui le vedono tutti.</p>
                         </>
                     )}

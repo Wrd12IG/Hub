@@ -6,12 +6,12 @@ import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 
 /*
- * Le sezioni dell'area Lavoro nella nuova interfaccia: lavagna, calendario (con le attività), progetti, assenze.
- * Calendario, progetti e assenze sono ancora le pagine classiche, dentro il nuovo contenitore.
+ * Le sezioni dell'area Lavoro nella nuova interfaccia: lavagna, calendario (con le attività), calendari condivisi,
+ * progetti, assenze. Progetti, assenze ed elenco sono ancora le pagine classiche, dentro il nuovo contenitore.
  */
 const SECTIONS = [
     { href: '/lavoro', label: 'Lavagna' },
-    { href: '/calendar', label: 'Calendario e attività' },
+    { href: '/calendario', label: 'Calendario' },
     { href: '/calendari', label: 'Calendari condivisi' },
     { href: '/projects', label: 'Progetti' },
     { href: '/absences', label: 'Assenze' },
