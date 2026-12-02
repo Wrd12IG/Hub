@@ -137,6 +137,40 @@ export default function CalendarioPage() {
     };
 
     /** Una riga completa (agenda e pannello del giorno). */
+    /** La scheda della vista Settimana: più grande della pillola del mese, con cliente, tipo/stato, orario e persone. */
+    const weekCard = (it: DayItem) => {
+        const client = it.clientId ? clientsById[it.clientId] : undefined;
+        const people = it.userIds.map((id) => usersById[id]).filter(Boolean);
+        const color = colorOf(it);
+        const task = it.kind === 'task' ? (it.source as Task) : null;
+        const act = it.kind === 'activity' ? (it.source as CalendarActivity) : null;
+        const cal = it.calendarId ? calById[it.calendarId] : undefined;
+        return (
+            <button
+                key={it.id} type="button" onClick={() => openItem(it)}
+                className={cn('flex w-full flex-col gap-1.5 rounded-xl border border-[#ECE9E1] bg-white p-2.5 text-left hover:shadow-[0_2px_10px_rgba(20,21,24,0.08)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F5C518]', it.kind === 'activity' && 'bg-[#F7FBF9]', it.kind === 'absence' && 'bg-[#FBEFEC]/40', it.late && 'border-[#E8B4A6]')}
+                style={{ borderLeft: `4px solid ${color}` }}
+            >
+                <span className="flex items-start gap-2">
+                    {client ? <ClientMark client={client} size={22} /> : it.kind === 'activity' ? <span className="mt-0.5 h-[22px] w-[22px] shrink-0 rounded-md" style={{ background: color }} /> : null}
+                    <span className="flex min-w-0 flex-col">
+                        <span className={cn('line-clamp-2 text-[13px] font-semibold leading-snug', it.late && 'text-[#C4442A]')}>{it.title}</span>
+                        {client && <span className="truncate text-[11px] text-[#5F626B]">{client.name}</span>}
+                    </span>
+                </span>
+                <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[11px] text-[#5F626B]">
+                    {it.when && <span className="font-semibold text-[#141518]">{it.when}</span>}
+                    {act?.resource && <span className="rounded bg-[#F3F1EB] px-1.5 font-semibold text-[#141518]">{act.resource}</span>}
+                    {cal && <span className="rounded px-1.5 font-semibold" style={{ background: `${cal.color ?? '#B9BBC2'}33`, color: '#141518' }}>{cal.name}</span>}
+                    {task?.activityType && <span className="rounded px-1.5 font-semibold" style={{ background: `${color}22`, color }}>{task.activityType}</span>}
+                    {task && task.status !== 'Da Fare' && <span className="rounded bg-[#F3F1EB] px-1.5 font-semibold text-[#141518]">{task.status === 'In Approvazione Cliente' ? 'Attesa cliente' : task.status}</span>}
+                    {it.kind === 'publication' && <span className="rounded bg-[#D6E1FB] px-1.5 font-semibold text-[#2E63E8]">esce</span>}
+                    {people.length > 0 && <span className="ml-auto flex -space-x-1.5">{people.slice(0, 3).map((u) => <Avatar key={u.id} className="h-5 w-5 ring-2 ring-white" title={u.name}><AvatarImage src={getUserAvatar(u)} alt="" /><AvatarFallback className="text-[8px]">{getInitials(u.name)}</AvatarFallback></Avatar>)}{people.length > 3 && <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#ECE9E1] px-1 text-[9px] font-semibold ring-2 ring-white">+{people.length - 3}</span>}</span>}
+                </span>
+            </button>
+        );
+    };
+
     const row = (it: DayItem) => {
         const client = it.clientId ? clientsById[it.clientId] : undefined;
         const people = it.userIds.map((id) => usersById[id]).filter(Boolean);
@@ -246,13 +280,13 @@ export default function CalendarioPage() {
                         const list = items.get(day) ?? [];
                         const isToday = day === today;
                         return (
-                            <div key={day} className={cn('flex min-h-[420px] flex-col gap-1.5 border-r border-[#ECE9E1] p-2 last:border-r-0', i >= 5 && 'bg-[#FCFBF8]', isToday && 'bg-[#FFF6D1]/50')}>
+                            <div key={day} className={cn('flex min-h-[420px] flex-col gap-2 border-r border-[#ECE9E1] p-2 last:border-r-0', i >= 5 && 'bg-[#FCFBF8]', isToday && 'bg-[#FFF6D1]/50')}>
                                 <div className="mb-1 flex items-center justify-between px-1">
                                     <span className="text-xs font-semibold text-[#5F626B]">{WEEKDAYS[i]} <span className={cn('ml-1 inline-flex h-6 min-w-6 items-center justify-center rounded-full text-[13px] text-[#141518]', isToday && 'bg-[#141518] text-white')}>{Number(day.slice(-2))}</span></span>
                                     <button type="button" onClick={() => setCreating({ day })} aria-label={`Nuova attività il ${dayLabel(day)}`} className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[#5F626B] hover:bg-[#ECE9E1]"><Plus className="h-3.5 w-3.5" /></button>
                                 </div>
                                 {list.length === 0 && <span className="px-1 text-xs text-[#9A9DA6]">—</span>}
-                                {list.map((it) => pill(it, false))}
+                                {list.map(weekCard)}
                             </div>
                         );
                     })}

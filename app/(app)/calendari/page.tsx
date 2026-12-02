@@ -230,7 +230,7 @@ export default function CalendariPage() {
                             {(isAdmin || (current.resources?.length ?? 0) > 0) && (
                                 <div className={cn(card, 'flex flex-wrap items-center gap-2 px-5 py-3 text-sm')}>
                                     {isAdmin ? (
-                                        <input value={current.resourceLabel ?? ''} placeholder="Risorsa" aria-label="Come chiamare le risorse" onBlur={(e) => { const v = e.target.value.trim(); if (v !== (current.resourceLabel ?? '')) saveResources(current, current.resources ?? [], v || undefined); }} defaultValue={current.resourceLabel ?? ''} key={`lbl-${current.id}-${current.resourceLabel ?? ''}`}
+                                        <input placeholder="Risorsa" aria-label="Come chiamare le risorse" onBlur={(e) => { const v = e.target.value.trim(); if (v !== (current.resourceLabel ?? '')) saveResources(current, current.resources ?? [], v || undefined); }} defaultValue={current.resourceLabel ?? ''} key={`lbl-${current.id}-${current.resourceLabel ?? ''}`}
                                             className="h-8 w-[120px] rounded-lg border border-transparent bg-transparent px-1 font-semibold hover:border-[#DCD8CE] focus:border-[#F5C518] focus:outline-none" />
                                     ) : <span className="font-semibold">{current.resourceLabel || 'Risorsa'}</span>}
                                     <span className="text-xs text-[#5F626B]">:</span>

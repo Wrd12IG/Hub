@@ -4,7 +4,8 @@
  * «Oggi»: la lista personale dello staff nella nuova interfaccia. Scadute, di oggi, entro sette giorni, fermi dal cliente;
  * per una persona o per tutta la squadra. Pura: la pagina porta i task, qui si decide cosa va dove e la frase in testa.
  */
-import type { Task } from './data';
+import type { CalendarActivity, Task } from './data';
+import { agendaBetween, type AgendaItem } from './agenda';
 import { isAssignedTo } from './task-people';
 import { isClosedTask, isWaitingOnClient, CLIENT_WAIT_REMINDER_DAYS } from './task-model';
 import { taskSince } from './staff-todo';
@@ -63,6 +64,13 @@ export function groupTasks(tasks: Task[], userId: string | null, now: Date): Ogg
     return g;
 }
 
+/** La frase in testa in due righe: la prima dice cosa urge, la seconda (grigia) cosa può aspettare. */
+export function oggiHeadlineParts(g: OggiGroups, whose: 'mine' | 'team'): { main: string; rest: string | null } {
+    const full = oggiHeadline(g, whose);
+    const i = full.indexOf(' Il resto');
+    return i > 0 ? { main: full.slice(0, i), rest: full.slice(i + 1) } : { main: full, rest: null };
+}
+
 /** La frase in testa alla pagina: cosa c'è da fare e cosa può aspettare. */
 export function oggiHeadline(g: OggiGroups, whose: 'mine' | 'team'): string {
     const parts: string[] = [];
@@ -102,4 +110,68 @@ export function waitingDays(t: Task, now: Date): number | null {
     if (!since) return null;
     const ms = now.getTime() - Date.parse(since);
     return Number.isFinite(ms) ? Math.max(0, Math.floor(ms / 86_400_000)) : null;
+}
+
+/* ─── La giornata: attività e task di oggi in una sola lista ordinata ─── */
+
+export type DayBlockId = 'done' | 'now' | 'approve' | 'later';
+export interface DayBlock {
+    id: DayBlockId;
+    /** «09:00», «Adesso», «Da approvare», «17:30». */
+    label: string;
+    activities: AgendaItem[];
+    tasks: Task[];
+}
+
+export interface Giornata {
+    blocks: DayBlock[];
+    /** Minuti già lavorati oggi (timer dei task di oggi), minuti ancora previsti, minuti di attività. */
+    minutes: { done: number; planned: number; activities: number };
+    count: number;
+}
+
+const hm = (iso: string) => { const d = new Date(iso); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+
+/**
+ * La giornata di una persona: attività già passate, i task di oggi (quelli «da fare» e «in lavorazione»), i task che
+ * aspettano la sua approvazione (quelli che ha assegnato lei, in approvazione), le attività ancora da venire.
+ * Con `userId` null (tutta la squadra) le approvazioni sono tutte quelle aperte.
+ */
+export function buildGiornata(tasks: Task[], activities: CalendarActivity[], userId: string | null, now: Date, opts: { canApprove: boolean; todayTasks: Task[] }): Giornata {
+    const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const dayEnd = new Date(dayStart.getTime() + 86_400_000 - 1);
+    const agenda = agendaBetween(activities, dayStart, dayEnd, userId);
+    const nowMs = now.getTime();
+    const past = agenda.filter((a) => new Date(a.endIso).getTime() <= nowMs);
+    const future = agenda.filter((a) => new Date(a.endIso).getTime() > nowMs);
+
+    const working = opts.todayTasks.filter((t) => t.status === 'Da Fare' || t.status === 'In Lavorazione');
+    const approve = opts.canApprove
+        ? tasks.filter((t) => !isClosedTask(t) && t.status === 'In Approvazione' && (userId ? t.createdBy === userId : true)).sort(byDueThenPriority)
+        : [];
+
+    const blocks: DayBlock[] = [];
+    if (past.length) blocks.push({ id: 'done', label: hm(past[0].startIso), activities: past, tasks: [] });
+    blocks.push({ id: 'now', label: 'Adesso', activities: [], tasks: working });
+    if (approve.length) blocks.push({ id: 'approve', label: 'Da approvare', activities: [], tasks: approve });
+    if (future.length) blocks.push({ id: 'later', label: hm(future[0].startIso), activities: future, tasks: [] });
+
+    let done = 0, planned = 0;
+    for (const t of opts.todayTasks) {
+        const spent = Math.round((t.timeSpent || 0) / 60); const est = t.estimatedDuration || 0;
+        done += spent; planned += Math.max(0, est - spent);
+    }
+    const actMin = agenda.reduce((acc, a) => acc + Math.max(0, (new Date(a.endIso).getTime() - new Date(a.startIso).getTime()) / 60000), 0);
+    return { blocks, minutes: { done, planned, activities: Math.round(actMin) }, count: agenda.length + working.length + approve.length };
+}
+
+/** Scadenze rapide per «Sposta»: domani, lunedì prossimo, fra una settimana (a mezzanotte locale, come il modulo). */
+export function quickDueOptions(now: Date): { label: string; iso: string }[] {
+    const at = (days: number) => { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days); return d.toISOString(); };
+    const dow = now.getDay(); // 0 = domenica
+    const toMonday = ((8 - dow) % 7) || 7;
+    const out = [{ label: 'Domani', iso: at(1) }];
+    if (toMonday !== 1) out.push({ label: 'Lunedì', iso: at(toMonday) });
+    out.push({ label: 'Fra una settimana', iso: at(7) });
+    return out;
 }
