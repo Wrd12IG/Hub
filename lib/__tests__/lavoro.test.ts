@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Task } from '@/lib/data';
-import { boardHeadline, buildBoard, isLate } from '@/lib/lavoro';
+import { boardHeadline, buildBoard, dropPlan, isLate } from '@/lib/lavoro';
 
 const now = new Date(2026, 11, 2, 9, 0);
 const task = (p: Partial<Task>): Task => ({ id: Math.random().toString(36).slice(2), title: 't', status: 'Da Fare', priority: 'Media', clientId: 'c', assignedUserId: 'g', ...p } as Task);
@@ -41,5 +41,21 @@ describe('isLate', () => {
         expect(isLate(task({ dueDate: '2026-12-02' }), now)).toBe(false);
         expect(isLate(task({ dueDate: '2026-11-30', status: 'In Approvazione Cliente' }), now)).toBe(false);
         expect(isLate(task({ dueDate: '2026-11-30', status: 'Approvato' }), now)).toBe(false);
+    });
+});
+
+describe('dropPlan', () => {
+    it('spostamenti semplici tra Da Fare e In Lavorazione; verso approvazione chiede; verso Fatti no', () => {
+        expect(dropPlan('todo', 'doing', { canApprove: false })).toEqual({ kind: 'status', status: 'In Lavorazione' });
+        expect(dropPlan('doing', 'todo', { canApprove: false })).toEqual({ kind: 'status', status: 'Da Fare' });
+        expect(dropPlan('doing', 'review', { canApprove: false })).toEqual({ kind: 'ask', decision: 'send-approval' });
+        expect(dropPlan('todo', 'client', { canApprove: true })).toEqual({ kind: 'ask', decision: 'send-client' });
+        expect(dropPlan('doing', 'done', { canApprove: true }).kind).toBe('none');
+        expect(dropPlan('done', 'todo', { canApprove: true }).kind).toBe('none');
+    });
+    it('indietro da un\'approvazione solo chi approva', () => {
+        expect(dropPlan('review', 'doing', { canApprove: false }).kind).toBe('none');
+        expect(dropPlan('review', 'doing', { canApprove: true })).toEqual({ kind: 'status', status: 'In Lavorazione' });
+        expect(dropPlan('client', 'review', { canApprove: true })).toEqual({ kind: 'ask', decision: 'send-approval' });
     });
 });

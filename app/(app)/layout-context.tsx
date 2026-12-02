@@ -6,7 +6,7 @@ import { getDoc, doc, collection, query, where, orderBy, limit, onSnapshot, getD
 import type { User, Client, Project, Task, ActivityType, Absence, RolePermissions, Conversation, Notification, CalendarActivity, TaskPrioritySettings, CalendarActivityPreset, BriefService, BriefServiceCategory, ServiceContract } from '@/lib/data';
 import { canSeeFinancials, withoutFinancials } from '@/lib/financial-access';
 import { activeOnly } from '@/lib/client-archive';
-import { getUsers, getClients, getProjects, getTasks, getActivityTypes, getAbsences, getRolePermissions, getTask, getProject, createNotification, addUser, getCalendarActivities, getTaskPrioritySettings, getCalendarActivityPresets, getBriefServices, getBriefServiceCategories, getServiceContracts } from '@/lib/actions';
+import { getUsers, getClients, getProjects, getTasks, getActivityTypes, getAbsences, getRolePermissions, getTask, getProject, createNotification, addUser, getCalendarActivities, getTaskPrioritySettings, getCalendarActivityPresets, getBriefServices, getBriefServiceCategories, getServiceContracts, updateTask } from '@/lib/actions';
 import { playSound, showBrowserNotification } from '@/lib/sounds';
 
 // Sound settings interface
@@ -116,7 +116,11 @@ export const LayoutDataProvider = ({ children }: { children: React.ReactNode }) 
   const [timerTasks, setTimerTasks] = useState<Task[]>([]);
   const startTimer = useCallback((task: Task) => {
     setTimerTasks(cur => (cur.some(t => t.id === task.id) ? cur : [...cur, task]));
-  }, []);
+    // Far partire il timer vuol dire che ci si sta lavorando: un task «Da Fare» passa in «In Lavorazione» da solo (senza mail)
+    if (task.status === 'Da Fare' && currentUser?.id) {
+      updateTask(task.id, { status: 'In Lavorazione' }, currentUser.id, false, false).catch((e) => console.error('[timer] stato non aggiornato', e));
+    }
+  }, [currentUser?.id]);
   const stopTimer = useCallback((taskId: string) => {
     setTimerTasks(cur => cur.filter(t => t.id !== taskId));
   }, []);

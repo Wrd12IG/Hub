@@ -68,3 +68,26 @@ export function isLate(t: Task, now: Date): boolean {
     const due = dueDay(t.dueDate);
     return !!due && due < localDay(now);
 }
+
+/** Lo stato in cui finisce un task trascinato in una colonna. */
+export const COLUMN_STATUS: Record<Exclude<ColumnId, 'done'>, Task['status']> = { todo: 'Da Fare', doing: 'In Lavorazione', review: 'In Approvazione', client: 'In Approvazione Cliente' };
+
+export type DropPlan =
+    | { kind: 'status'; status: Task['status'] }
+    /** Verso l'approvazione si passa dalla stessa finestrella del pulsante (serve il link se mancano allegati). */
+    | { kind: 'ask'; decision: 'send-approval' | 'send-client' }
+    | { kind: 'none'; reason: string };
+
+/**
+ * Cosa succede trascinando un task da una colonna all'altra. Verso «Fatti» non si trascina (si approva con il pulsante);
+ * tornare indietro da un'approvazione lo può fare solo chi approva.
+ */
+export function dropPlan(from: ColumnId, to: ColumnId, opts: { canApprove: boolean }): DropPlan {
+    if (from === to) return { kind: 'none', reason: '' };
+    if (to === 'done') return { kind: 'none', reason: 'Per chiudere un task usa «Approva».' };
+    if (from === 'done') return { kind: 'none', reason: 'Un task approvato si riapre dal suo dettaglio.' };
+    if (to === 'review') return { kind: 'ask', decision: 'send-approval' };
+    if (to === 'client') return { kind: 'ask', decision: 'send-client' };
+    if ((from === 'review' || from === 'client') && !opts.canApprove) return { kind: 'none', reason: 'Un task in approvazione lo rimanda indietro chi approva (con «Rifiuta»).' };
+    return { kind: 'status', status: COLUMN_STATUS[to] };
+}
