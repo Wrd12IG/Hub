@@ -177,8 +177,8 @@ export default function OggiPage() {
     };
 
     const block = (b: DayBlock) => (
-        <div key={b.id} className="grid grid-cols-[76px_minmax(0,1fr)] border-t border-[#ECE9E1] first:border-t-0">
-            <div className="relative pl-4 pt-3 text-xs font-semibold text-[#5F626B] after:absolute after:bottom-0 after:right-0 after:top-0 after:w-px after:bg-[#ECE9E1]">{b.label}</div>
+        <div key={b.id} className="grid grid-cols-[104px_minmax(0,1fr)] border-t border-[#ECE9E1] first:border-t-0">
+            <div className="relative pl-4 pr-3 pt-3 text-xs font-semibold leading-tight text-[#5F626B] after:absolute after:bottom-0 after:right-0 after:top-0 after:w-px after:bg-[#ECE9E1]">{b.label}</div>
             <div className="flex min-w-0 flex-col">
                 {b.activities.map((a) => activityRow(a, b.id === 'done'))}
                 {b.tasks.map((t) => taskRow(t, { tone: b.id === 'approve' ? 'approve' : b.id === 'waiting' ? 'amber' : 'now' }))}
