@@ -12,6 +12,7 @@ import { cn, getInitials, getUserAvatar } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ClientMark } from '@/components/client-mark';
 import { TaskDetailDrawer } from '@/components/task-detail-drawer';
+import { DecisionButtons, useTaskDecision } from '@/components/task-decision';
 import { taskPeople } from '@/lib/task-people';
 import { LavoroNav } from '@/components/lavoro-nav';
 import { AgendaStrip } from '@/components/agenda-strip';
@@ -44,6 +45,8 @@ export default function LavoroPage() {
     const [clientFilter, setClientFilter] = useState<string>('');
     const [showDone, setShowDone] = useState(false);
     const [openTaskId, setOpenTaskId] = useState<string | null>(null);
+    // Invia / Approva / Rifiuta direttamente dalla scheda, senza aprirla
+    const { ask, decisionsFor, dialog: decisionDialog } = useTaskDecision();
 
     useEffect(() => { setNow(new Date()); }, []);
     // Link diretto a un task (?taskId=…, da notifiche e dall'elenco classico): apre il dettaglio e pulisce l'indirizzo
@@ -167,6 +170,7 @@ export default function LavoroPage() {
                                 {!mine && people.length === 1 && <span className="text-xs text-[#5F626B]">{people[0].name.split(' ')[0]}</span>}
                             </span>
                         )}
+                        {col !== 'done' && <DecisionButtons task={t} decisions={decisionsFor(t).filter((d) => d !== 'delete' && d !== 'send-client')} ask={ask} compact />}
                         {col !== 'done' && col !== 'client' && (
                             running ? (
                                 <button type="button" onClick={(e) => { e.stopPropagation(); stopTimer(t.id); }} className="inline-flex h-8 items-center gap-1 rounded-md bg-[#141518] px-2.5 text-xs font-semibold text-white"><Square className="h-3 w-3" />Ferma</button>
@@ -265,6 +269,7 @@ export default function LavoroPage() {
                 )}
             </section>
             <TaskDetailDrawer taskId={openTaskId} onClose={() => setOpenTaskId(null)} />
+            {decisionDialog}
         </div>
     );
 }
