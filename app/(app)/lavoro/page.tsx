@@ -70,40 +70,73 @@ export default function LavoroPage() {
         const running = isTimerRunning(t.id);
         const days = col === 'client' ? waitingDays(t, now) : null;
         const color = t.activityType ? typeColor[t.activityType] : undefined;
+        const spentMin = t.timeSpent || 0;
+        const estMin = (t.estimatedDuration || 0) * 60;
+        const over = estMin > 0 && spentMin > estMin;
+        const comments = t.comments?.length ?? 0;
+        const attachments = t.attachments?.length ?? 0;
+        const desc = (t.description || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+        const urgent = t.priority === 'Critica' || t.priority === 'Alta';
         return (
             <div
                 key={t.id}
-                className={cn('flex flex-col gap-2 rounded-xl border bg-white p-3 pl-3.5', late ? 'border-[#E8B4A6]' : 'border-[#ECE9E1]', running && 'ring-2 ring-[#F5C518]')}
-                style={{ borderLeft: `4px solid ${color ?? '#DCD8CE'}` }}
+                className={cn('flex flex-col gap-3 rounded-xl border bg-white p-4 pl-[18px]', late ? 'border-[#E8B4A6]' : 'border-[#ECE9E1]', running && 'ring-2 ring-[#F5C518]')}
+                style={{ borderLeft: `5px solid ${color ?? '#DCD8CE'}` }}
             >
-                <div className="flex items-start justify-between gap-2">
-                    <span className="flex min-w-0 items-center gap-2">
-                        <ClientMark client={client} size={24} />
-                        <span className="truncate text-xs text-[#5F626B]">{client?.name ?? 'Senza cliente'}</span>
+                {/* chi: cliente e progetto */}
+                <div className="flex items-center justify-between gap-2">
+                    <span className="flex min-w-0 items-center gap-2.5">
+                        <ClientMark client={client} size={30} />
+                        <span className="flex min-w-0 flex-col">
+                            <span className="truncate text-[13px] font-semibold">{client?.name ?? 'Senza cliente'}</span>
+                            {project && <span className="truncate text-xs text-[#5F626B]">{project.name}</span>}
+                        </span>
                     </span>
-                    {!mine && assignee && <Avatar className="h-5 w-5"><AvatarImage src={getUserAvatar(assignee)} alt="" /><AvatarFallback className="text-[8px]">{getInitials(assignee.name)}</AvatarFallback></Avatar>}
+                    {urgent && <span className={cn('shrink-0 rounded-md px-2 py-0.5 text-[11px] font-bold', t.priority === 'Critica' ? 'bg-[#FBEFEC] text-[#C4442A]' : 'bg-[#FFF6D1] text-[#8A6A00]')}>{t.priority}</span>}
                 </div>
-                <Link href={`/tasks?taskId=${t.id}`} className="flex items-start gap-2 text-sm font-semibold leading-snug hover:underline">
-                    <span className={cn('mt-1.5 h-2 w-2 shrink-0 rounded-full', PRIORITY_DOT[t.priority] ?? 'bg-[#B9BBC2]')} aria-label={`Priorità ${t.priority}`} />
-                    <span>{t.title}</span>
+
+                {/* cosa */}
+                <Link href={`/tasks?taskId=${t.id}`} className="flex flex-col gap-1 hover:underline">
+                    <span className="text-[15px] font-semibold leading-snug">{t.title}</span>
+                    {desc && <span className="line-clamp-2 text-[13px] leading-snug text-[#3E424D]">{desc}</span>}
                 </Link>
-                <span className="flex flex-wrap items-center gap-1.5">
-                    {t.activityType && (
-                        <span className="inline-flex h-5 items-center rounded-md px-1.5 text-[11px] font-semibold" style={{ background: color ? `${color}22` : '#ECE9E1', color: color ?? '#5F626B' }}>{t.activityType}</span>
-                    )}
-                    {project && <span className="truncate text-xs text-[#5F626B]">{project.name}</span>}
-                </span>
-                <div className="flex items-center justify-between gap-2 pt-0.5">
-                    <span className={cn('text-xs font-semibold', late ? 'text-[#C4442A]' : 'text-[#5F626B]')}>
-                        {col === 'client' ? (days === null ? 'in attesa' : `fermo da ${days} g`) : col === 'done' ? 'chiuso' : (dueLabel(t.dueDate, now) || 'senza data')}
+
+                {/* che tipo, quando esce, cosa c'è attaccato */}
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[#5F626B]">
+                    {t.activityType && <span className="inline-flex h-6 items-center rounded-md px-2 text-[12px] font-semibold" style={{ background: color ? `${color}22` : '#ECE9E1', color: color ?? '#5F626B' }}>{t.activityType}</span>}
+                    {t.publicationDate && <span>esce {dueLabel(t.publicationDate, now)}</span>}
+                    {comments > 0 && <span title="Commenti">💬 {comments}</span>}
+                    {attachments > 0 && <span title="Allegati">📎 {attachments}</span>}
+                    {t.dependencies && t.dependencies.length > 0 && <span title="Aspetta altri task">⛓ {t.dependencies.length}</span>}
+                </div>
+
+                {/* quando, quanto, chi, timer */}
+                <div className="flex items-center justify-between gap-2 border-t border-[#ECE9E1] pt-3">
+                    <span className="flex min-w-0 flex-col gap-0.5">
+                        <span className={cn('text-[13px] font-semibold', late ? 'text-[#C4442A]' : col === 'client' ? 'text-[#7B4FE0]' : 'text-[#141518]')}>
+                            {col === 'client' ? (days === null ? 'in attesa del cliente' : `fermo da ${days} g`) : col === 'done' ? 'chiuso' : (dueLabel(t.dueDate, now) || 'senza scadenza')}
+                        </span>
+                        {(estMin > 0 || spentMin > 0) && (
+                            <span className={cn('text-xs', over ? 'font-semibold text-[#C4442A]' : 'text-[#5F626B]')}>
+                                {fmtMin(spentMin)}{estMin > 0 ? ` su ${fmtMin(estMin)} previste` : ' lavorate'}{over ? ' · oltre' : ''}
+                            </span>
+                        )}
                     </span>
-                    {col !== 'done' && col !== 'client' && (
-                        running ? (
-                            <button type="button" onClick={() => stopTimer(t.id)} className="inline-flex h-7 items-center gap-1 rounded-md bg-[#141518] px-2 text-xs font-semibold text-white"><Square className="h-3 w-3" />Ferma</button>
-                        ) : (
-                            <button type="button" onClick={() => startTimer(t)} className="inline-flex h-7 items-center gap-1 rounded-md border border-[#DCD8CE] px-2 text-xs font-semibold hover:bg-[#FAF9F5]"><Play className="h-3 w-3" />Timer</button>
-                        )
-                    )}
+                    <span className="flex shrink-0 items-center gap-2">
+                        {assignee && (
+                            <span className="flex items-center gap-1.5" title={assignee.name}>
+                                <Avatar className="h-6 w-6"><AvatarImage src={getUserAvatar(assignee)} alt="" /><AvatarFallback className="text-[9px]">{getInitials(assignee.name)}</AvatarFallback></Avatar>
+                                {!mine && <span className="text-xs text-[#5F626B]">{assignee.name.split(' ')[0]}</span>}
+                            </span>
+                        )}
+                        {col !== 'done' && col !== 'client' && (
+                            running ? (
+                                <button type="button" onClick={() => stopTimer(t.id)} className="inline-flex h-8 items-center gap-1 rounded-md bg-[#141518] px-2.5 text-xs font-semibold text-white"><Square className="h-3 w-3" />Ferma</button>
+                            ) : (
+                                <button type="button" onClick={() => startTimer(t)} className="inline-flex h-8 items-center gap-1 rounded-md border border-[#DCD8CE] px-2.5 text-xs font-semibold hover:bg-[#FAF9F5]"><Play className="h-3 w-3" />Timer</button>
+                            )
+                        )}
+                    </span>
                 </div>
             </div>
         );
@@ -133,7 +166,7 @@ export default function LavoroPage() {
                 <Link href="/tasks" className="ml-auto text-sm font-semibold text-[#8A6A00] hover:underline">Elenco completo, calendario e Gantt</Link>
             </div>
 
-            <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+            <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-[repeat(4,minmax(340px,1fr))] xl:overflow-x-auto">
                 {COLUMNS.map((col) => {
                     const items = board[col];
                     return (
@@ -158,7 +191,7 @@ export default function LavoroPage() {
                     <span className="text-xs font-semibold text-[#5F626B]">{showDone ? 'Nascondi' : 'Mostra'}</span>
                 </button>
                 {showDone && (
-                    <div className="grid grid-cols-1 gap-2 p-3 md:grid-cols-2 xl:grid-cols-4">
+                    <div className="grid grid-cols-1 gap-3 p-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
                         {board.done.length === 0 && <p className="px-1 py-2 text-xs text-[#5F626B]">Niente chiuso negli ultimi sette giorni.</p>}
                         {board.done.slice(0, 40).map((t) => cardOf(t, 'done'))}
                     </div>
@@ -166,6 +199,13 @@ export default function LavoroPage() {
             </section>
         </div>
     );
+}
+
+/** «2h30», «45 min»: i minuti come si dicono. */
+function fmtMin(min: number): string {
+    const h = Math.floor(min / 60), m = Math.round(min % 60);
+    if (h === 0) return `${m} min`;
+    return m ? `${h}h${String(m).padStart(2, '0')}` : `${h}h`;
 }
 
 function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
