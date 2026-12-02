@@ -25,6 +25,8 @@ export interface User {
     canSkipClientApproval?: boolean;
     /** Vede la nuova interfaccia dello staff anche se non è tra le e-mail del pilota (lib/nuova-interfaccia.ts). */
     nuovaInterfaccia?: boolean;
+    /** I colori che questa persona vede nel form delle attività (lib/palette.ts); assente = tavolozza di base. */
+    colorPalette?: string[];
 }
 
 export interface Client {

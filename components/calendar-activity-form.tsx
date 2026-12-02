@@ -27,6 +27,8 @@ import { cn } from '@/lib/utils';
 import { UserWorkloadPreview } from '@/components/UserWorkloadPreview';
 import { activityPeople, isAllDay, peopleFields, resourceConflicts } from '@/lib/activity-people';
 import { dayLoadHours } from '@/lib/calendario';
+import { MAX_PALETTE, DEFAULT_PALETTE, isDefaultPalette, normalizePalette, userPalette } from '@/lib/palette';
+import { updateUser } from '@/lib/actions';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { getInitials, getUserAvatar } from '@/lib/utils';
 import { addDays, differenceInCalendarDays } from 'date-fns';
@@ -241,6 +243,28 @@ interface CalendarActivityFormProps {
 
 export function CalendarActivityForm({ activity, initialDate, defaultCalendarId, onSuccess, onCancel }: CalendarActivityFormProps) {
     const { users, clients, calendarActivityPresets, refetchData, currentUser, allTasks, calendarActivities } = useLayoutData();
+    const [titleFocus, setTitleFocus] = useState(false);
+    // Palette personale (lib/palette.ts): quella dell'utente, con una copia locale perché il profilo arrivi anche dopo
+    const [paletteOverride, setPaletteOverride] = useState<string[] | null>(null);
+    const palette = paletteOverride ?? userPalette(currentUser);
+    const [paletteOpen, setPaletteOpen] = useState(false);
+    const [paletteDraft, setPaletteDraft] = useState<string[]>([]);
+    const [paletteSaving, setPaletteSaving] = useState(false);
+    const savePalette = async (colors: string[]) => {
+        if (!currentUser) return;
+        const clean = normalizePalette(colors);
+        setPaletteSaving(true);
+        try {
+            await updateUser(currentUser.id, { colorPalette: clean });
+            setPaletteOverride(clean.length > 0 ? clean : DEFAULT_PALETTE.map((c) => c.toLowerCase()));
+            setPaletteOpen(false);
+            toast({ title: clean.length > 0 ? 'Palette salvata' : 'Palette di base ripristinata' });
+        } catch {
+            toast({ title: 'Non sono riuscito a salvare la palette', variant: 'destructive' });
+        } finally {
+            setPaletteSaving(false);
+        }
+    };
     const { calendars: sharedCalendars } = useSharedCalendars();
     const { toast } = useToast();
 
@@ -414,15 +438,65 @@ export function CalendarActivityForm({ activity, initialDate, defaultCalendarId,
                     <FormField
                         control={form.control}
                         name="title"
-                        render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Titolo</FormLabel>
-                                <FormControl>
-                                    <Input {...field} className="rounded-full" placeholder="Titolo attività" />
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )}
+                        render={({ field }) => {
+                            // Titolo e tipo in un campo solo: scrivendo compaiono i tipi che combaciano, sceglierne uno
+                            // mette nome, colore e tipo; scrivere altro lascia un'attività libera.
+                            const q = (field.value || '').trim().toLowerCase();
+                            const suggestions = [...calendarActivityPresets]
+                                .filter((p) => !q || (p.name || '').toLowerCase().includes(q))
+                                .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'it', { sensitivity: 'base' }))
+                                .slice(0, 8);
+                            const exact = calendarActivityPresets.some((p) => (p.name || '').toLowerCase() === q);
+                            const open = titleFocus && suggestions.length > 0 && !exact;
+                            return (
+                                <FormItem>
+                                    <FormLabel>Titolo</FormLabel>
+                                    <div className="relative">
+                                        <FormControl>
+                                            <Input
+                                                {...field}
+                                                autoComplete="off"
+                                                className="rounded-full"
+                                                placeholder="Titolo o tipo di attività (es. Shooting, Riunione…)"
+                                                onFocus={() => setTitleFocus(true)}
+                                                onBlur={() => setTimeout(() => setTitleFocus(false), 120)}
+                                                onChange={(e) => {
+                                                    field.onChange(e);
+                                                    if (form.getValues('presetId') && form.getValues('presetId') !== 'none') form.setValue('presetId', 'none');
+                                                }}
+                                            />
+                                        </FormControl>
+                                        {open && (
+                                            <div className="absolute left-0 right-0 top-full z-20 mt-1 overflow-hidden rounded-xl border bg-popover shadow-md">
+                                                <div className="px-3 pt-2 text-[11px] text-muted-foreground">Tipi di attività</div>
+                                                <ul className="max-h-56 overflow-auto py-1">
+                                                    {suggestions.map((p) => (
+                                                        <li key={p.id}>
+                                                            <button
+                                                                type="button"
+                                                                className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-muted"
+                                                                onMouseDown={(e) => e.preventDefault()}
+                                                                onClick={() => {
+                                                                    form.setValue('title', p.name, { shouldDirty: true });
+                                                                    form.setValue('presetId', p.id);
+                                                                    if (p.color) form.setValue('color', p.color);
+                                                                    setTitleFocus(false);
+                                                                }}
+                                                            >
+                                                                <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: p.color || '#B9BBC2' }} />
+                                                                <span className="truncate">{p.name}</span>
+                                                                {p.defaultDuration ? <span className="ml-auto text-xs text-muted-foreground">{p.defaultDuration} min</span> : null}
+                                                            </button>
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            </div>
+                                        )}
+                                    </div>
+                                    <FormMessage />
+                                </FormItem>
+                            );
+                        }}
                     />
 
                     <div className="rounded-xl border p-3 space-y-3">
@@ -642,52 +716,12 @@ export function CalendarActivityForm({ activity, initialDate, defaultCalendarId,
 
                     <details
                         className="group rounded-xl border"
-                        open={!!activity?.notes || (!!form.getValues('presetId') && form.getValues('presetId') !== 'none')}
+                        open={!!activity?.notes}
                     >
                         <summary className="cursor-pointer select-none px-3 py-2 text-sm font-medium text-muted-foreground group-open:border-b">
-                            Altro: tipo, colore, note
+                            Altro: colore, note
                         </summary>
                         <div className="space-y-4 p-3">
-                            <FormField
-                                control={form.control}
-                                name="presetId"
-                                render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Tipo di Attività</FormLabel>
-                                        <Select
-                                            onValueChange={(val) => {
-                                                field.onChange(val);
-                                                // Auto-fill logic if needed based on preset
-                                                const preset = calendarActivityPresets.find((p) => p.id === val);
-                                                if (preset) {
-                                                    if (preset.name) form.setValue('title', preset.name);
-                                                    if (preset.color) form.setValue('color', preset.color);
-                                                    // Could auto-set duration too
-                                                }
-                                            }}
-                                            defaultValue={field.value}
-                                        >
-                                            <FormControl>
-                                                <SelectTrigger className="rounded-full">
-                                                    <SelectValue placeholder="Scegli un tipo di attività o compila manualmente..." />
-                                                </SelectTrigger>
-                                            </FormControl>
-                                            <SelectContent>
-                                                <SelectItem value="none">Nessun preset</SelectItem>
-                                                {[...calendarActivityPresets]
-                                                    .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'it', { sensitivity: 'base' }))
-                                                    .map((preset) => (
-                                                        <SelectItem key={preset.id} value={preset.id}>
-                                                            {preset.name}
-                                                        </SelectItem>
-                                                    ))}
-                                            </SelectContent>
-                                        </Select>
-                                        <FormMessage />
-                                    </FormItem>
-                                )}
-                            />
-
                             <FormField
                                 control={form.control}
                                 name="color"
@@ -695,32 +729,84 @@ export function CalendarActivityForm({ activity, initialDate, defaultCalendarId,
                                     <FormItem>
                                         <FormLabel>Colore</FormLabel>
                                         <FormControl>
-                                            <div className="flex items-center gap-2">
-                                                {['#FBBF24', '#2E63E8', '#0E8A7E', '#7B4FE0', '#C4442A', '#1F8A5B', '#F97316', '#64748B'].map((c) => (
-                                                    <button
-                                                        key={c}
-                                                        type="button"
-                                                        onClick={() => field.onChange(c)}
-                                                        aria-label={`Colore ${c}`}
-                                                        className={cn(
-                                                            'h-7 w-7 rounded-full border-2',
-                                                            field.value?.toLowerCase() === c.toLowerCase() ? 'border-foreground' : 'border-transparent',
-                                                        )}
-                                                        style={{ background: c }}
-                                                    />
-                                                ))}
-                                                <Input {...field} type="color" className="h-8 w-10 rounded-full p-0.5" aria-label="Altro colore" />
-                                                {watchedCalendarId &&
-                                                    watchedCalendarId !== 'personale' &&
-                                                    sharedCalendars.find((c) => c.id === watchedCalendarId)?.color && (
+                                            <div className="space-y-2">
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    {palette.map((c) => (
                                                         <button
+                                                            key={c}
                                                             type="button"
-                                                            onClick={() => field.onChange(sharedCalendars.find((c) => c.id === watchedCalendarId)!.color)}
-                                                            className="ml-auto text-xs text-muted-foreground underline"
-                                                        >
-                                                            colore del calendario
-                                                        </button>
-                                                    )}
+                                                            onClick={() => field.onChange(c)}
+                                                            aria-label={`Colore ${c}`}
+                                                            className={cn(
+                                                                'h-7 w-7 rounded-full border-2',
+                                                                field.value?.toLowerCase() === c.toLowerCase() ? 'border-foreground' : 'border-transparent',
+                                                            )}
+                                                            style={{ background: c }}
+                                                        />
+                                                    ))}
+                                                    <Input {...field} type="color" className="h-8 w-10 rounded-full p-0.5" aria-label="Altro colore" />
+                                                    <span className="ml-auto flex items-center gap-3 text-xs text-muted-foreground">
+                                                        {watchedCalendarId &&
+                                                            watchedCalendarId !== 'personale' &&
+                                                            sharedCalendars.find((c) => c.id === watchedCalendarId)?.color && (
+                                                                <button type="button" className="underline" onClick={() => field.onChange(sharedCalendars.find((c) => c.id === watchedCalendarId)!.color)}>
+                                                                    colore del calendario
+                                                                </button>
+                                                            )}
+                                                        {currentUser && (
+                                                            <button type="button" className="underline" onClick={() => { setPaletteDraft(palette); setPaletteOpen((v) => !v); }}>
+                                                                {paletteOpen ? 'chiudi' : 'la mia palette'}
+                                                            </button>
+                                                        )}
+                                                    </span>
+                                                </div>
+                                                {paletteOpen && (
+                                                    <div className="rounded-lg border bg-muted/40 p-3 space-y-2">
+                                                        <p className="text-xs text-muted-foreground">
+                                                            I colori che vedi qui sopra sono i tuoi: cambiali, toglili o aggiungine (fino a {MAX_PALETTE}). Valgono solo per te.
+                                                        </p>
+                                                        <div className="flex flex-wrap items-center gap-2">
+                                                            {paletteDraft.map((c, i) => (
+                                                                <span key={`${c}-${i}`} className="relative">
+                                                                    <input
+                                                                        type="color"
+                                                                        value={c}
+                                                                        aria-label={`Colore ${i + 1} della palette`}
+                                                                        className="h-8 w-8 cursor-pointer rounded-full border-0 bg-transparent p-0"
+                                                                        onChange={(e) => setPaletteDraft((d) => d.map((x, j) => (j === i ? e.target.value : x)))}
+                                                                    />
+                                                                    <button
+                                                                        type="button"
+                                                                        aria-label="Togli colore"
+                                                                        className="absolute -right-1 -top-1 grid h-4 w-4 place-items-center rounded-full bg-foreground text-[10px] leading-none text-background"
+                                                                        onClick={() => setPaletteDraft((d) => d.filter((_, j) => j !== i))}
+                                                                    >
+                                                                        ×
+                                                                    </button>
+                                                                </span>
+                                                            ))}
+                                                            {paletteDraft.length < MAX_PALETTE && (
+                                                                <button
+                                                                    type="button"
+                                                                    className="h-8 rounded-full border border-dashed px-2.5 text-xs text-muted-foreground"
+                                                                    onClick={() => setPaletteDraft((d) => [...d, DEFAULT_PALETTE.find((x) => !d.includes(x.toLowerCase()))?.toLowerCase() || '#888888'])}
+                                                                >
+                                                                    + aggiungi
+                                                                </button>
+                                                            )}
+                                                        </div>
+                                                        <div className="flex items-center gap-2">
+                                                            <Button type="button" size="sm" className="rounded-full" disabled={paletteSaving || normalizePalette(paletteDraft).length === 0} onClick={() => void savePalette(paletteDraft)}>
+                                                                {paletteSaving ? 'Salvo…' : 'Salva la mia palette'}
+                                                            </Button>
+                                                            {!isDefaultPalette(palette) && (
+                                                                <Button type="button" size="sm" variant="ghost" className="rounded-full" disabled={paletteSaving} onClick={() => void savePalette([])}>
+                                                                    Torna a quella di base
+                                                                </Button>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                )}
                                             </div>
                                         </FormControl>
                                         <FormMessage />
