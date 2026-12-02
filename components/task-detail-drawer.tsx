@@ -12,12 +12,9 @@ import { isLate } from '@/lib/lavoro';
 import { cn, getInitials, getUserAvatar } from '@/lib/utils';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { toast } from 'sonner';
-import { deleteTask, updateTask } from '@/lib/actions';
 import { taskPeople } from '@/lib/task-people';
-import { approvalAttachment, availableDecisions, DECISION_LABEL, needsAttachmentToSend, rejectionUpdate, type TaskDecision } from '@/lib/task-decisions';
-import { playSound } from '@/lib/sounds';
-import { isAdminUser } from '@/lib/roles';
-import { Check, Copy, Send, Trash2, X } from 'lucide-react';
+import { DecisionButtons, useTaskDecision } from '@/components/task-decision';
+import { Copy } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ClientMark } from '@/components/client-mark';
 import { TaskChat } from '@/components/task-chat';
@@ -43,15 +40,11 @@ const STATUS_TONE: Record<string, string> = {
 };
 
 export function TaskDetailDrawer({ taskId, onClose }: { taskId: string | null; onClose: () => void }) {
-    const { tasksById, users, clientsById, projectsById, activityTypes, currentUser, permissions, startTimer, stopTimer, isTimerRunning, refetchData } = useLayoutData();
+    const { tasksById, users, clientsById, projectsById, activityTypes, currentUser, startTimer, stopTimer, isTimerRunning, refetchData } = useLayoutData();
     const [editing, setEditing] = useState(false);
     const [copying, setCopying] = useState(false); // Duplica: il modulo precompilato, si sistema e si salva
     const [chatting, setChatting] = useState(false);
-    const [decision, setDecision] = useState<TaskDecision | null>(null);
-    const [busy, setBusy] = useState(false);
-    const [form, setForm] = useState({ url: '', name: '', reason: '', newDueDate: '', sendEmail: true });
-    const isAdmin = isAdminUser(currentUser);
-    const canApprove = isAdmin || (!!currentUser && (permissions[currentUser.role] || []).includes('_approve-tasks'));
+    const { ask, decisionsFor, dialog: decisionDialog } = useTaskDecision((_, d) => { if (d === 'delete') onClose(); });
     const task: Task | undefined = taskId ? tasksById[taskId] : undefined;
     const usersById = useMemo(() => Object.fromEntries(users.map((u) => [u.id, u])), [users]);
     const now = useMemo(() => new Date(), [taskId]); // eslint-disable-line react-hooks/exhaustive-deps -- «adesso» basta che sia quello dell'apertura
@@ -63,45 +56,7 @@ export function TaskDetailDrawer({ taskId, onClose }: { taskId: string | null; o
     const assignee = task.assignedUserId ? usersById[task.assignedUserId] : undefined;
     const others = taskPeople(task).slice(1).map((id) => usersById[id]).filter(Boolean);
     const creator = task.createdBy ? usersById[task.createdBy] : undefined;
-    const decisions = availableDecisions(task, { canApprove, isAdmin });
-    const openDecision = (d: TaskDecision) => { setForm({ url: '', name: '', reason: '', newDueDate: '', sendEmail: true }); setDecision(d); };
-    /** Esegue la decisione scelta nella finestrella: stessa logica dell'elenco classico, scritta con updateTask/deleteTask. */
-    const runDecision = async () => {
-        if (!currentUser || !decision) return;
-        setBusy(true);
-        try {
-            if (decision === 'send-approval' || decision === 'send-client') {
-                const status = decision === 'send-client' ? 'In Approvazione Cliente' : 'In Approvazione';
-                if (isTimerRunning(task.id)) stopTimer(task.id);
-                const data: Partial<Task> = { status };
-                if (needsAttachmentToSend(task)) {
-                    const att = approvalAttachment(form.url, form.name, currentUser.id, new Date());
-                    if (!att) { toast.error('Incolla un link valido (https://…) a ciò che va approvato.'); setBusy(false); return; }
-                    data.attachments = [...(task.attachments || []), att];
-                }
-                await updateTask(task.id, data, currentUser.id, canApprove, true);
-                toast.success(status === 'In Approvazione Cliente' ? 'Mandato al cliente.' : 'Mandato in approvazione.');
-            } else if (decision === 'approve') {
-                await updateTask(task.id, { status: 'Approvato', rejectionReason: '' }, currentUser.id, canApprove, form.sendEmail);
-                playSound('task_approval');
-                window.dispatchEvent(new Event('taskCompleted'));
-                toast.success('Approvato', { description: task.title });
-            } else if (decision === 'reject') {
-                if (!form.reason.trim()) { toast.error('Scrivi il motivo: chi ci lavora deve sapere cosa cambiare.'); setBusy(false); return; }
-                await updateTask(task.id, rejectionUpdate(task, form.reason, form.newDueDate || undefined), currentUser.id, canApprove, form.sendEmail);
-                playSound('task_rejected');
-                toast.warning('Rifiutato: torna in Da Fare', { description: task.title });
-            } else if (decision === 'delete') {
-                await deleteTask(task.id, currentUser.id);
-                toast.success('Task eliminato.');
-            }
-            await refetchData('tasks');
-            setDecision(null);
-            if (decision === 'delete') onClose();
-        } catch (e: any) {
-            toast.error(e?.message || 'Non è andata: riprova.');
-        } finally { setBusy(false); }
-    };
+    const decisions = decisionsFor(task);
     const type = activityTypes.find((a) => a.name === task.activityType || a.id === task.activityType);
     const spentMin = Math.round((task.timeSpent || 0) / 60);
     const estMin = task.estimatedDuration || 0;
@@ -139,13 +94,7 @@ export function TaskDetailDrawer({ taskId, onClose }: { taskId: string | null; o
                             <button type="button" onClick={() => setEditing(true)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#DCD8CE] bg-white px-3 text-sm font-semibold hover:bg-[#FAF9F5]"><Pencil className="h-3.5 w-3.5" />Modifica</button>
                             <button type="button" onClick={() => setChatting(true)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#DCD8CE] bg-white px-3 text-sm font-semibold hover:bg-[#FAF9F5]"><MessageSquare className="h-3.5 w-3.5" />Chat</button>
                             <button type="button" onClick={() => setCopying(true)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#DCD8CE] bg-white px-3 text-sm font-semibold hover:bg-[#FAF9F5]"><Copy className="h-3.5 w-3.5" />Duplica</button>
-                            <span className="ml-auto flex flex-wrap gap-2">
-                                {decisions.includes('approve') && <button type="button" onClick={() => openDecision('approve')} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#1F8A5B] px-3 text-sm font-semibold text-white hover:bg-[#19744C]"><Check className="h-3.5 w-3.5" />Approva</button>}
-                                {decisions.includes('reject') && <button type="button" onClick={() => openDecision('reject')} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E8B4A6] bg-white px-3 text-sm font-semibold text-[#C4442A] hover:bg-[#FBEFEC]"><X className="h-3.5 w-3.5" />Rifiuta</button>}
-                                {decisions.includes('send-approval') && <button type="button" onClick={() => openDecision('send-approval')} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#2E63E8] bg-white px-3 text-sm font-semibold text-[#2E63E8] hover:bg-[#EEF3FD]"><Send className="h-3.5 w-3.5" />In approvazione</button>}
-                                {decisions.includes('send-client') && <button type="button" onClick={() => openDecision('send-client')} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#7B4FE0] bg-white px-3 text-sm font-semibold text-[#7B4FE0] hover:bg-[#F3EEFC]"><Send className="h-3.5 w-3.5" />Al cliente</button>}
-                                {decisions.includes('delete') && <button type="button" onClick={() => openDecision('delete')} aria-label="Elimina task" title="Elimina" className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#DCD8CE] bg-white text-[#5F626B] hover:border-[#E8B4A6] hover:text-[#C4442A]"><Trash2 className="h-4 w-4" /></button>}
-                            </span>
+                            <span className="ml-auto"><DecisionButtons task={task} decisions={decisions} ask={ask} /></span>
                         </div>
                     </div>
 
@@ -232,39 +181,7 @@ export function TaskDetailDrawer({ taskId, onClose }: { taskId: string | null; o
                 </DialogContent>
             </Dialog>
 
-            {decision && (
-                <Dialog open onOpenChange={(o) => !o && !busy && setDecision(null)}>
-                    <DialogContent className="max-w-md border-[#DCD8CE] bg-white text-[#141518]" style={{ fontFamily: 'var(--font-instrument), ui-sans-serif, system-ui' }}>
-                        <DialogTitle className="text-lg font-semibold">{DECISION_LABEL[decision]}</DialogTitle>
-                        <p className="-mt-1 truncate text-sm text-[#5F626B]">{task.title}</p>
-                        <div className="flex flex-col gap-3 pt-1">
-                            {(decision === 'send-approval' || decision === 'send-client') && (needsAttachmentToSend(task) ? (
-                                <>
-                                    <p className="text-sm">Serve il link a ciò che va approvato (Drive, Canva, bozza del sito…).</p>
-                                    <label className="flex flex-col gap-1 text-xs text-[#5F626B]">Link<input type="url" autoFocus value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} placeholder="https://…" className="h-10 rounded-lg border border-[#DCD8CE] px-3 text-sm text-[#141518]" /></label>
-                                    <label className="flex flex-col gap-1 text-xs text-[#5F626B]">Nome (facoltativo)<input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Bozza v2" className="h-10 rounded-lg border border-[#DCD8CE] px-3 text-sm text-[#141518]" /></label>
-                                </>
-                            ) : <p className="text-sm">{decision === 'send-client' ? 'Il task passa in «In attesa cliente» e chi segue il cliente riceve l\'avviso.' : 'Il task passa in «In Approvazione» con gli allegati già presenti.'}</p>)}
-                            {decision === 'approve' && <p className="text-sm">Il task si chiude come <b>Approvato</b>{task.publicationDate ? ' e resta in programma per la pubblicazione' : ''}.</p>}
-                            {decision === 'reject' && (
-                                <>
-                                    <label className="flex flex-col gap-1 text-xs text-[#5F626B]">Cosa va cambiato<textarea autoFocus rows={4} value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} className="rounded-lg border border-[#DCD8CE] p-3 text-sm leading-relaxed text-[#141518]" /></label>
-                                    <label className="flex flex-col gap-1 text-xs text-[#5F626B]">Nuova scadenza (facoltativa)<input type="date" value={form.newDueDate} onChange={(e) => setForm({ ...form, newDueDate: e.target.value })} className="h-10 rounded-lg border border-[#DCD8CE] px-3 text-sm text-[#141518]" /></label>
-                                    <p className="text-xs text-[#5F626B]">Torna in Da Fare e gli allegati di approvazione vengono tolti.</p>
-                                </>
-                            )}
-                            {decision === 'delete' && <p className="text-sm">Viene eliminato per tutti, con tempo registrato e commenti. <b>Non si può annullare.</b></p>}
-                            {(decision === 'approve' || decision === 'reject') && (
-                                <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.sendEmail} onChange={(e) => setForm({ ...form, sendEmail: e.target.checked })} className="h-4 w-4 accent-[#F5C518]" />Avvisa via mail chi ci lavora</label>
-                            )}
-                        </div>
-                        <div className="flex justify-end gap-2 pt-2">
-                            <button type="button" disabled={busy} onClick={() => setDecision(null)} className="h-9 rounded-lg px-3 text-sm font-semibold text-[#5F626B] hover:bg-[#F3F1EB]">Annulla</button>
-                            <button type="button" disabled={busy} onClick={runDecision} className={cn('h-9 rounded-lg px-4 text-sm font-semibold text-white disabled:opacity-60', decision === 'delete' || decision === 'reject' ? 'bg-[#C4442A] hover:bg-[#A93A23]' : decision === 'approve' ? 'bg-[#1F8A5B] hover:bg-[#19744C]' : 'bg-[#141518] hover:bg-[#2B2D33]')}>{busy ? 'Un attimo…' : DECISION_LABEL[decision]}</button>
-                        </div>
-                    </DialogContent>
-                </Dialog>
-            )}
+            {decisionDialog}
             {copying && (
                 <Dialog open onOpenChange={(o) => !o && setCopying(false)}>
                     <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">

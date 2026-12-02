@@ -38,7 +38,7 @@ import {
     CommandList,
 } from '@/components/ui/command';
 import { X, Check, ChevronsUpDown } from 'lucide-react';
-import { Client } from '@/lib/data';
+import { Client, User } from '@/lib/data';
 // Remove complex UI imports to simplify debugging and fix crash
 
 import { useLayoutData } from '@/app/(app)/layout-context';
@@ -144,6 +144,56 @@ const ClientMultiSelect = ({
     );
 }
 
+/** «Chi»: tendina con ricerca, più persone, i nomi scelti come badge (la prima è la referente). */
+const PeopleMultiSelect = ({ value = [], onChange, users }: { value?: string[]; onChange: (v: string[]) => void; users: User[] }) => {
+    const [open, setOpen] = useState(false);
+    const toggle = (id: string) => {
+        const cur = value || [];
+        const next = cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id];
+        setTimeout(() => onChange(next), 0);
+    };
+    const avatar = (u: User, size = 'h-5 w-5') => <Avatar className={size}><AvatarImage src={getUserAvatar(u)} alt="" /><AvatarFallback className="text-[9px]">{getInitials(u.name || '?')}</AvatarFallback></Avatar>;
+    return (
+        <Popover open={open} onOpenChange={setOpen}>
+            <PopoverTrigger asChild>
+                <Button variant="outline" role="combobox" aria-expanded={open} className="w-full justify-between h-auto min-h-10 py-1.5 px-3 text-left font-normal bg-background">
+                    <div className="flex flex-wrap gap-1">
+                        {value && value.length > 0 ? value.map((id, i) => {
+                            const u = users.find((x) => x.id === id);
+                            return (
+                                <Badge key={id} variant="secondary" className="gap-1.5 pl-0.5 pr-2 font-medium">
+                                    {u && avatar(u)}{u?.name || id}{i === 0 && value.length > 1 && <span className="text-[10px] font-normal opacity-70">referente</span>}
+                                    <span role="button" aria-label={`Togli ${u?.name ?? ''}`} onClick={(e) => { e.stopPropagation(); toggle(id); }} className="ml-0.5 rounded-full hover:bg-black/10"><X className="h-3 w-3" /></span>
+                                </Badge>
+                            );
+                        }) : <span className="text-muted-foreground">Scegli chi partecipa…</span>}
+                    </div>
+                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-[360px] p-0" align="start">
+                <Command>
+                    <CommandInput placeholder="Cerca persona…" />
+                    <CommandList>
+                        <CommandEmpty>Nessuno con questo nome.</CommandEmpty>
+                        <CommandGroup className="max-h-[240px] overflow-auto">
+                            {users.map((u) => {
+                                const on = value?.includes(u.id);
+                                return (
+                                    <CommandItem key={u.id} value={u.name || u.id} onSelect={() => toggle(u.id)} className="cursor-pointer gap-2">
+                                        <div className={cn('flex h-4 w-4 items-center justify-center rounded-sm border border-primary', on ? 'bg-primary text-primary-foreground' : 'opacity-50 [&_svg]:invisible')}><Check className="h-4 w-4" /></div>
+                                        {avatar(u, 'h-6 w-6')}<span>{u.name}</span><span className="ml-auto text-xs text-muted-foreground">{u.role}</span>
+                                    </CommandItem>
+                                );
+                            })}
+                        </CommandGroup>
+                    </CommandList>
+                </Command>
+            </PopoverContent>
+        </Popover>
+    );
+};
+
 const formSchema = z.object({
     presetId: z.string().optional(),
     calendarId: z.string().optional(),
@@ -235,10 +285,6 @@ export function CalendarActivityForm({ activity, initialDate, defaultCalendarId,
         return `Personale di ${names.slice(0, 2).join(', ')} e altri ${names.length - 2}`;
     }, [watchedUserIds, users]);
     const staffUsers = React.useMemo(() => [...users].filter(u => u.role !== 'Cliente' && u.status !== 'Inattivo').sort((a, b) => (a.name || '').localeCompare(b.name || '', 'it', { sensitivity: 'base' })), [users]);
-    const togglePerson = (id: string) => {
-        const cur = form.getValues('userIds') || [];
-        form.setValue('userIds', cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id], { shouldValidate: true });
-    };
     /** Cambiando la data di inizio, la fine la segue (stessa distanza di prima): niente «fine prima dell'inizio». */
     const onStartDateChange = (next: string) => {
         const prevStart = form.getValues('startDate'); const prevEnd = form.getValues('endDate');
@@ -416,19 +462,7 @@ export function CalendarActivityForm({ activity, initialDate, defaultCalendarId,
                         render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Chi <span className="font-normal text-muted-foreground">(anche più persone: la prima è la referente)</span></FormLabel>
-                                <div className="flex flex-wrap gap-1.5">
-                                    {staffUsers.map((u) => {
-                                        const on = (field.value || []).includes(u.id);
-                                        const idx = (field.value || []).indexOf(u.id);
-                                        return (
-                                            <button key={u.id} type="button" onClick={() => togglePerson(u.id)} aria-pressed={on}
-                                                className={cn('inline-flex h-8 items-center gap-1.5 rounded-full border pl-0.5 pr-2.5 text-sm transition-colors', on ? 'border-foreground bg-foreground text-background' : 'border-border bg-background text-foreground hover:bg-muted')}>
-                                                <Avatar className="h-6 w-6"><AvatarImage src={getUserAvatar(u)} alt="" /><AvatarFallback className="text-[9px]">{getInitials(u.name || '?')}</AvatarFallback></Avatar>
-                                                {u.name}{on && idx === 0 && (field.value || []).length > 1 && <span className="text-[10px] opacity-70">referente</span>}
-                                            </button>
-                                        );
-                                    })}
-                                </div>
+                                <PeopleMultiSelect value={field.value || []} onChange={field.onChange} users={staffUsers} />
                                 <FormMessage />
                             </FormItem>
                         )}
