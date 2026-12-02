@@ -11,6 +11,7 @@ import type { Task } from '@/lib/data';
 import { cn, getInitials, getUserAvatar } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ClientMark } from '@/components/client-mark';
+import { TaskDetailDrawer } from '@/components/task-detail-drawer';
 
 /*
  * «Lavoro»: la lavagna dal mockup «Area staff · Lavoro». Quattro colonne, filtro per persona, timer dal pannello
@@ -38,6 +39,7 @@ export default function LavoroPage() {
     const [q, setQ] = useState('');
     const [clientFilter, setClientFilter] = useState<string>('');
     const [showDone, setShowDone] = useState(false);
+    const [openTaskId, setOpenTaskId] = useState<string | null>(null);
 
     useEffect(() => { setNow(new Date()); }, []);
     useEffect(() => {
@@ -88,7 +90,7 @@ export default function LavoroPage() {
         const attachments = t.attachments?.length ?? 0;
         const desc = (t.description || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
         const urgent = t.priority === 'Critica' || t.priority === 'Alta';
-        const open = () => router.push(`/tasks?taskId=${t.id}`);
+        const open = () => setOpenTaskId(t.id);
         return (
             <div
                 key={t.id} role="link" tabIndex={0} onClick={open} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } }}
@@ -243,6 +245,7 @@ export default function LavoroPage() {
                     </div>
                 )}
             </section>
+            <TaskDetailDrawer taskId={openTaskId} onClose={() => setOpenTaskId(null)} />
         </div>
     );
 }

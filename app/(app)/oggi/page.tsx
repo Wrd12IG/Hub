@@ -11,6 +11,7 @@ import type { Task } from '@/lib/data';
 import { cn, getInitials, getUserAvatar } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ClientMark } from '@/components/client-mark';
+import { TaskDetailDrawer } from '@/components/task-detail-drawer';
 
 /*
  * «Oggi»: cosa devo fare io, adesso. Tre gruppi (scadute, oggi, entro sette giorni) con i colori dei mockup,
@@ -34,6 +35,7 @@ export default function OggiPage() {
     const [now, setNow] = useState<Date | null>(null);
     const [who, setWho] = useState<string | 'team' | null>(null);
     const [extra, setExtra] = useState<Pick<CruscottoPayload, 'mail' | 'pending'> | null>(null);
+    const [openTaskId, setOpenTaskId] = useState<string | null>(null);
 
     useEffect(() => { setNow(new Date()); }, []);
     useEffect(() => {
@@ -62,10 +64,10 @@ export default function OggiPage() {
         const project = t.projectId ? projectsById[t.projectId] : undefined;
         const assignee = t.assignedUserId ? usersById[t.assignedUserId] : undefined;
         return (
-            <Link
-                key={t.id} href={`/tasks?taskId=${t.id}`}
+            <button
+                key={t.id} type="button" onClick={() => setOpenTaskId(t.id)}
                 className={cn(
-                    'grid grid-cols-[34px_minmax(0,1fr)_auto] items-center gap-3 border-b border-[#ECE9E1] px-4 py-3 last:border-b-0 hover:bg-[#FAF9F5] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#F5C518]',
+                    'grid w-full grid-cols-[34px_minmax(0,1fr)_auto] items-center gap-3 border-b border-[#ECE9E1] px-4 py-3 text-left last:border-b-0 hover:bg-[#FAF9F5] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#F5C518]',
                     tint === 'red' && 'bg-[#FBEFEC]/60', tint === 'amber' && 'bg-[#FFF6D1]/50',
                 )}
             >
@@ -83,7 +85,7 @@ export default function OggiPage() {
                         <Avatar className="h-6 w-6"><AvatarImage src={getUserAvatar(assignee)} alt="" /><AvatarFallback className="text-[9px]">{getInitials(assignee?.name ?? '?')}</AvatarFallback></Avatar>
                     )}
                 </span>
-            </Link>
+            </button>
         );
     };
 
@@ -128,13 +130,13 @@ export default function OggiPage() {
                         {groups.waitingClient.slice(0, 6).map((t) => {
                             const days = waitingDays(t, now);
                             return (
-                                <Link key={t.id} href={`/tasks?taskId=${t.id}`} className="grid grid-cols-[44px_minmax(0,1fr)] items-start gap-3 hover:underline">
+                                <button key={t.id} type="button" onClick={() => setOpenTaskId(t.id)} className="grid w-full grid-cols-[44px_minmax(0,1fr)] items-start gap-3 text-left hover:underline">
                                     <span className={cn('text-sm font-semibold', (days ?? 0) >= 10 ? 'text-[#C4442A]' : 'text-[#8A6A00]')}>{days === null ? '—' : `${days} g`}</span>
                                     <span className="flex min-w-0 flex-col">
                                         <span className="truncate text-sm font-semibold">{t.title}</span>
                                         <span className="truncate text-xs text-[#5F626B]">{clientsById[t.clientId]?.name ?? ''}</span>
                                     </span>
-                                </Link>
+                                </button>
                             );
                         })}
                         {groups.waitingClient.length > 6 && <span className="text-xs text-[#5F626B]">e altri {groups.waitingClient.length - 6}</span>}
@@ -165,6 +167,7 @@ export default function OggiPage() {
                     )}
                 </aside>
             </div>
+            <TaskDetailDrawer taskId={openTaskId} onClose={() => setOpenTaskId(null)} />
         </div>
     );
 }

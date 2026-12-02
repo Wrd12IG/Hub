@@ -19,6 +19,7 @@ import type { SchedaClient } from '@/lib/client-scheda/whitelist';
 import { cn, getInitials, getUserAvatar } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ClientMark } from '@/components/client-mark';
+import { TaskDetailDrawer } from '@/components/task-detail-drawer';
 
 /*
  * La scheda del cliente nella nuova interfaccia (mockup «Area staff · Scheda cliente»): testata con logo e referenti,
@@ -47,6 +48,7 @@ export default function SchedaClientePage() {
     const [recomputing, setRecomputing] = useState(false);
     const [uploading, setUploading] = useState(false);
     const fileRef = useRef<HTMLInputElement>(null);
+    const [openTaskId, setOpenTaskId] = useState<string | null>(null);
 
     useEffect(() => { setNow(new Date()); }, []);
     useEffect(() => {
@@ -249,17 +251,17 @@ export default function SchedaClientePage() {
                             const late = groups.overdue.includes(t);
                             const assignee = t.assignedUserId ? usersById[t.assignedUserId] : undefined;
                             return (
-                                <Link key={t.id} href={`/tasks?taskId=${t.id}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-1 hover:underline">
+                                <button key={t.id} type="button" onClick={() => setOpenTaskId(t.id)} className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-1 text-left hover:underline">
                                     <span className="flex min-w-0 flex-col"><span className="truncate text-sm font-semibold">{t.title}</span><span className="truncate text-xs text-[#5F626B]">{t.projectId && projectsById[t.projectId] ? projectsById[t.projectId].name : t.status}</span></span>
                                     <span className="flex items-center gap-2"><span className={cn('text-xs font-semibold', late ? 'text-[#C4442A]' : 'text-[#5F626B]')}>{dueLabel(t.dueDate, now)}</span>{assignee && <Avatar className="h-5 w-5"><AvatarImage src={getUserAvatar(assignee)} alt="" /><AvatarFallback className="text-[8px]">{getInitials(assignee.name)}</AvatarFallback></Avatar>}</span>
-                                </Link>
+                                </button>
                             );
                         })}
                         {groups && groups.waitingClient.map((t) => (
-                            <Link key={t.id} href={`/tasks?taskId=${t.id}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-1 hover:underline">
+                            <button key={t.id} type="button" onClick={() => setOpenTaskId(t.id)} className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-1 text-left hover:underline">
                                 <span className="flex min-w-0 flex-col"><span className="truncate text-sm font-semibold">{t.title}</span><span className="text-xs text-[#5F626B]">dal cliente</span></span>
                                 <span className="text-xs font-semibold text-[#8A6A00]">fermo da {waitingDays(t, now)} g</span>
-                            </Link>
+                            </button>
                         ))}
                     </section>
 
@@ -292,6 +294,7 @@ export default function SchedaClientePage() {
                     </section>
                 </aside>
             </div>
+            <TaskDetailDrawer taskId={openTaskId} onClose={() => setOpenTaskId(null)} />
         </div>
     );
 }
