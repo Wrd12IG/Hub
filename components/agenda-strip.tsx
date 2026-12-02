@@ -8,17 +8,24 @@ import { cn, getInitials, getUserAvatar } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useSharedCalendars } from '@/hooks/useSharedCalendars';
 
+/** Chiave in localStorage: '0' = striscia chiusa (si ricorda per persona e browser). */
+const OPEN_KEY = 'hub:agenda-strip:open';
+
 /*
  * «In agenda»: le attività del calendario (riunioni, appuntamenti, giornate dal cliente) di oggi e dei prossimi giorni,
- * per la persona scelta o per tutti. Le attività si creano e si modificano nel Calendario; qui si vedono.
+ * per la persona scelta (solo le sue: i calendari condivisi stanno nel Calendario) o per tutti. Si chiude a tendina.
  */
 export function AgendaStrip({ now, userId, days = 7, compact = false, className }: { now: Date; userId: string | null; days?: number; compact?: boolean; className?: string }) {
     const { calendarActivities, users, clientsById } = useLayoutData();
     const usersById = React.useMemo(() => Object.fromEntries(users.map((u) => [u.id, u])), [users]);
     const { calendars } = useSharedCalendars();
     const calById = React.useMemo(() => Object.fromEntries(calendars.map((c) => [c.id, c])), [calendars]);
-    const today = agendaToday(calendarActivities, now, userId);
-    const next = agendaNext(calendarActivities, now, days, userId);
+    const today = agendaToday(calendarActivities, now, userId, { includeShared: false });
+    const next = agendaNext(calendarActivities, now, days, userId, { includeShared: false });
+    const [open, setOpen] = React.useState(true);
+    React.useEffect(() => { try { setOpen(window.localStorage.getItem(OPEN_KEY) !== '0'); } catch { /* storage non disponibile */ } }, []);
+    const toggle = () => { setOpen((v) => { try { window.localStorage.setItem(OPEN_KEY, v ? '0' : '1'); } catch { /* idem */ } return !v; }); };
+    const summary = today.length === 0 && next.length === 0 ? 'niente in agenda' : [today.length ? `${today.length} oggi` : null, next.length ? `${next.length} nei prossimi ${days} giorni` : null].filter(Boolean).join(' · ');
     const fmtDay = (iso: string) => new Intl.DateTimeFormat('it-IT', { weekday: 'short', day: 'numeric' }).format(new Date(iso)).replace('.', '');
 
     const row = (a: AgendaItem, showDay: boolean) => {
@@ -42,21 +49,25 @@ export function AgendaStrip({ now, userId, days = 7, compact = false, className 
     return (
         <section aria-label="In agenda" className={cn('rounded-2xl border border-[#DCD8CE] bg-white', compact ? 'px-4 py-3' : 'px-5 py-4', className)}>
             <div className="flex items-baseline justify-between gap-3">
-                <h2 className="whitespace-nowrap text-base font-semibold">In agenda</h2>
+                <button type="button" onClick={toggle} aria-expanded={open} className="flex min-w-0 items-baseline gap-2 text-left">
+                    <span className={cn('inline-block text-xs text-[#5F626B] transition-transform', !open && '-rotate-90')} aria-hidden="true">▾</span>
+                    <h2 className="whitespace-nowrap text-base font-semibold">In agenda</h2>
+                    {!open && <span className="truncate text-sm text-[#5F626B]">{summary}</span>}
+                </button>
                 <span className="flex items-center gap-3 whitespace-nowrap text-sm font-semibold text-[#8A6A00]">
                     <Link href="/calendario?action=new-activity" className="hover:underline">+ attività</Link>
                     {!compact && <Link href="/calendari" className="hover:underline">Calendari condivisi</Link>}
                     <Link href="/calendario" className="hover:underline">Calendario</Link>
                 </span>
             </div>
-            {today.length === 0 && next.length === 0 && <p className="pt-1 text-sm text-[#5F626B]">Niente in agenda {userId ? 'per te' : ''} nei prossimi {days} giorni.</p>}
-            {today.length > 0 && (
+            {open && today.length === 0 && next.length === 0 && <p className="pt-1 text-sm text-[#5F626B]">Niente in agenda {userId ? 'per te' : ''} nei prossimi {days} giorni.</p>}
+            {open && today.length > 0 && (
                 <>
                     <span className="mt-1 block text-xs font-semibold text-[#8A6A00]">Oggi</span>
                     <ul className="divide-y divide-[#ECE9E1]">{today.map((a) => row(a, false))}</ul>
                 </>
             )}
-            {next.length > 0 && (
+            {open && next.length > 0 && (
                 <>
                     <span className="mt-2 block text-xs font-semibold text-[#5F626B]">Prossimi giorni</span>
                     <ul className="divide-y divide-[#ECE9E1]">{next.slice(0, compact ? 4 : 8).map((a) => row(a, true))}</ul>
