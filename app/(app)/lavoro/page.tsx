@@ -13,6 +13,8 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ClientMark } from '@/components/client-mark';
 import { TaskDetailDrawer } from '@/components/task-detail-drawer';
 import { taskPeople } from '@/lib/task-people';
+import { LavoroNav } from '@/components/lavoro-nav';
+import { AgendaStrip } from '@/components/agenda-strip';
 
 /*
  * «Lavoro»: la lavagna dal mockup «Area staff · Lavoro». Quattro colonne, filtro per persona, timer dal pannello
@@ -173,9 +175,12 @@ export default function LavoroPage() {
     return (
         <div className="flex h-full flex-col gap-5 px-8 py-7 pb-10">
             <header className="flex flex-wrap items-end justify-between gap-4">
-                <div className="flex flex-col gap-2">
-                    <h1 className="text-[26px] font-semibold leading-none tracking-[-0.6px]">Lavoro</h1>
-                    <p className="text-sm text-[#5F626B]">{isLoadingWorkData ? 'Sto leggendo i task…' : boardHeadline(board, mine ? 'mine' : 'team')}</p>
+                <div className="flex flex-col gap-3">
+                    <div className="flex flex-col gap-2">
+                        <h1 className="text-[26px] font-semibold leading-none tracking-[-0.6px]">Lavoro</h1>
+                        <p className="text-sm text-[#5F626B]">{isLoadingWorkData ? 'Sto leggendo i task…' : boardHeadline(board, mine ? 'mine' : 'team')}</p>
+                    </div>
+                    <LavoroNav />
                 </div>
                 <div className="flex items-center gap-2">
                     <input
@@ -211,8 +216,9 @@ export default function LavoroPage() {
                 {(clientFilter || q || (!mine && who !== 'team')) && (
                     <button type="button" onClick={() => { setClientFilter(''); setQ(''); setWho(currentUser.id); }} className="text-sm font-semibold text-[#8A6A00] hover:underline">Azzera</button>
                 )}
-                <Link href="/tasks" className="ml-auto text-sm font-semibold text-[#8A6A00] hover:underline">Elenco completo, calendario e Gantt</Link>
             </div>
+
+            <AgendaStrip now={now} userId={who === 'team' ? null : who} compact />
 
             <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-[repeat(4,minmax(340px,1fr))] xl:overflow-x-auto">
                 {COLUMNS.map((col) => {

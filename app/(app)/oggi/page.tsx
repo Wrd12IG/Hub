@@ -12,6 +12,7 @@ import { cn, getInitials, getUserAvatar } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ClientMark } from '@/components/client-mark';
 import { TaskDetailDrawer } from '@/components/task-detail-drawer';
+import { AgendaStrip } from '@/components/agenda-strip';
 
 /*
  * «Oggi»: cosa devo fare io, adesso. Tre gruppi (scadute, oggi, entro sette giorni) con i colori dei mockup,
@@ -121,6 +122,7 @@ export default function OggiPage() {
                 </div>
 
                 <aside className="flex flex-col gap-4">
+                    <AgendaStrip now={now} userId={isTeam ? null : who} compact />
                     <section aria-label="Fermi dal cliente" className={cn(card, 'flex flex-col gap-3 px-5 py-4')}>
                         <div className="flex items-baseline justify-between">
                             <h2 className="text-base font-semibold">Fermi dal cliente</h2>

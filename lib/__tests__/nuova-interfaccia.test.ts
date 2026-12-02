@@ -10,6 +10,7 @@ describe('usaNuovaInterfaccia', () => {
         expect(usaNuovaInterfaccia('/dashboard', { switchOn: false, isClientUser: false })).toBe(false);
         expect(usaNuovaInterfaccia('/dashboard', { switchOn: true, isClientUser: false })).toBe(true);
         expect(usaNuovaInterfaccia('/tasks', { switchOn: true, isClientUser: false })).toBe(true);
+        expect(usaNuovaInterfaccia('/calendar', { switchOn: false, isClientUser: false })).toBe(true);
         expect(usaNuovaInterfaccia('/clients/abc', { switchOn: true, isClientUser: false })).toBe(false);
         expect(usaNuovaInterfaccia('/clients', { switchOn: true, isClientUser: false })).toBe(true);
     });

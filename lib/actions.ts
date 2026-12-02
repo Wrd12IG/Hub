@@ -25,7 +25,8 @@ import type {
     ServiceContract, Notification, EditorialContent, EditorialFormat,
     EditorialColumn, EditorialStatus, RecurringTask, RecurringProject,
     Message, Attachment, Department, Team, EditorialPillar, Brief,
-    CompanyCosts
+    CompanyCosts,
+    SharedCalendar
 } from './data';
 import { duplicateFields, taskPeople } from './task-people';
 import {
@@ -604,6 +605,22 @@ export async function deleteCalendarActivity(id: string): Promise<void> {
 }
 
 // Calendar Activity Presets
+// ── Calendari condivisi ──────────────────────────────────────────────────────
+export async function getSharedCalendars(): Promise<SharedCalendar[]> {
+    const list = await fetchCollection<SharedCalendar>('calendars');
+    return list.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'it', { sensitivity: 'base' }));
+}
+export async function addSharedCalendar(data: Omit<SharedCalendar, 'id'>, createdBy: string): Promise<string> {
+    const ref = await addDoc(collection(db, 'calendars'), { ...cleanData(data), createdBy, createdAt: new Date().toISOString() });
+    return ref.id;
+}
+export async function updateSharedCalendar(id: string, data: Partial<SharedCalendar>): Promise<void> {
+    await updateDoc(doc(db, 'calendars', id), cleanData(data));
+}
+export async function deleteSharedCalendar(id: string): Promise<void> {
+    await deleteDoc(doc(db, 'calendars', id));
+}
+
 export async function getCalendarActivityPresets(): Promise<CalendarActivityPreset[]> {
     return fetchCollection<CalendarActivityPreset>('calendarActivityPresets');
 }
