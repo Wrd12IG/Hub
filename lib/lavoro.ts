@@ -91,3 +91,10 @@ export function dropPlan(from: ColumnId, to: ColumnId, opts: { canApprove: boole
     if ((from === 'review' || from === 'client') && !opts.canApprove) return { kind: 'none', reason: 'Un task in approvazione lo rimanda indietro chi approva (con «Rifiuta»).' };
     return { kind: 'status', status: COLUMN_STATUS[to] };
 }
+
+/** Minuti → «1 h 53 min», «2 h», «45 min»: con gli spazi, che «1h53» incollato non si legge. */
+export function fmtMin(min: number): string {
+    const h = Math.floor(min / 60), m = Math.round(min % 60);
+    if (h === 0) return `${m} min`;
+    return m ? `${h} h ${m} min` : `${h} h`;
+}

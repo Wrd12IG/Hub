@@ -27,7 +27,26 @@ export function useTaskDecision(onDone?: (task: Task, decision: TaskDecision) =>
     const isAdmin = isAdminUser(currentUser);
     const canApprove = isAdmin || (!!currentUser && (permissions[currentUser.role] || []).includes('_approve-tasks'));
 
-    const ask = (task: Task, decision: TaskDecision) => { setForm(EMPTY_FORM); setPending({ task, decision }); };
+    /** Manda in approvazione senza finestrella quando non serve chiedere nulla; il toast permette di annullare. */
+    const sendNow = async (task: Task, decision: 'send-approval' | 'send-client') => {
+        if (!currentUser) return;
+        const status = decision === 'send-client' ? 'In Approvazione Cliente' : 'In Approvazione';
+        const previous = task.status;
+        if (isTimerRunning(task.id)) stopTimer(task.id);
+        try {
+            await updateTask(task.id, { status }, currentUser.id, canApprove, true);
+            await refetchData('tasks');
+            toast.success(status === 'In Approvazione Cliente' ? 'Mandato al cliente' : 'Mandato in approvazione', {
+                description: task.title,
+                action: { label: 'Annulla', onClick: async () => { try { await updateTask(task.id, { status: previous }, currentUser.id, canApprove, false); await refetchData('tasks'); toast('Rimesso in ' + previous); } catch { toast.error('Non sono riuscito ad annullare'); } } },
+            });
+            onDone?.(task, decision);
+        } catch (e: any) { toast.error(e?.message || 'Non è andata: riprova.'); }
+    };
+    const ask = (task: Task, decision: TaskDecision) => {
+        if ((decision === 'send-approval' || decision === 'send-client') && !needsAttachmentToSend(task)) { void sendNow(task, decision); return; }
+        setForm(EMPTY_FORM); setPending({ task, decision });
+    };
     const decisionsFor = (task: Pick<Task, 'status'>) => availableDecisions(task, { canApprove, isAdmin });
 
     const run = async () => {
