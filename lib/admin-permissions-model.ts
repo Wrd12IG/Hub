@@ -25,6 +25,7 @@ export const PAGE_GROUPS: PermissionGroup[] = [
         title: 'Clienti e report',
         hint: 'Chi ha «Clienti» apre la scheda e i report di TUTTI i clienti: oggi non si può limitare a singoli clienti o a singole persone.',
         items: [
+            { key: '/clienti', label: 'Clienti (nuova lista)', description: 'La lista clienti della nuova interfaccia: fonti, andamento, cosa serve, referente, ultimo lavoro.' },
             { key: '/clients', label: 'Clienti', description: 'Elenco dei clienti, scheda di ognuno e i suoi report (Meta Ads, Google Ads, GA4, SEO, social, piano editoriale).' },
             { key: '/reports', label: 'Report', description: 'I report generali dell\'agenzia.' },
         ],

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { ACTIVE_ACTIONS, ALL_ITEMS, ALL_PAGE_ITEMS, INACTIVE_ACTIONS, PAGE_GROUPS, changedCount, has, isLockedOn, toggle } from '../admin-permissions-model';
 
 // Le chiavi che il Hub aveva nella vecchia tabella: vanno tutte ritrovate, senza perderne né rinominarne. «/cruscotto» è la home dello staff aggiunta dopo.
-const OLD_PAGES = ['/cruscotto', '/oggi', '/dashboard', '/tasks', '/projects', '/calendar', '/editorial-plan', '/clients', '/briefs', '/social-strategies', '/absences', '/chat', '/documents', '/reports', '/admin/recurring-tasks', '/admin/recurring-projects', '/admin'];
+const OLD_PAGES = ['/cruscotto', '/oggi', '/clienti', '/dashboard', '/tasks', '/projects', '/calendar', '/editorial-plan', '/clients', '/briefs', '/social-strategies', '/absences', '/chat', '/documents', '/reports', '/admin/recurring-tasks', '/admin/recurring-projects', '/admin'];
 // Le sole azioni rimaste; le altre cinque sono state tolte perché senza effetto né motivo (vedi il commento nel modello)
 const KEPT_ACTIONS = ['_create-task', '_approve-tasks', '_create-recurring-projects', '_view-financials'];
 const REMOVED_ACTIONS = ['_manage-users', '_delete-task', '_manage-clients', '_approve-absences', '_manage-editorial-plan'];
@@ -18,7 +18,7 @@ describe('modello dei permessi', () => {
         for (const i of ALL_ITEMS) { expect(i.label.length).toBeGreaterThan(1); expect(i.description.length).toBeGreaterThan(5); }
         expect(PAGE_GROUPS[0].title).toBe('Clienti e report');
         expect(PAGE_GROUPS[0].hint).toContain('TUTTI i clienti');
-        expect(PAGE_GROUPS[0].items.map((i) => i.key)).toEqual(['/clients', '/reports']);
+        expect(PAGE_GROUPS[0].items.map((i) => i.key)).toEqual(['/clienti', '/clients', '/reports']);
     });
     it('le azioni sono le quattro che l\'app legge, e non ne resta nessuna senza effetto', () => {
         expect(ACTIVE_ACTIONS.map((a) => a.key).sort()).toEqual(['_approve-tasks', '_create-recurring-projects', '_create-task', '_view-financials']);

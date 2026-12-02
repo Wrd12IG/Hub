@@ -5,7 +5,7 @@ import { isArchivedClient } from '@/lib/client-archive';
 import { isKpiProfile } from '@/lib/kpi-profiles';
 import { monthLabel, shiftMonth, type ClientMonthly } from '@/lib/kpi-compute';
 import { readMailSettings, readSnapshots } from '@/lib/monthly-mail-store';
-import { portfolioTotals, sourceHealth, watchList, type CruscottoClient, type CruscottoPayload } from '@/lib/cruscotto';
+import { clientRow, portfolioTotals, sourceHealth, watchList, type CruscottoClient, type CruscottoPayload } from '@/lib/cruscotto';
 
 export const dynamic = 'force-dynamic';
 
@@ -98,6 +98,7 @@ export async function GET(request: NextRequest) {
             month, monthLabel: monthLabel(month), clients: clients.length, snapshots: Object.keys(snapshots).length,
             watch: watchList(snapshots), totals: portfolioTotals(snapshots), sources: sourceHealth(clients, snapshots),
             pending: { requested, changes, clients: pendingByClient.length, byClient: pendingByClient },
+            perClient: clients.map((c) => clientRow(c, snapshots[c.id], (byClient[c.id]?.requested ?? 0) + (byClient[c.id]?.changes ?? 0))),
             published,
             mail: { sendDay: settings.sendDay, included: inMail.length, missingProfile },
             recent,
