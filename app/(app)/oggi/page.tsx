@@ -82,7 +82,7 @@ export default function OggiPage() {
     const totalMin = giornata.minutes.done + giornata.minutes.planned + giornata.minutes.activities;
 
     const moveDue = async (t: Task, iso: string, label: string) => {
-        try { await updateTask(t.id, { dueDate: iso }, currentUser.id, canApprove, false); await refetchData('tasks'); toast.success(`«${t.title}» spostato a ${label.toLowerCase()}`); }
+        try { await updateTask(t.id, { dueDate: iso }, currentUser.id, canApprove, false); void refetchData('tasks'); toast.success(`«${t.title}» spostato a ${label.toLowerCase()}`); }
         catch (e: any) { toast.error(e?.message || 'Non sono riuscita a spostarlo'); }
     };
 

@@ -35,10 +35,10 @@ export function useTaskDecision(onDone?: (task: Task, decision: TaskDecision) =>
         if (isTimerRunning(task.id)) stopTimer(task.id);
         try {
             await updateTask(task.id, { status }, currentUser.id, canApprove, true);
-            await refetchData('tasks');
+            void refetchData('tasks');
             toast.success(status === 'In Approvazione Cliente' ? 'Mandato al cliente' : 'Mandato in approvazione', {
                 description: task.title,
-                action: { label: 'Annulla', onClick: async () => { try { await updateTask(task.id, { status: previous }, currentUser.id, canApprove, false); await refetchData('tasks'); toast('Rimesso in ' + previous); } catch { toast.error('Non sono riuscito ad annullare'); } } },
+                action: { label: 'Annulla', onClick: async () => { try { await updateTask(task.id, { status: previous }, currentUser.id, canApprove, false); void refetchData('tasks'); toast('Rimesso in ' + previous); } catch { toast.error('Non sono riuscito ad annullare'); } } },
             });
             onDone?.(task, decision);
         } catch (e: any) { toast.error(e?.message || 'Non è andata: riprova.'); }
@@ -79,7 +79,7 @@ export function useTaskDecision(onDone?: (task: Task, decision: TaskDecision) =>
                 await deleteTask(task.id, currentUser.id);
                 toast.success('Task eliminato.');
             }
-            await refetchData('tasks');
+            void refetchData('tasks');
             setPending(null);
             onDone?.(task, decision);
         } catch (e: any) {

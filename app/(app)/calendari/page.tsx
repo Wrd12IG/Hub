@@ -54,6 +54,7 @@ export default function CalendariPage() {
     const [defaultUserId, setDefaultUserId] = useState('');
     const [syncing, setSyncing] = useState(false);
     const [newResource, setNewResource] = useState('');
+    const [importing, setImporting] = useState(false);
     const now = useMemo(() => new Date(), []);
     const today = localDay(now);
     const usersById = useMemo(() => Object.fromEntries(users.map((u) => [u.id, u])), [users]);
@@ -118,6 +119,19 @@ export default function CalendariPage() {
     };
     const saveResources = async (c: SharedCalendar, resources: string[], resourceLabel?: string) => {
         try { await updateSharedCalendar(c.id, { resources, ...(resourceLabel !== undefined ? { resourceLabel } : {}) }); await reload(); } catch { toast.error('Non salvato'); }
+    };
+    /** Import di un file .ics esportato da Google (una fotografia: aggiunge e aggiorna, non toglie). */
+    const importFile = async (c: SharedCalendar, file: File) => {
+        setImporting(true);
+        try {
+            const ics = await file.text();
+            const res = await authFetch(`/api/calendari/${c.id}/import`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ics, defaultUserId: c.defaultUserId || currentUser?.id }) });
+            const j = await res.json();
+            if (!res.ok) throw new Error(j.error || 'Import non riuscito');
+            await Promise.all([reload(), refetchData('calendarActivities')]);
+            const r = j.result;
+            if (r.error) toast.error(r.error); else toast.success(`Importate ${r.created} attività nuove, ${r.updated} aggiornate${r.skippedRecurring ? ` · ${r.skippedRecurring} ricorrenti saltate` : ''} (su ${r.total} nel file)`);
+        } catch (e: any) { toast.error(e?.message || 'Import non riuscito'); } finally { setImporting(false); }
     };
     const fmtSync = (iso?: string) => iso ? new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(iso)) : '';
 
@@ -293,6 +307,16 @@ export default function CalendariPage() {
                                             <p className="text-xs text-[#5F626B]">Si importano gli eventi dagli ultimi 30 giorni in poi; quelli ricorrenti per ora si saltano. Le persone le puoi aggiungere nell'Hub, non vengono sovrascritte.</p>
                                         </form>
                                     )}
+                                </div>
+                            )}
+
+                            {isAdmin && (
+                                <div className={cn(card, 'flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm')}>
+                                    <span className="text-[#5F626B]">Hai un file <b>.ics</b> esportato da Google? Importalo qui: aggiunge e aggiorna, non toglie nulla.</span>
+                                    <label className={cn('inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-[#DCD8CE] bg-white px-2.5 text-xs font-semibold hover:bg-[#FAF9F5]', importing && 'opacity-50')}>
+                                        {importing ? 'Importo…' : 'Importa file .ics'}
+                                        <input type="file" accept=".ics,text/calendar" className="sr-only" disabled={importing} onChange={(e) => { const f = e.target.files?.[0]; if (f) importFile(current, f); e.currentTarget.value = ''; }} />
+                                    </label>
                                 </div>
                             )}
 
