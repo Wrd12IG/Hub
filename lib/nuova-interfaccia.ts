@@ -16,14 +16,53 @@ const ALWAYS_NEW = ['/cruscotto', '/oggi', '/clienti', '/lavoro', '/calendar', '
 const NEVER_NEW_PREFIX = ['/clients/'];
 
 /**
+ * Chi vede la nuova interfaccia mentre è in prova: per ora solo Giada e Roberto (per e-mail), più chi ha
+ * `nuovaInterfaccia: true` sul proprio documento utente. Gli altri colleghi restano sulla classica, senza interruttore.
+ */
+const PILOTA_EMAILS = ['giada.wrdigital@outlook.com', 'roberto@wrdigital.it'];
+
+export function inPilota(user: { email?: string | null; nuovaInterfaccia?: boolean } | null | undefined): boolean {
+    if (!user) return false;
+    if (user.nuovaInterfaccia === true) return true;
+    return PILOTA_EMAILS.includes((user.email || '').trim().toLowerCase());
+}
+
+/** Le pagine che esistono solo nella nuova interfaccia e la loro gemella classica, per chi non è nel pilota. */
+const CLASSIC_TWIN: Record<string, string> = {
+    '/cruscotto': '/dashboard',
+    '/oggi': '/dashboard',
+    '/clienti': '/clients',
+    '/lavoro': '/tasks',
+    '/calendario': '/calendar',
+    '/calendari': '/calendar',
+};
+
+/** È una pagina nata nella nuova interfaccia (da nascondere nei menu a chi non è nel pilota)? */
+export function paginaSoloNuova(pathname: string): boolean {
+    return Object.keys(CLASSIC_TWIN).some((p) => pathname === p || pathname.startsWith(`${p}/`));
+}
+
+/** Dove mandare chi non è nel pilota e capita su una pagina solo-nuova; null se la pagina va bene così. */
+export function paginaClassicaPer(pathname: string, search = ''): string | null {
+    if (pathname.startsWith('/clienti/')) return `/clients/${pathname.slice('/clienti/'.length)}`;
+    if (pathname === '/lavoro') {
+        const taskId = new URLSearchParams(search).get('taskId');
+        return taskId ? `/tasks?taskId=${encodeURIComponent(taskId)}` : '/tasks';
+    }
+    const twin = CLASSIC_TWIN[pathname];
+    return twin ?? null;
+}
+
+/**
  * La nuova interfaccia va mostrata su questa pagina?
- * - un utente «Cliente» non la vede mai;
+ * - un utente «Cliente» non la vede mai, e nemmeno chi non è nel pilota (inPilota);
  * - /cruscotto la ha sempre;
  * - le altre pagine staff la hanno se l'interruttore è acceso, tranne le schede dei clienti (che il cliente stesso vede
  *   con l'accesso al portale e che vanno rifatte a parte).
  */
-export function usaNuovaInterfaccia(pathname: string, opts: { switchOn: boolean; isClientUser: boolean }): boolean {
+export function usaNuovaInterfaccia(pathname: string, opts: { switchOn: boolean; isClientUser: boolean; inPilota?: boolean }): boolean {
     if (opts.isClientUser) return false;
+    if (opts.inPilota === false) return false;
     if (ALWAYS_NEW.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return true;
     if (!opts.switchOn) return false;
     return !NEVER_NEW_PREFIX.some((p) => pathname.startsWith(p));

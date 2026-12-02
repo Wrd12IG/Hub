@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AREAS, areaOf, calendarLinkRedirect, taskLinkRedirect, usaNuovaInterfaccia, visibleAreas } from '@/lib/nuova-interfaccia';
+import { AREAS, areaOf, calendarLinkRedirect, inPilota, paginaClassicaPer, paginaSoloNuova, taskLinkRedirect, usaNuovaInterfaccia, visibleAreas } from '@/lib/nuova-interfaccia';
 
 describe('usaNuovaInterfaccia', () => {
     it('il Cruscotto la ha sempre, il cliente mai', () => {
@@ -60,5 +60,30 @@ describe('visibleAreas', () => {
         expect(visibleAreas({ isAdmin: true, permissions: [] })).toHaveLength(AREAS.length);
         const some = visibleAreas({ isAdmin: false, permissions: ['/dashboard', '/tasks', '/editorial-plan', '/clients'] }).map((a) => a.id);
         expect(some).toEqual(['oggi', 'clienti', 'lavoro', 'contenuti']);
+    });
+});
+
+describe('pilota della nuova interfaccia', () => {
+    it('riconosce Giada e Roberto per e-mail, e chi ha il flag', () => {
+        expect(inPilota({ email: 'Giada.wrdigital@outlook.com' })).toBe(true);
+        expect(inPilota({ email: 'roberto@wrdigital.it' })).toBe(true);
+        expect(inPilota({ email: 'valeria@wrdigital.it' })).toBe(false);
+        expect(inPilota({ email: 'valeria@wrdigital.it', nuovaInterfaccia: true })).toBe(true);
+        expect(inPilota(null)).toBe(false);
+    });
+    it('fuori dal pilota la nuova interfaccia non si accende, nemmeno sulle pagine solo-nuove', () => {
+        expect(usaNuovaInterfaccia('/cruscotto', { switchOn: true, isClientUser: false, inPilota: false })).toBe(false);
+        expect(usaNuovaInterfaccia('/tasks', { switchOn: true, isClientUser: false, inPilota: false })).toBe(false);
+        expect(usaNuovaInterfaccia('/cruscotto', { switchOn: false, isClientUser: false, inPilota: true })).toBe(true);
+    });
+    it('manda le pagine solo-nuove alla gemella classica', () => {
+        expect(paginaClassicaPer('/cruscotto')).toBe('/dashboard');
+        expect(paginaClassicaPer('/oggi')).toBe('/dashboard');
+        expect(paginaClassicaPer('/lavoro', '?taskId=abc')).toBe('/tasks?taskId=abc');
+        expect(paginaClassicaPer('/clienti/xyz')).toBe('/clients/xyz');
+        expect(paginaClassicaPer('/calendari')).toBe('/calendar');
+        expect(paginaClassicaPer('/tasks')).toBeNull();
+        expect(paginaSoloNuova('/clienti/xyz')).toBe(true);
+        expect(paginaSoloNuova('/clients')).toBe(false);
     });
 });
