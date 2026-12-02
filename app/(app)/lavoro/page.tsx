@@ -96,7 +96,7 @@ export default function LavoroPage() {
         if (plan.kind === 'ask') { ask(t, plan.decision); return; }
         try {
             await updateTask(t.id, { status: plan.status }, currentUser.id, canApprove, false);
-            await refetchData('tasks');
+            void refetchData('tasks');
             toast.success(`«${t.title}» → ${COLUMN_LABEL[to]}`);
         } catch (e: any) { toast.error(e?.message || 'Spostamento non riuscito'); }
     };

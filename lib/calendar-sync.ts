@@ -31,7 +31,6 @@ export async function syncSharedCalendar(calendarId: string, opts: { now?: Date;
     if (!snap.exists) throw new Error('Calendario non trovato');
     const cal = { id: snap.id, ...(snap.data() as Omit<SharedCalendar, 'id'>) };
     if (!cal.icsUrl || !isAcceptableIcsUrl(cal.icsUrl)) throw new Error('Questo calendario non ha un indirizzo iCal valido');
-    const userId = cal.defaultUserId || cal.createdBy || '';
 
     const finish = async (r: SyncResult) => {
         await ref.set({ lastSyncAt: now.toISOString(), lastSync: r }, { merge: true });
@@ -48,15 +47,29 @@ export async function syncSharedCalendar(calendarId: string, opts: { now?: Date;
     } catch (e: any) {
         return finish({ created: 0, updated: 0, removed: 0, skippedRecurring: 0, total: 0, error: e?.name === 'AbortError' ? 'Google non ha risposto in tempo' : (e?.message || 'Scaricamento non riuscito') });
     }
-    if (!/BEGIN:VCALENDAR/.test(text)) return finish({ created: 0, updated: 0, removed: 0, skippedRecurring: 0, total: 0, error: "L'indirizzo non restituisce un calendario iCal" });
+    return finish(await applyIcsToCalendar(cal, text, { now, removeMissing: true }));
+}
+
+/**
+ * Applica il testo di un iCal a un calendario condiviso: crea, aggiorna e (se `removeMissing`) toglie le attività
+ * importate che nel file non ci sono più. Lo usano la sincronizzazione dall'URL e l'import di un file .ics; nel secondo
+ * caso non si toglie nulla (un file esportato a mano è una fotografia, non la fonte che si aggiorna).
+ */
+export async function applyIcsToCalendar(cal: SharedCalendar, text: string, opts: { now?: Date; removeMissing: boolean; allHistory?: boolean }): Promise<SyncResult> {
+    const now = opts.now ?? new Date();
+    const calendarId = cal.id;
+    const userId = cal.defaultUserId || cal.createdBy || '';
+    if (!/BEGIN:VCALENDAR/.test(text)) return { created: 0, updated: 0, removed: 0, skippedRecurring: 0, total: 0, error: "Il file non è un calendario iCal" };
 
     const events = parseIcs(text);
-    const since = new Date(now.getTime() - WINDOW_DAYS_BACK * 86_400_000);
+    // Dall'URL si guardano gli ultimi 30 giorni in poi; da un file esportato a mano si prende tutto (è storico voluto)
+    const since = opts.allHistory ? new Date(0) : new Date(now.getTime() - WINDOW_DAYS_BACK * 86_400_000);
     const existingSnap = await adminDb.collection('calendarActivities').where('calendarId', '==', calendarId).get();
     const existing: SyncExisting[] = existingSnap.docs
         .filter((d) => d.get('externalId'))
         .map((d) => ({ id: d.id, externalId: String(d.get('externalId')), title: String(d.get('title') ?? ''), startTime: d.get('startTime'), endTime: d.get('endTime'), notes: d.get('notes') ?? undefined }));
     const plan = syncPlan(events, existing, since);
+    if (!opts.removeMissing) plan.remove = [];
 
     const toDoc = (ev: IcsEvent) => ({
         title: ev.title, startTime: ev.start, endTime: ev.end, notes: noteOf(ev) || null,
@@ -73,5 +86,5 @@ export async function syncSharedCalendar(calendarId: string, opts: { now?: Date;
     for (const id of plan.remove) { batch.delete(adminDb.collection('calendarActivities').doc(id)); await tick(); }
     await flush();
 
-    return finish({ created: plan.create.length, updated: plan.update.length, removed: plan.remove.length, skippedRecurring: plan.skippedRecurring, total: events.filter((e) => !e.recurring && !e.cancelled).length });
+    return { created: plan.create.length, updated: plan.update.length, removed: plan.remove.length, skippedRecurring: plan.skippedRecurring, total: events.filter((e) => !e.recurring && !e.cancelled).length };
 }
