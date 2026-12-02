@@ -16,7 +16,8 @@ import {
     where,
     limit,
     deleteField,
-    runTransaction
+    runTransaction,
+    writeBatch
 } from 'firebase/firestore';
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import type {
@@ -678,13 +679,13 @@ export async function markNotificationAsRead(userId: string, notificationId: str
     });
 }
 
+/** Segna tutte come lette in un giro solo (batch da 500): prima erano una scrittura per notifica. */
 export async function markAllNotificationsAsRead(userId: string): Promise<void> {
     const notificationsRef = collection(db, 'users', userId, 'notifications');
     const q = query(notificationsRef, where('isRead', '==', false));
     const snapshot = await getDocs(q);
-    await Promise.all(snapshot.docs.map(docSnap =>
-        updateDoc(doc(db, 'users', userId, 'notifications', docSnap.id), { isRead: true })
-    ));
+    const ids = snapshot.docs.map((d) => d.id);
+    await markNotificationsAsRead(userId, ids);
 }
 
 export async function deleteNotification(userId: string, notificationId: string): Promise<void> {
@@ -1064,9 +1065,11 @@ export async function addEditorialColumn(data: Omit<EditorialColumn, 'id'>): Pro
 export async function deleteEditorialColumn(id: string): Promise<void> { await deleteDoc(doc(db, 'editorialColumns', id)); }
 
 export async function markNotificationsAsRead(userId: string, notificationIds: string[]): Promise<void> {
-    await Promise.all(notificationIds.map(id =>
-        updateDoc(doc(db, 'users', userId, 'notifications', id), { isRead: true })
-    ));
+    for (let i = 0; i < notificationIds.length; i += 500) {
+        const batch = writeBatch(db);
+        for (const id of notificationIds.slice(i, i + 500)) batch.update(doc(db, 'users', userId, 'notifications', id), { isRead: true });
+        await batch.commit();
+    }
 }
 
 // Attachments
