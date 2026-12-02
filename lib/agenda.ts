@@ -14,6 +14,10 @@ export interface AgendaItem {
     /** «09:30–10:30», «tutto il giorno» */
     when: string;
     startIso: string;
+    /** Fine (se manca, un'ora dopo l'inizio). */
+    endIso: string;
+    /** La risorsa prenotata (es. la macchina), se c'è. */
+    resource: string | null;
     day: string;
     color: string | null;
     userId: string | null;
@@ -45,7 +49,7 @@ export function agendaBetween(activities: CalendarActivity[], from: Date, to: Da
         const allDay = isAllDay(s, e ?? undefined);
         const when = allDay ? 'tutto il giorno' : end && !Number.isNaN(end.getTime()) && localDay(end) === localDay(start) ? `${hm(start)}–${hm(end)}` : hm(start);
         out.push({
-            id: a.id, title: a.title || 'Attività', when, startIso: start.toISOString(), day: localDay(start), color: a.color ?? null, userId: a.userId ?? null, userIds: activityPeople(a),
+            id: a.id, title: a.title || 'Attività', when, startIso: start.toISOString(), endIso: (end && !Number.isNaN(end.getTime()) ? end : new Date(start.getTime() + 3_600_000)).toISOString(), resource: a.resource ?? null, day: localDay(start), color: a.color ?? null, userId: a.userId ?? null, userIds: activityPeople(a),
             clientIds: Array.isArray(a.clientIds) && a.clientIds.length ? a.clientIds : a.clientId ? [a.clientId] : [], notes: a.notes ?? null,
             calendarId: a.calendarId ?? null,
         });

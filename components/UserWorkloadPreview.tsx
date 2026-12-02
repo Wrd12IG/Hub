@@ -4,7 +4,6 @@ import React, { useMemo } from 'react';
 import { isActivityOf } from '@/lib/activity-people';
 import { format, isToday, isYesterday, isTomorrow, addDays, subDays, startOfWeek, endOfWeek, startOfMonth, endOfMonth } from 'date-fns';
 import { it } from 'date-fns/locale';
-import { WorkloadSphere } from '@/components/WorkloadSphere';
 import type { Task, CalendarActivity } from '@/lib/data';
 
 interface UserWorkloadPreviewProps {
@@ -156,10 +155,7 @@ export function UserWorkloadPreview({
   const weekBaseHours = weekTasksH + weekUndatedH + weekActH;
   const maxWeek = WORK_HOURS_DAY * WORK_DAYS_WEEK;
 
-  // due-date of preview falls in this week?
   const inWeek = inRange(baseDate, sowRef, eowRef);
-  const previewWeek = (previewHours > 0 && inWeek) ? previewHours : (previewHours > 0 && !baseDate ? previewHours : 0);
-  const weekTotalH = weekBaseHours + (inWeek ? previewHours : 0);
 
   // ── MONTH stats ──────────────────────────────────────────────────
   const somRef = startOfMonth(baseDate);
@@ -179,181 +175,57 @@ export function UserWorkloadPreview({
   const monthActH = activityHoursInRange(somRef, eomRef);
   const monthBaseHours = monthTasksH + monthUndatedH + monthActH;
   const inMonth = inRange(baseDate, somRef, eomRef);
-  const monthTotalH = monthBaseHours + (inMonth ? previewHours : 0);
 
   const hasPreview = previewHours > 0;
   const totalActiveTasks = activeTasks.length;
   const undatedCount = activeTasks.filter((t) => !t.dueDate).length;
 
-  const WorkloadBar = ({
-    hours, preview, max, label: lbl,
-  }: { hours: number; preview: number; max: number; label: string }) => {
-    const pBase = pct(hours, max);
-    const pTotal = pct(hours + preview, max);
-    const cBase = color(pBase);
-    const cTotal = color(pTotal);
-    const hp = preview > 0;
-    return (
-      <div className="mb-1.5">
-        <div className="flex justify-between items-center mb-0.5 text-xs">
-          <span className="font-medium text-foreground">{lbl}</span>
-          <span className="flex items-center gap-1 font-semibold tabular-nums" style={{ color: hp ? cTotal : cBase }}>
-            {hp ? (
-              <>
-                {hours.toFixed(1)}
-                <span style={{ color: cTotal, opacity: 0.85 }}>+{preview.toFixed(1)}</span>
-                h / {max}h
-              </>
-            ) : (
-              <>{hours.toFixed(1)}h / {max}h</>
-            )}
-            <span className="ml-0.5 text-xs opacity-60">({badge(pTotal)})</span>
-          </span>
-        </div>
-        <div className="relative w-full h-2 rounded-full bg-secondary overflow-hidden">
-          <div className="absolute left-0 top-0 h-full rounded-full transition-all duration-300" style={{ width: `${pBase}%`, backgroundColor: cBase }} />
-          {hp && (
-            <div
-              className="absolute top-0 h-full rounded-r-full transition-all duration-300"
-              style={{
-                left: `${pBase}%`,
-                width: `${Math.min(pct(preview, max), 100 - pBase)}%`,
-                backgroundColor: cTotal,
-                opacity: 0.45,
-                backgroundImage: 'repeating-linear-gradient(45deg, transparent, transparent 3px, rgba(255,255,255,0.35) 3px, rgba(255,255,255,0.35) 5px)',
-              }}
-            />
-          )}
-        </div>
-      </div>
-    );
-  };
+  /* ─── Resa: niente sfere, barre su 8 h con la parte nuova a righe gialle; settimana e mese sotto (mockup del 2 dic). ─── */
+  const fmtH = (h: number) => (h % 1 === 0 ? String(h) : h.toFixed(1).replace('.', ','));
+  const tone = (hours: number, max: number) => { const r = hours / max; return r >= 1 ? '#C4442A' : r >= 0.75 ? '#F5C518' : '#1F8A5B'; };
+  const badgeOf = (hours: number, max: number) => { const r = hours / max; return r >= 1 ? { t: 'oltre', c: 'bg-[#FBEFEC] text-[#C4442A]' } : r >= 0.75 ? { t: 'quasi pieno', c: 'bg-[#FFF6D1] text-[#8A6A00]' } : { t: 'libero', c: 'bg-[#E3F4EA] text-[#1F8A5B]' }; };
+  const stripe = { backgroundImage: 'repeating-linear-gradient(135deg, #F5C518 0 5px, #fff 5px 8px)', outline: '1px solid #F5C518', outlineOffset: -1 } as React.CSSProperties;
+  const Bar = ({ hours, preview, max, thin }: { hours: number; preview: number; max: number; thin?: boolean }) => (
+    <div className={`relative flex w-full overflow-hidden rounded-full bg-[#ECE9E1] ${thin ? 'h-1.5' : 'h-2.5'}`} aria-hidden="true">
+      <span style={{ width: `${pct(hours, max)}%`, background: tone(hours + preview, max) }} />
+      {preview > 0 && <span style={{ width: `${Math.min(pct(preview, max), 100 - pct(hours, max))}%`, ...stripe }} />}
+      {!thin && <span className="absolute inset-y-[-2px] w-px bg-[#DCD8CE]" style={{ left: '50%' }} />}
+    </div>
+  );
+  const dayName = (d: Date, key: 'prev' | 'curr' | 'next') => key === 'curr' ? (isToday(d) ? 'Oggi' : 'Scelto') : key === 'prev' ? (isYesterday(d) ? 'Ieri' : 'Prima') : (isTomorrow(d) ? 'Domani' : 'Dopo');
+  const dayDate = (d: Date) => { const s = format(d, 'EEE d MMM', { locale: it }).replace('.', ''); return s; };
+  const weekLabel = `${format(sowRef, 'd MMM', { locale: it })} – ${format(eowRef, 'd MMM', { locale: it })}`.replace(/\./g, '');
+  const monthLabel = format(baseDate, 'LLLL', { locale: it });
 
   return (
-    <div className="mt-3 p-3.5 rounded-xl border bg-card/60 backdrop-blur-sm text-xs shadow-sm space-y-3">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b pb-2">
-        <div className="flex items-center gap-1.5 font-semibold text-foreground">
-          <span className="text-sm">⏱</span>
-          <span>Carico Utente</span>
-          <span className="font-normal text-xs text-muted-foreground">
-            ({totalActiveTasks} task attivi{undatedCount > 0 ? `, ${undatedCount} senza data` : ''})
-          </span>
-        </div>
-        {hasPreview && (
-          <span className="text-xs font-medium text-amber-600 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20">
-            +{previewHours >= 1 ? `${previewHours.toFixed(1)}h` : `${Math.round(previewHours * 60)} min`} anteprima
-          </span>
-        )}
+    <div className="mt-3 rounded-2xl border border-[#DCD8CE] bg-white p-4 text-[#141518]" style={{ fontFamily: 'var(--font-instrument), ui-sans-serif, system-ui' }}>
+      <div className="mb-2 flex items-baseline justify-between gap-3">
+        <h3 className="text-[15px] font-semibold">Carico</h3>
+        <span className="text-xs text-[#5F626B]">{WORK_HOURS_DAY} h al giorno · {totalActiveTasks} task aperti{undatedCount > 0 ? `, ${undatedCount} senza data` : ''}</span>
       </div>
-
-      {/* Two-column layout */}
-      <div className="grid grid-cols-2 gap-3">
-
-        {/* LEFT: 3-day view */}
-        <div className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">📅 3 Giorni</p>
-
-          {/* 3 spheres */}
-          <div className="grid grid-cols-3 gap-1 bg-muted/20 rounded-lg p-1.5 items-end justify-items-center">
-            {dayStats.map((stat) => (
-              <div
-                key={stat.key}
-                className={`flex flex-col items-center p-1 rounded-lg w-full transition-all ${
-                  stat.isSelected ? 'bg-primary/5 ring-1 ring-primary/30' : 'opacity-85'
-                }`}
-              >
-                <WorkloadSphere load={stat.loadPct} size={stat.isSelected ? 44 : 38} label={stat.sphereLabel} />
-                {stat.isSelected && (
-                  <span className="mt-0.5 text-xs font-bold uppercase tracking-wider text-primary">
-                    ★
-                  </span>
-                )}
-              </div>
-            ))}
-          </div>
-
-          {/* 3 bars */}
-          <div className="space-y-1">
-            {dayStats.map((stat) => {
-              const pBase = pct(stat.baseHours, WORK_HOURS_DAY);
-              const pTotal = pct(stat.totalHours, WORK_HOURS_DAY);
-              const cBase = color(pBase);
-              const cTotal = color(pTotal);
-              const hp = stat.preview > 0;
-              return (
-                <div
-                  key={stat.key}
-                  className={`p-1.5 rounded-lg border ${
-                    stat.isSelected ? 'bg-background border-primary/30' : 'bg-muted/10 border-border/40'
-                  }`}
-                >
-                  <div className="flex justify-between items-center mb-0.5 text-xs">
-                    <span className={`flex items-center gap-1 font-medium ${stat.isSelected ? 'text-foreground font-semibold' : 'text-muted-foreground'}`}>
-                      {stat.isSelected && <span className="w-1.5 h-1.5 rounded-full bg-primary inline-block" />}
-                      {stat.fullLabel}
-                    </span>
-                    <span className="font-semibold tabular-nums" style={{ color: hp ? cTotal : cBase }}>
-                      {hp ? (
-                        <>{stat.baseHours.toFixed(1)}<span style={{ opacity: 0.85 }}>+{stat.preview.toFixed(1)}</span>h</>
-                      ) : (
-                        <>{stat.baseHours.toFixed(1)}h</>
-                      )}
-                    </span>
-                  </div>
-                  <div className="relative w-full h-1.5 rounded-full bg-secondary/80 overflow-hidden">
-                    <div className="absolute left-0 top-0 h-full rounded-full transition-all duration-300" style={{ width: `${pBase}%`, backgroundColor: cBase }} />
-                    {hp && (
-                      <div
-                        className="absolute top-0 h-full rounded-r-full transition-all duration-300"
-                        style={{
-                          left: `${pBase}%`,
-                          width: `${Math.min(pct(stat.preview, WORK_HOURS_DAY), 100 - pBase)}%`,
-                          backgroundColor: cTotal,
-                          opacity: 0.5,
-                          backgroundImage: 'repeating-linear-gradient(45deg, transparent, transparent 3px, rgba(255,255,255,0.4) 3px, rgba(255,255,255,0.4) 5px)',
-                        }}
-                      />
-                    )}
-                  </div>
-                </div>
-              );
-            })}
+      {dayStats.map((st) => (
+        <div key={st.key} className={`grid grid-cols-[112px_1fr_118px] items-center gap-3 py-[7px] ${st.isSelected ? '-mx-2.5 rounded-xl bg-[#FFF6D1] px-2.5' : 'border-t border-[#ECE9E1]'}`}>
+          <div className="text-[13px] font-semibold leading-tight">{dayName(st.date, st.key)}<small className="block text-[11px] font-normal text-[#5F626B]">{dayDate(st.date)}</small></div>
+          <Bar hours={st.baseHours} preview={st.preview} max={WORK_HOURS_DAY} />
+          <div className="text-right text-[13px] tabular-nums">
+            <b className="font-semibold">{fmtH(st.baseHours)} h</b>{st.preview > 0 && <em className="ml-1 not-italic font-semibold text-[#8A6A00]">+{fmtH(st.preview)} h</em>}
+            {st.totalHours >= WORK_HOURS_DAY && <span className="ml-1.5 rounded-full bg-[#FBEFEC] px-1.5 text-[11px] font-semibold text-[#C4442A]">oltre le {WORK_HOURS_DAY}</span>}
           </div>
         </div>
-
-        {/* RIGHT: Week + Month */}
-        <div className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">📊 Riepilogo</p>
-
-          {/* Spheres */}
-          <div className="grid grid-cols-2 gap-1 bg-muted/20 rounded-lg p-1.5 items-end justify-items-center">
-            <div className="flex flex-col items-center p-1 rounded-lg w-full">
-              <WorkloadSphere load={pct(weekTotalH, maxWeek)} size={44} label="Settimana" />
+      ))}
+      <div className="mt-3 grid grid-cols-2 gap-3 border-t border-[#ECE9E1] pt-3">
+        {[{ k: `Settimana · ${weekLabel}`, h: weekBaseHours, p: inWeek ? previewHours : 0, max: maxWeek }, { k: `${monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1)} · ${workDaysMonth} giorni`, h: monthBaseHours, p: inMonth ? previewHours : 0, max: maxMonth }].map((x) => {
+          const b = badgeOf(x.h + x.p, x.max);
+          return (
+            <div key={x.k}>
+              <div className="text-[11px] text-[#5F626B]">{x.k}</div>
+              <div className="my-1 flex items-baseline gap-1.5 text-xl font-semibold tracking-[-0.3px]">{fmtH(Math.round((x.h + x.p) * 10) / 10)} h<small className="text-xs font-normal text-[#5F626B]">su {x.max}</small><span className={`ml-1 rounded-full px-2 text-[11px] font-semibold ${b.c}`}>{b.t}</span></div>
+              <Bar hours={x.h} preview={x.p} max={x.max} thin />
             </div>
-            <div className="flex flex-col items-center p-1 rounded-lg w-full">
-              <WorkloadSphere load={pct(monthTotalH, maxMonth)} size={44} label="Mese" />
-            </div>
-          </div>
-
-          {/* Week bar */}
-          <WorkloadBar
-            hours={weekBaseHours}
-            preview={inWeek ? previewHours : 0}
-            max={maxWeek}
-            label={`Settimana (${format(sowRef, 'd MMM', { locale: it })} – ${format(eowRef, 'd MMM', { locale: it })})`}
-          />
-
-          {/* Month bar */}
-          <WorkloadBar
-            hours={monthBaseHours}
-            preview={inMonth ? previewHours : 0}
-            max={maxMonth}
-            label={`${format(somRef, 'MMMM yyyy', { locale: it }).replace(/^\w/, (c) => c.toUpperCase())} (${workDaysMonth}gg)`}
-          />
-        </div>
-
+          );
+        })}
       </div>
+      {hasPreview && <p className="mt-2 text-[11px] text-[#5F626B]">A righe gialle: quello che stai aggiungendo ({fmtH(previewHours)} h).</p>}
     </div>
   );
 }

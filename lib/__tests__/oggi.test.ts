@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Task } from '@/lib/data';
-import { dueLabel, groupTasks, oggiHeadline, waitingDays } from '@/lib/oggi';
+import type { CalendarActivity, Task } from '@/lib/data';
+import { buildGiornata, dueLabel, groupTasks, oggiHeadline, quickDueOptions, waitingDays } from '@/lib/oggi';
 
 const task = (p: Partial<Task>): Task => ({ id: Math.random().toString(36).slice(2), title: 't', status: 'Da Fare', priority: 'Media', clientId: 'c', ...p } as Task);
 const now = new Date(2026, 11, 2, 9, 0); // mer 2 dic
@@ -71,5 +71,34 @@ describe('waitingDays', () => {
     it('giorni interi dal cambio di stato', () => {
         expect(waitingDays(task({ statusChangedAt: '2026-11-22T10:00:00.000Z' }), now)).toBe(9);
         expect(waitingDays(task({}), now)).toBeNull();
+    });
+});
+
+describe('buildGiornata e quickDueOptions', () => {
+    const now = new Date(2026, 11, 2, 15, 0); // mer 2 dic, 15:00
+    const t = (p: Partial<Task>): Task => ({ id: 'x', title: 'T', status: 'Da Fare', priority: 'Media', clientId: 'c', assignedUserId: 'me', createdBy: 'boss', ...p } as Task);
+    const a = (p: Partial<CalendarActivity>): CalendarActivity => ({ id: 'a', title: 'A', userId: 'me', ...p } as CalendarActivity);
+    const iso = (h: number, m = 0) => new Date(2026, 11, 2, h, m).toISOString();
+    it('mette passato, adesso, da approvare e dopo nell\'ordine giusto e conta i minuti', () => {
+        const todayTasks = [t({ id: 't1', estimatedDuration: 20, timeSpent: 12 * 60, status: 'In Lavorazione' }), t({ id: 't2', estimatedDuration: 30 }), t({ id: 't3', status: 'In Approvazione' })];
+        const tasks = [...todayTasks, t({ id: 'ap', status: 'In Approvazione', createdBy: 'me', assignedUserId: 'other' }), t({ id: 'ap2', status: 'In Approvazione', createdBy: 'boss', assignedUserId: 'other' })];
+        const acts = [a({ id: 'sh', startTime: iso(9), endTime: iso(11) }), a({ id: 'call', startTime: iso(17, 30), endTime: iso(18) }), a({ id: 'other', startTime: iso(10), endTime: iso(11), userId: 'other' })];
+        const g = buildGiornata(tasks, acts, 'me', now, { canApprove: true, todayTasks });
+        expect(g.blocks.map((b) => b.id)).toEqual(['done', 'now', 'approve', 'later']);
+        expect(g.blocks[0].label).toBe('09:00');
+        expect(g.blocks[1].tasks.map((x) => x.id)).toEqual(['t1', 't2']);
+        expect(g.blocks[2].tasks.map((x) => x.id)).toEqual(['ap']);
+        expect(g.blocks[3].label).toBe('17:30');
+        expect(g.minutes).toEqual({ done: 12, planned: 38, activities: 150 });
+        expect(g.count).toBe(5);
+        expect(buildGiornata(tasks, acts, 'me', now, { canApprove: false, todayTasks }).blocks.map((b) => b.id)).toEqual(['done', 'now', 'later']);
+        expect(buildGiornata(tasks, acts, null, now, { canApprove: true, todayTasks }).blocks.find((b) => b.id === 'approve')!.tasks).toHaveLength(3);
+    });
+    it('scadenze rapide: domani, lunedì, fra una settimana', () => {
+        const o = quickDueOptions(now).map((x) => x.label);
+        expect(o).toEqual(['Domani', 'Lunedì', 'Fra una settimana']);
+        expect(new Date(quickDueOptions(now)[1].iso).getDay()).toBe(1);
+        // di domenica «lunedì» è domani: non si ripete
+        expect(quickDueOptions(new Date(2026, 11, 6, 10)).map((x) => x.label)).toEqual(['Domani', 'Fra una settimana']);
     });
 });
