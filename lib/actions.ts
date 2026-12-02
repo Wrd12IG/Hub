@@ -329,79 +329,53 @@ export async function updateTask(
 
     await updateDoc(doc(db, 'tasks', taskId), updateData);
 
-    // Get user name for notifications
-    const actionUser = await getUser(userId);
-    const actionUserName = actionUser?.name || 'Un collega';
     const updatedTask = { ...currentTask, ...data, id: taskId } as Task;
 
-    try {
-        // Notify on task approval
-        if (data.status === 'Approvato' && currentTask?.status !== 'Approvato') {
-            await notifyTaskApproved(updatedTask, actionUserName);
-        }
-
-        // Notify on task rejection (sent back for revision)
-        if (data.status === 'Da Fare' && currentTask?.status === 'In Approvazione') {
-            await notifyTaskRejected(updatedTask, actionUserName, data.rejectionReason);
-        }
-
-        // Notify on task assigned to new user
-        if (data.assignedUserId &&
-            data.assignedUserId !== currentTask?.assignedUserId &&
-            data.assignedUserId !== userId) {
-            await notifyTaskAssigned(updatedTask, data.assignedUserId, actionUserName);
-        }
-
-        // Notify approvers when task is sent for approval
-        if (data.status === 'In Approvazione' && currentTask?.status !== 'In Approvazione') {
-            // Get users for approval notification
-            const users = await getUsers();
-            const approverIds: string[] = [];
-
-            // 1. Add all Administrators (except the requester)
-            users
-                .filter(u => u.role === 'Amministratore' && u.id !== userId)
-                .forEach(u => approverIds.push(u.id));
-
-            // 2. Add the task creator if they are a Project Manager (and not the requester)
-            const taskCreatorId = updatedTask.createdBy;
-            if (taskCreatorId && taskCreatorId !== userId) {
-                const creator = users.find(u => u.id === taskCreatorId);
-                // Only notify the creator if they are a PM and not already in the list
-                if (creator && creator.role === 'Project Manager' && !approverIds.includes(taskCreatorId)) {
-                    approverIds.push(taskCreatorId);
-                }
-            }
-
-            if (approverIds.length > 0) {
-                await notifyTaskApprovalRequested(updatedTask, approverIds, actionUserName);
-            }
-        }
-
-        // Notify clients when task is sent for client approval
-        if (data.status === 'In Approvazione Cliente' && currentTask?.status !== 'In Approvazione Cliente') {
-            const users = await getUsers();
-            const clientIds: string[] = [];
-
-            // Add clients associated with this task's client ID
-            if (updatedTask.clientId) {
-                users.filter(u => u.role === 'Cliente' && u.clientId === updatedTask.clientId)
-                    .forEach(u => clientIds.push(u.id));
-            }
-
-            if (clientIds.length > 0) {
-                await notifyTaskClientApprovalRequested(updatedTask, clientIds, actionUserName);
-            }
-        }
-    } catch (error) {
-        console.error('Error sending task notifications:', error);
-    }
+    // Notifiche e mail in sottofondo: chi ha premuto il pulsante non deve aspettare la lettura degli utenti e l'invio
+    // delle mail per vedere il task cambiare colonna (lo stato è già scritto; i listener aggiornano la pagina).
+    void notifyAfterTaskUpdate(updatedTask, currentTask, data, userId);
 
     // Auto-complete project if all tasks are done
     if (data.status === 'Approvato') {
         if (updatedTask?.projectId) {
             await checkAndCompleteProject(updatedTask.projectId);
         }
+    }
+}
+
+/** Le notifiche che seguono un cambio di task (approvato, rifiutato, assegnato, mandato in approvazione). Mai awaitata da chi scrive. */
+async function notifyAfterTaskUpdate(updatedTask: Task, currentTask: Task | null | undefined, data: Partial<Task>, userId: string): Promise<void> {
+    try {
+        const actionUser = await getUser(userId);
+        const actionUserName = actionUser?.name || 'Un collega';
+
+        if (data.status === 'Approvato' && currentTask?.status !== 'Approvato') {
+            await notifyTaskApproved(updatedTask, actionUserName);
+        }
+        if (data.status === 'Da Fare' && currentTask?.status === 'In Approvazione') {
+            await notifyTaskRejected(updatedTask, actionUserName, data.rejectionReason);
+        }
+        if (data.assignedUserId && data.assignedUserId !== currentTask?.assignedUserId && data.assignedUserId !== userId) {
+            await notifyTaskAssigned(updatedTask, data.assignedUserId, actionUserName);
+        }
+        if (data.status === 'In Approvazione' && currentTask?.status !== 'In Approvazione') {
+            const users = await getUsers();
+            const approverIds: string[] = [];
+            users.filter(u => u.role === 'Amministratore' && u.id !== userId).forEach(u => approverIds.push(u.id));
+            const taskCreatorId = updatedTask.createdBy;
+            if (taskCreatorId && taskCreatorId !== userId) {
+                const creator = users.find(u => u.id === taskCreatorId);
+                if (creator && creator.role === 'Project Manager' && !approverIds.includes(taskCreatorId)) approverIds.push(taskCreatorId);
+            }
+            if (approverIds.length > 0) await notifyTaskApprovalRequested(updatedTask, approverIds, actionUserName);
+        }
+        if (data.status === 'In Approvazione Cliente' && currentTask?.status !== 'In Approvazione Cliente') {
+            const users = await getUsers();
+            const clientIds = updatedTask.clientId ? users.filter(u => u.role === 'Cliente' && u.clientId === updatedTask.clientId).map(u => u.id) : [];
+            if (clientIds.length > 0) await notifyTaskClientApprovalRequested(updatedTask, clientIds, actionUserName);
+        }
+    } catch (error) {
+        console.error('Error sending task notifications:', error);
     }
 }
 
