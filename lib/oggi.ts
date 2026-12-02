@@ -7,7 +7,7 @@
 import type { Task } from './data';
 import { isClosedTask, isWaitingOnClient, CLIENT_WAIT_REMINDER_DAYS } from './task-model';
 import { taskSince } from './staff-todo';
-import { localDay } from './cruscotto';
+import { dueDay, localDay } from './cruscotto';
 
 export interface OggiGroups {
     overdue: Task[];
@@ -24,8 +24,10 @@ const PRIORITY_RANK: Record<string, number> = { Critica: 0, Alta: 1, Media: 2, B
 
 /** Prima per data, poi per priorità, poi per titolo: chi legge trova la cosa più urgente in cima a ogni gruppo. */
 export function byDueThenPriority(a: Task, b: Task): number {
-    const da = a.dueDate ?? '9999', db = b.dueDate ?? '9999';
+    const da = dueDay(a.dueDate) ?? '9999', db = dueDay(b.dueDate) ?? '9999';
     if (da !== db) return da.localeCompare(db);
+    const ta = a.dueDate ?? '', tb = b.dueDate ?? '';
+    if (ta !== tb) return ta.localeCompare(tb);
     const pa = PRIORITY_RANK[a.priority] ?? 9, pb = PRIORITY_RANK[b.priority] ?? 9;
     if (pa !== pb) return pa - pb;
     return (a.title ?? '').localeCompare(b.title ?? '', 'it', { sensitivity: 'base' });
@@ -48,7 +50,7 @@ export function groupTasks(tasks: Task[], userId: string | null, now: Date): Ogg
             if (days > CLIENT_WAIT_REMINDER_DAYS) g.waitingClient.push(t);
             continue;
         }
-        const due = t.dueDate?.slice(0, 10);
+        const due = dueDay(t.dueDate);
         if (!due) { g.later++; continue; }
         if (due < today) g.overdue.push(t);
         else if (due === today) g.today.push(t);
@@ -83,7 +85,8 @@ export function dueLabel(dueDate: string | undefined, now: Date): string {
     const day = localDay(d), today = localDay(now);
     const yesterday = localDay(new Date(now.getTime() - 86_400_000));
     const tomorrow = localDay(new Date(now.getTime() + 86_400_000));
-    const hasTime = /T\d{2}:\d{2}/.test(dueDate) && !/T00:00/.test(dueDate);
+    // La mezzanotte locale non è un orario: è «senza ora» (il salvataggio in UTC la rende 23:00Z del giorno prima)
+    const hasTime = /T\d{2}:\d{2}/.test(dueDate) && (d.getHours() !== 0 || d.getMinutes() !== 0);
     const time = hasTime ? `, ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` : '';
     if (day === today) return `oggi${time}`;
     if (day === yesterday) return `ieri${time}`;

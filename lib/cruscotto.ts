@@ -156,7 +156,7 @@ export function teamLoad(tasks: Task[], userIds: string[], now: Date): TeamLoad[
         const u = t.assignedUserId;
         if (!u || !by[u] || isClosedTask(t)) continue;
         if (isWaitingOnClient(t)) { by[u].waitingClient++; continue; }
-        const due = t.dueDate?.slice(0, 10);
+        const due = dueDay(t.dueDate);
         if (!due) continue;
         if (due < today) by[u].overdue++;
         else if (due === today) by[u].today++;
@@ -171,12 +171,23 @@ export function dueSummary(tasks: Task[], now: Date): { overdue: number; today: 
     let overdue = 0, todayN = 0;
     for (const t of tasks) {
         if (isClosedTask(t) || isWaitingOnClient(t)) continue;
-        const due = t.dueDate?.slice(0, 10);
+        const due = dueDay(t.dueDate);
         if (!due) continue;
         if (due < today) overdue++;
         else if (due === today) todayN++;
     }
     return { overdue, today: todayN };
+}
+
+/**
+ * Il giorno di una scadenza, in ora locale. Le date arrivano sia come «2026-12-02» sia come ISO con ora e fuso
+ * («2026-12-01T23:00:00.000Z» è la mezzanotte italiana del 2): nel secondo caso si guarda l'orologio locale, non la stringa.
+ */
+export function dueDay(dueDate: string | undefined | null): string | null {
+    if (!dueDate) return null;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) return dueDate;
+    const d = new Date(dueDate);
+    return Number.isNaN(d.getTime()) ? null : localDay(d);
 }
 
 /** AAAA-MM-GG nel fuso locale (non UTC: alle 00:30 italiane il giorno è già cambiato). */

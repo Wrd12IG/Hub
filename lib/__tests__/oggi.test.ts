@@ -44,6 +44,19 @@ describe('oggiHeadline', () => {
     });
 });
 
+describe('scadenze salvate in UTC', () => {
+    it('la mezzanotte italiana salvata come 23:00Z del giorno prima è «oggi», senza ora', () => {
+        const utcMidnight = new Date(2026, 11, 2, 0, 0).toISOString(); // mezzanotte locale del 2 dic, in UTC
+        const g = groupTasks([task({ dueDate: utcMidnight })], null, now);
+        expect(g.today).toHaveLength(1);
+        expect(g.overdue).toHaveLength(0);
+        expect(dueLabel(utcMidnight, now)).toBe('oggi');
+        const tomorrow = new Date(2026, 11, 3, 0, 0).toISOString();
+        expect(groupTasks([task({ dueDate: tomorrow })], null, now).week).toHaveLength(1);
+        expect(dueLabel(tomorrow, now)).toBe('domani');
+    });
+});
+
 describe('dueLabel', () => {
     it('parla come una persona', () => {
         expect(dueLabel('2026-12-02T15:30:00', now)).toBe('oggi, 15:30');
