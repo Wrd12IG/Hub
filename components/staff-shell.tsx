@@ -12,6 +12,7 @@ import { isAdminUser } from '@/lib/roles';
 import type { RolePermissions } from '@/lib/data';
 import { cn, getInitials, getUserAvatar } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { NotificationCenter } from '@/components/notification-center';
 
 /*
  * La nuova interfaccia dello staff: sidebar scura a sei aree (+ Cruscotto in testa) e tema «carta» a destra.
@@ -116,9 +117,6 @@ export function StaffShell({ children, switchOn, onSwitch }: { children: React.R
                         >
                             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={TONE[a.tone]} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{ICONS[a.id]}</svg>
                             {a.label}
-                            {a.id === 'oggi' && unread > 0 && (
-                                <span className="ml-auto inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-[#F5C518] px-1.5 text-xs font-bold text-[#141518]">{unread > 99 ? '99+' : unread}</span>
-                            )}
                         </Link>
                     );
                 })}
@@ -137,7 +135,24 @@ export function StaffShell({ children, switchOn, onSwitch }: { children: React.R
                             <span className="truncate text-[13px] font-semibold">{currentUser?.name}</span>
                             <span className="truncate text-[11px] text-[#7E818A]">{currentUser?.role}</span>
                         </span>
-                        {unread > 0 && <Bell className="ml-auto h-4 w-4 text-[#F5C518]" aria-label={`${unread} notifiche non lette`} />}
+                        {/* Le notifiche si leggono da qui: la campanella apre il pannello (stesso dell'interfaccia classica) */}
+                        <NotificationCenter
+                            trigger={
+                                <button
+                                    type="button"
+                                    className="relative ml-auto grid h-8 w-8 shrink-0 place-items-center rounded-full text-[#B9BBC2] hover:bg-white/10 hover:text-white"
+                                    aria-label={unread > 0 ? `${unread} notifiche non lette` : 'Notifiche'}
+                                    title={unread > 0 ? `${unread} notifiche non lette` : 'Notifiche'}
+                                >
+                                    <Bell className={cn('h-4 w-4', unread > 0 && 'text-[#F5C518]')} />
+                                    {unread > 0 && (
+                                        <span className="absolute -right-1 -top-1 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#F5C518] px-1 text-[10px] font-bold text-[#141518]">
+                                            {unread > 99 ? '99+' : unread}
+                                        </span>
+                                    )}
+                                </button>
+                            }
+                        />
                     </div>
                 </div>
             </nav>
