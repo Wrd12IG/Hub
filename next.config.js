@@ -136,7 +136,7 @@ const nextConfig = {
                             "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://apis.google.com https://www.gstatic.com",
                             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
                             "font-src 'self' https://fonts.gstatic.com",
-                            "img-src 'self' data: blob: https://firebasestorage.googleapis.com https://*.googleusercontent.com https://images.unsplash.com https://loremflickr.com https://picsum.photos https://via.placeholder.com https://ui-avatars.com",
+                            "img-src 'self' data: blob: https://firebasestorage.googleapis.com https://*.googleusercontent.com https://images.unsplash.com https://loremflickr.com https://picsum.photos https://via.placeholder.com https://ui-avatars.com https://www.google.com",
                             // Video dell'editor storie: file appena scelti (blob:) e video su Firebase Storage
                             "media-src 'self' blob: https://firebasestorage.googleapis.com",
                             "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://api.openai.com https://api.anthropic.com https://generativelanguage.googleapis.com",

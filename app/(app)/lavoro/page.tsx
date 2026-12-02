@@ -10,6 +10,7 @@ import { dueLabel, waitingDays } from '@/lib/oggi';
 import type { Task } from '@/lib/data';
 import { cn, getInitials, getUserAvatar } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { ClientMark } from '@/components/client-mark';
 
 /*
  * «Lavoro»: la lavagna dal mockup «Area staff · Lavoro». Quattro colonne, filtro per persona, timer dal pannello
@@ -19,9 +20,16 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 const card = 'rounded-2xl border border-[#DCD8CE] bg-white';
 const PRIORITY_DOT: Record<string, string> = { Critica: 'bg-[#C4442A]', Alta: 'bg-[#F5C518]', Media: 'bg-[#B9BBC2]', Bassa: 'bg-[#DCD8CE]' };
 const COLUMNS: ColumnId[] = ['todo', 'doing', 'client', 'done'];
+/* Una tinta per colonna, con una logica: grigio carta = da fare, ambra = in mano a noi, viola = in mano al cliente, verde = chiuso. */
+const COLUMN_TINT: Record<ColumnId, { head: string; dot: string; bg: string }> = {
+    todo: { head: 'bg-[#F3F1EB]', dot: '#9A9DA6', bg: 'bg-white' },
+    doing: { head: 'bg-[#FFF6D1]', dot: '#F5C518', bg: 'bg-[#FFFDF4]' },
+    client: { head: 'bg-[#E6DDFA]', dot: '#7B4FE0', bg: 'bg-[#FBFAFE]' },
+    done: { head: 'bg-[#E3F4EA]', dot: '#1F8A5B', bg: 'bg-[#F7FBF8]' },
+};
 
 export default function LavoroPage() {
-    const { currentUser, isLoadingLayout, users, allTasks, isLoadingWorkData, clientsById, projectsById, startTimer, stopTimer, isTimerRunning } = useLayoutData();
+    const { currentUser, isLoadingLayout, users, allTasks, isLoadingWorkData, clientsById, projectsById, activityTypes, startTimer, stopTimer, isTimerRunning } = useLayoutData();
     const router = useRouter();
     const [now, setNow] = useState<Date | null>(null);
     const [who, setWho] = useState<string | 'team' | null>(null);
@@ -35,6 +43,12 @@ export default function LavoroPage() {
 
     const staff = useMemo(() => users.filter((u) => u.role !== 'Cliente' && u.status !== 'Inattivo' && u.id !== currentUser?.id), [users, currentUser]);
     const usersById = useMemo(() => Object.fromEntries(users.map((u) => [u.id, u])), [users]);
+    // Il tipo di attività del task (salvato per nome) → il suo colore, quello scelto in Admin → Tipi di attività
+    const typeColor = useMemo(() => {
+        const m: Record<string, string> = {};
+        for (const a of activityTypes) { if (a.color) { m[a.name] = a.color; m[a.id] = a.color; } }
+        return m;
+    }, [activityTypes]);
     const filtered = useMemo(() => {
         const needle = q.trim().toLowerCase();
         if (!needle) return allTasks;
@@ -53,11 +67,16 @@ export default function LavoroPage() {
         const late = isLate(t, now);
         const running = isTimerRunning(t.id);
         const days = col === 'client' ? waitingDays(t, now) : null;
+        const color = t.activityType ? typeColor[t.activityType] : undefined;
         return (
-            <div key={t.id} className={cn('flex flex-col gap-2 rounded-xl border bg-white p-3', late ? 'border-[#E8B4A6]' : 'border-[#ECE9E1]', running && 'ring-2 ring-[#F5C518]')}>
+            <div
+                key={t.id}
+                className={cn('flex flex-col gap-2 rounded-xl border bg-white p-3 pl-3.5', late ? 'border-[#E8B4A6]' : 'border-[#ECE9E1]', running && 'ring-2 ring-[#F5C518]')}
+                style={{ borderLeft: `4px solid ${color ?? '#DCD8CE'}` }}
+            >
                 <div className="flex items-start justify-between gap-2">
                     <span className="flex min-w-0 items-center gap-2">
-                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#2B2D33] text-[9px] font-bold text-white">{getInitials(client?.name ?? '?')}</span>
+                        <ClientMark client={client} size={24} />
                         <span className="truncate text-xs text-[#5F626B]">{client?.name ?? 'Senza cliente'}</span>
                     </span>
                     {!mine && assignee && <Avatar className="h-5 w-5"><AvatarImage src={getUserAvatar(assignee)} alt="" /><AvatarFallback className="text-[8px]">{getInitials(assignee.name)}</AvatarFallback></Avatar>}
@@ -66,7 +85,12 @@ export default function LavoroPage() {
                     <span className={cn('mt-1.5 h-2 w-2 shrink-0 rounded-full', PRIORITY_DOT[t.priority] ?? 'bg-[#B9BBC2]')} aria-label={`Priorità ${t.priority}`} />
                     <span>{t.title}</span>
                 </Link>
-                {project && <span className="truncate text-xs text-[#5F626B]">{project.name}</span>}
+                <span className="flex flex-wrap items-center gap-1.5">
+                    {t.activityType && (
+                        <span className="inline-flex h-5 items-center rounded-md px-1.5 text-[11px] font-semibold" style={{ background: color ? `${color}22` : '#ECE9E1', color: color ?? '#5F626B' }}>{t.activityType}</span>
+                    )}
+                    {project && <span className="truncate text-xs text-[#5F626B]">{project.name}</span>}
+                </span>
                 <div className="flex items-center justify-between gap-2 pt-0.5">
                     <span className={cn('text-xs font-semibold', late ? 'text-[#C4442A]' : 'text-[#5F626B]')}>
                         {col === 'client' ? (days === null ? 'in attesa' : `fermo da ${days} g`) : col === 'done' ? 'chiuso' : (dueLabel(t.dueDate, now) || 'senza data')}
@@ -112,10 +136,10 @@ export default function LavoroPage() {
                 {COLUMNS.map((col) => {
                     const items = board[col];
                     return (
-                        <section key={col} aria-label={COLUMN_LABEL[col]} className={cn(card, 'flex min-h-[200px] flex-col overflow-hidden', col === 'done' && 'bg-[#FAF9F5]')}>
-                            <div className="flex items-baseline justify-between border-b border-[#ECE9E1] px-4 py-3">
-                                <h2 className="text-sm font-semibold">{COLUMN_LABEL[col]}</h2>
-                                <span className={cn('text-xs font-semibold', col === 'client' && items.length ? 'text-[#8A6A00]' : 'text-[#5F626B]')}>{items.length}</span>
+                        <section key={col} aria-label={COLUMN_LABEL[col]} className={cn(card, 'flex min-h-[200px] flex-col overflow-hidden', COLUMN_TINT[col].bg)}>
+                            <div className={cn('flex items-center justify-between border-b border-[#ECE9E1] px-4 py-3', COLUMN_TINT[col].head)}>
+                                <h2 className="flex items-center gap-2 text-sm font-semibold"><span className="h-2.5 w-2.5 rounded-full" style={{ background: COLUMN_TINT[col].dot }} />{COLUMN_LABEL[col]}</h2>
+                                <span className="text-xs font-semibold text-[#5F626B]">{items.length}</span>
                             </div>
                             <div className="flex flex-1 flex-col gap-2 overflow-y-auto p-3">
                                 {items.length === 0 && <p className="px-1 py-2 text-xs text-[#5F626B]">{col === 'done' ? 'Niente chiuso negli ultimi sette giorni.' : 'Vuoto.'}</p>}

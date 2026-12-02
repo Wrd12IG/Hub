@@ -34,6 +34,8 @@ export interface Client {
     budget?: number;
     color?: string;
     notes?: string;
+    /** Logo del cliente (URL, di solito su Firebase Storage). Senza, si usa l'icona del suo sito; senza sito, le iniziali. */
+    logoUrl?: string | null;
     managedBy?: string[]; // User IDs managing this client
     socialManagerId?: string; // Social Media Manager assigned to this client
     backupManagerId?: string | null; // PM di backup: stessi diritti di un responsabile sulla scheda cliente

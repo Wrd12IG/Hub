@@ -12,6 +12,7 @@ import { cruscottoVerdict, dueSummary, localDay, nextMailDate, teamLoad, totalDe
 import { taskSince, taskTodo } from '@/lib/staff-todo';
 import { cn, getInitials, getUserAvatar } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { ClientMark } from '@/components/client-mark';
 
 /*
  * Il Cruscotto: la home dello staff. Una fascia scura in cima dice in una frase cosa chiede attenzione oggi,
@@ -123,7 +124,7 @@ export default function CruscottoPage() {
                         )}
                         {data?.watch.map((w) => (
                             <div key={w.clientId} className="grid grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-4 border-b border-[#ECE9E1] px-5 py-3.5 last:border-b-0">
-                                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#2B2D33] text-xs font-bold text-white">{getInitials(w.name)}</span>
+                                <ClientMark client={clientsById[w.clientId]} name={w.name} size={36} />
                                 <span className="flex min-w-0 flex-col gap-0.5">
                                     <span className="flex flex-wrap items-center gap-2">
                                         <Link href={`/clients/${w.clientId}`} className="text-sm font-semibold hover:underline">{w.name}</Link>
