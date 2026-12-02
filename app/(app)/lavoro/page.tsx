@@ -19,11 +19,12 @@ import { ClientMark } from '@/components/client-mark';
 
 const card = 'rounded-2xl border border-[#DCD8CE] bg-white';
 const PRIORITY_DOT: Record<string, string> = { Critica: 'bg-[#C4442A]', Alta: 'bg-[#F5C518]', Media: 'bg-[#B9BBC2]', Bassa: 'bg-[#DCD8CE]' };
-const COLUMNS: ColumnId[] = ['todo', 'doing', 'client', 'done'];
-/* Una tinta per colonna, con una logica: grigio carta = da fare, ambra = in mano a noi, viola = in mano al cliente, verde = chiuso. */
+const COLUMNS: ColumnId[] = ['todo', 'doing', 'review', 'client'];
+/* Una tinta per colonna, con una logica: carta = da fare, ambra = in lavorazione da noi, blu = da approvare tra noi, viola = in mano al cliente, verde = chiuso. */
 const COLUMN_TINT: Record<ColumnId, { head: string; dot: string; bg: string }> = {
     todo: { head: 'bg-[#F3F1EB]', dot: '#9A9DA6', bg: 'bg-white' },
     doing: { head: 'bg-[#FFF6D1]', dot: '#F5C518', bg: 'bg-[#FFFDF4]' },
+    review: { head: 'bg-[#D6E1FB]', dot: '#2E63E8', bg: 'bg-[#F7F9FE]' },
     client: { head: 'bg-[#E6DDFA]', dot: '#7B4FE0', bg: 'bg-[#FBFAFE]' },
     done: { head: 'bg-[#E3F4EA]', dot: '#1F8A5B', bg: 'bg-[#F7FBF8]' },
 };
@@ -34,6 +35,7 @@ export default function LavoroPage() {
     const [now, setNow] = useState<Date | null>(null);
     const [who, setWho] = useState<string | 'team' | null>(null);
     const [q, setQ] = useState('');
+    const [showDone, setShowDone] = useState(false);
 
     useEffect(() => { setNow(new Date()); }, []);
     useEffect(() => {
@@ -94,7 +96,6 @@ export default function LavoroPage() {
                 <div className="flex items-center justify-between gap-2 pt-0.5">
                     <span className={cn('text-xs font-semibold', late ? 'text-[#C4442A]' : 'text-[#5F626B]')}>
                         {col === 'client' ? (days === null ? 'in attesa' : `fermo da ${days} g`) : col === 'done' ? 'chiuso' : (dueLabel(t.dueDate, now) || 'senza data')}
-                        {col === 'doing' && t.status === 'In Approvazione' ? ' · in approvazione' : ''}
                     </span>
                     {col !== 'done' && col !== 'client' && (
                         running ? (
@@ -150,6 +151,19 @@ export default function LavoroPage() {
                     );
                 })}
             </div>
+
+            <section aria-label={COLUMN_LABEL.done} className={cn(card, 'overflow-hidden', COLUMN_TINT.done.bg)}>
+                <button type="button" onClick={() => setShowDone((v) => !v)} aria-expanded={showDone} className={cn('flex w-full items-center justify-between px-4 py-3 text-left', COLUMN_TINT.done.head)}>
+                    <span className="flex items-center gap-2 text-sm font-semibold"><span className="h-2.5 w-2.5 rounded-full" style={{ background: COLUMN_TINT.done.dot }} />{COLUMN_LABEL.done}<span className="text-xs font-semibold text-[#5F626B]">{board.done.length}</span></span>
+                    <span className="text-xs font-semibold text-[#5F626B]">{showDone ? 'Nascondi' : 'Mostra'}</span>
+                </button>
+                {showDone && (
+                    <div className="grid grid-cols-1 gap-2 p-3 md:grid-cols-2 xl:grid-cols-4">
+                        {board.done.length === 0 && <p className="px-1 py-2 text-xs text-[#5F626B]">Niente chiuso negli ultimi sette giorni.</p>}
+                        {board.done.slice(0, 40).map((t) => cardOf(t, 'done'))}
+                    </div>
+                )}
+            </section>
         </div>
     );
 }
