@@ -1,0 +1,185 @@
+'use client';
+
+import React, { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { Search } from 'lucide-react';
+import { useLayoutData } from '@/app/(app)/layout-context';
+import { useAuthFetch } from '@/hooks/useAuthFetch';
+import { type CruscottoPayload } from '@/lib/cruscotto';
+import type { VerdictState } from '@/lib/kpi-compute';
+import { agoLabel, buildList, filterList, PROFILE_LABEL, type Need } from '@/lib/clienti';
+import { cn, getInitials, getUserAvatar } from '@/lib/utils';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+
+/*
+ * Clienti: una riga per cliente, dal mockup «Area staff · Clienti». Chi è, cosa è collegato, come va, cosa serve
+ * adesso, chi lo segue, l'ultimo lavoro. In cima chi ha bisogno di qualcosa. Clic sulla riga → la scheda.
+ * Le righe arrivano da /api/cruscotto (una chiamata), task e persone dal contesto già in memoria.
+ */
+
+const card = 'rounded-2xl border border-[#DCD8CE] bg-white';
+const STATE: Record<VerdictState, { label: string; cls: string }> = {
+    up: { label: 'In crescita', cls: 'text-[#1F8A5B]' }, flat: { label: 'Stabile', cls: 'text-[#5F626B]' },
+    down: { label: 'In calo', cls: 'text-[#C4442A]' }, unknown: { label: 'Dati insufficienti', cls: 'text-[#5F626B]' },
+};
+const NEED_CLS: Record<Need['kind'], string> = { source: 'text-[#C4442A]', down: 'text-[#C4442A]', waiting: 'text-[#8A6A00]', posts: 'text-[#8A6A00]', data: 'text-[#3E424D]', none: 'text-[#5F626B]' };
+const SOURCE_DOT = [
+    { id: 'meta', label: 'Meta', color: '#2E63E8' }, { id: 'google_ads', label: 'Google Ads', color: '#0E8A7E' },
+    { id: 'ga4', label: 'GA4', color: '#7B4FE0' }, { id: 'gbp', label: 'Schede Google', color: '#0E8A7E' },
+] as const;
+
+export default function ClientiPage() {
+    const { currentUser, isLoadingLayout, users, allTasks, activeClients, isLoadingWorkData } = useLayoutData();
+    const { authFetch } = useAuthFetch();
+    const router = useRouter();
+    const [now, setNow] = useState<Date | null>(null);
+    const [data, setData] = useState<CruscottoPayload | null>(null);
+    const [loading, setLoading] = useState(true);
+    const [q, setQ] = useState('');
+    const [profile, setProfile] = useState<string | null>(null);
+    const [mineOnly, setMineOnly] = useState(false);
+    const [order, setOrder] = useState<'need' | 'name'>('need');
+
+    useEffect(() => { setNow(new Date()); }, []);
+    useEffect(() => {
+        if (!isLoadingLayout && currentUser?.role === 'Cliente') router.replace(`/clients/${currentUser.clientId ?? ''}`);
+    }, [currentUser, isLoadingLayout, router]);
+    useEffect(() => {
+        if (!currentUser || currentUser.role === 'Cliente') return;
+        setLoading(true);
+        authFetch('/api/cruscotto', { cache: 'no-store' })
+            .then(async (r) => { if (r.ok) setData(await r.json()); })
+            .catch(() => { /* la lista vive anche senza: niente fonti e verdetti */ })
+            .finally(() => setLoading(false));
+    }, [currentUser, authFetch]);
+
+    const usersById = useMemo(() => Object.fromEntries(users.map((u) => [u.id, u])), [users]);
+    const clientsById = useMemo(() => Object.fromEntries(activeClients.map((c) => [c.id, c])), [activeClients]);
+
+    const entries = useMemo(() => {
+        if (!now) return [];
+        // Senza /api/cruscotto si costruisce comunque una riga per cliente, senza fonti né verdetto
+        const rows = data?.perClient ?? activeClients.map((c) => ({ id: c.id, name: c.name, kpiProfile: c.kpiProfile ?? null, sources: { meta: false, google_ads: false, ga4: false, gbp: false }, state: null, headline: null, alerts: [], pendingPosts: 0 }));
+        return buildList(rows.filter((r) => clientsById[r.id]), allTasks, now, order);
+    }, [data, activeClients, allTasks, now, order, clientsById]);
+
+    const shown = useMemo(() => {
+        const base = filterList(entries, q, profile);
+        if (!mineOnly || !currentUser) return base;
+        return base.filter((e) => { const c = clientsById[e.row.id]; return c?.managedBy === currentUser.id || c?.socialManagerId === currentUser.id; });
+    }, [entries, q, profile, mineOnly, currentUser, clientsById]);
+
+    const profiles = useMemo(() => {
+        const counts: Record<string, number> = {};
+        for (const e of entries) counts[e.row.kpiProfile ?? 'none'] = (counts[e.row.kpiProfile ?? 'none'] ?? 0) + 1;
+        return Object.entries(counts).sort((a, b) => b[1] - a[1]);
+    }, [entries]);
+
+    if (!now || isLoadingLayout || !currentUser) return <div className="p-8 text-sm text-[#5F626B]">Sto leggendo i clienti…</div>;
+
+    const needing = entries.filter((e) => e.need.rank < 9).length;
+
+    return (
+        <div className="flex flex-col gap-5 px-8 py-7 pb-16">
+            <header className="flex flex-wrap items-end justify-between gap-4">
+                <div className="flex flex-col gap-1.5">
+                    <h1 className="text-[26px] font-semibold leading-none tracking-[-0.6px]">Clienti <span className="text-base font-medium text-[#5F626B]">{entries.length} attivi</span></h1>
+                    <p className="text-sm text-[#5F626B]">
+                        {loading ? 'Sto leggendo fonti e andamento…' : needing ? `${needing} ${needing === 1 ? 'ha' : 'hanno'} qualcosa in sospeso: sono in cima.` : 'Nessuno ha qualcosa in sospeso.'}
+                        {data ? ` Andamento dalle fotografie di ${data.monthLabel.toLowerCase()}.` : ''}
+                    </p>
+                </div>
+                <div className="flex items-center gap-2">
+                    <label className="relative">
+                        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5F626B]" aria-hidden="true" />
+                        <input
+                            value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cerca un cliente" aria-label="Cerca un cliente"
+                            className="h-10 w-64 rounded-[10px] border border-[#DCD8CE] bg-white pl-9 pr-3 text-sm outline-none focus:border-[#F5C518] focus:ring-[3px] focus:ring-[#F5C518]/40"
+                        />
+                    </label>
+                    <Link href="/clients" className="inline-flex h-10 items-center rounded-[10px] border border-[#DCD8CE] bg-white px-3.5 text-sm font-semibold hover:bg-[#FAF9F5]">Nuovo cliente</Link>
+                </div>
+            </header>
+
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Mostra">
+                <Chip active={!profile && !mineOnly} onClick={() => { setProfile(null); setMineOnly(false); }}>Tutti</Chip>
+                <Chip active={mineOnly} onClick={() => { setMineOnly((v) => !v); }}>Seguiti da me</Chip>
+                <span className="mx-1 h-5 w-px bg-[#DCD8CE]" />
+                {profiles.map(([p, n]) => <Chip key={p} active={profile === p} onClick={() => setProfile(profile === p ? null : p)}>{PROFILE_LABEL[p] ?? 'Senza profilo'} <span className="opacity-60">{n}</span></Chip>)}
+                <span className="ml-auto flex items-center gap-1 text-xs text-[#5F626B]">
+                    Ordina per
+                    <button type="button" onClick={() => setOrder('need')} className={cn('rounded-md px-2 py-1 font-semibold', order === 'need' ? 'bg-[#141518] text-white' : 'hover:bg-[#ECE9E1]')}>cosa serve prima</button>
+                    <button type="button" onClick={() => setOrder('name')} className={cn('rounded-md px-2 py-1 font-semibold', order === 'name' ? 'bg-[#141518] text-white' : 'hover:bg-[#ECE9E1]')}>nome</button>
+                </span>
+            </div>
+
+            <section aria-label="Elenco clienti" className={cn(card, 'overflow-hidden')}>
+                <div className="hidden grid-cols-[minmax(220px,1.4fr)_120px_130px_minmax(200px,1.6fr)_140px_150px] gap-4 border-b border-[#ECE9E1] px-5 py-2.5 text-xs font-semibold text-[#5F626B] lg:grid">
+                    <span>Cliente</span><span>Fonti dati</span><span>Andamento</span><span>Cosa serve</span><span>Referente</span><span>Ultimo lavoro</span>
+                </div>
+                {shown.length === 0 && <p className="px-5 py-6 text-sm text-[#5F626B]">Nessun cliente con questi filtri.</p>}
+                {shown.map(({ row, need, last, sources }) => {
+                    const c = clientsById[row.id];
+                    const ref = c?.managedBy ? usersById[c.managedBy] : undefined;
+                    const social = c?.socialManagerId && c.socialManagerId !== c.managedBy ? usersById[c.socialManagerId] : undefined;
+                    const lastUser = last?.userId ? usersById[last.userId] : undefined;
+                    const st = row.state ? STATE[row.state] : null;
+                    return (
+                        <Link
+                            key={row.id} href={`/clients/${row.id}`}
+                            className="grid grid-cols-1 gap-2 border-b border-[#ECE9E1] px-5 py-3.5 last:border-b-0 hover:bg-[#FAF9F5] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#F5C518] lg:grid-cols-[minmax(220px,1.4fr)_120px_130px_minmax(200px,1.6fr)_140px_150px] lg:items-center lg:gap-4"
+                        >
+                            <span className="flex items-center gap-3">
+                                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#2B2D33] text-xs font-bold text-white">{getInitials(row.name)}</span>
+                                <span className="flex min-w-0 flex-col">
+                                    <span className="truncate text-sm font-semibold">{row.name}</span>
+                                    <span className="truncate text-xs text-[#5F626B]">{PROFILE_LABEL[row.kpiProfile ?? ''] ?? 'Senza profilo KPI'}</span>
+                                </span>
+                            </span>
+                            <span className="flex items-center gap-2" title={SOURCE_DOT.filter((s) => row.sources[s.id]).map((s) => s.label).join(', ') || 'Nessuna fonte collegata'}>
+                                <span className="flex gap-1">
+                                    {SOURCE_DOT.map((s) => <span key={s.id} className="h-2.5 w-2.5 rounded-sm" style={{ background: row.sources[s.id] ? s.color : '#E4E1D8' }} aria-hidden="true" />)}
+                                </span>
+                                <span className="text-xs text-[#5F626B]">{sources}/4</span>
+                            </span>
+                            <span className={cn('text-sm font-semibold', st ? st.cls : 'text-[#B9BBC2]')}>{st ? st.label : loading ? '…' : 'Senza fotografia'}</span>
+                            <span className={cn('text-sm leading-snug', NEED_CLS[need.kind])}>{need.text}</span>
+                            <span className="flex items-center gap-2">
+                                {ref ? (
+                                    <>
+                                        <Avatar className="h-6 w-6"><AvatarImage src={getUserAvatar(ref)} alt="" /><AvatarFallback className="text-[9px]">{getInitials(ref.name)}</AvatarFallback></Avatar>
+                                        <span className="truncate text-sm">{ref.name.split(' ')[0]}{social ? ` + ${social.name.split(' ')[0]}` : ''}</span>
+                                    </>
+                                ) : <span className="text-sm text-[#B9BBC2]">Nessuno</span>}
+                            </span>
+                            <span className="flex min-w-0 flex-col">
+                                {last ? (
+                                    <>
+                                        <span className="truncate text-xs text-[#3E424D]">{last.title}</span>
+                                        <span className="text-xs text-[#5F626B]">{agoLabel(last.at, now)}{lastUser ? ` · ${lastUser.name.split(' ')[0]}` : ''}</span>
+                                    </>
+                                ) : <span className="text-xs text-[#B9BBC2]">{isLoadingWorkData ? '…' : 'Nessun task'}</span>}
+                            </span>
+                        </Link>
+                    );
+                })}
+            </section>
+            <p className="text-xs text-[#5F626B]">«Cosa serve» mostra una sola cosa per cliente, la più urgente: fonte ferma, calo, task fermo dal cliente, post da approvare, dati da inserire. Il resto è nella scheda.</p>
+        </div>
+    );
+}
+
+function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+    return (
+        <button
+            type="button" onClick={onClick} aria-pressed={active}
+            className={cn(
+                'h-8 rounded-full px-3 text-[13px] font-semibold focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#F5C518]',
+                active ? 'bg-[#141518] text-white' : 'border border-[#DCD8CE] bg-white text-[#141518] hover:bg-[#FAF9F5]',
+            )}
+        >
+            {children}
+        </button>
+    );
+}

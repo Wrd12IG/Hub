@@ -221,6 +221,27 @@ export function nextMailDate(sendDay: number, now: Date): Date {
     return d;
 }
 
+export interface ClientRow {
+    id: string;
+    name: string;
+    kpiProfile: string | null;
+    sources: Record<SourceKind, boolean>;
+    /** Dalla fotografia del mese: null se il cliente non ce l'ha. */
+    state: VerdictState | null;
+    headline: string | null;
+    alerts: string[];
+    pendingPosts: number;
+}
+
+/** La riga di un cliente per la lista: cosa è collegato e come sta. */
+export function clientRow(c: CruscottoClient, snap: ClientMonthly | undefined, pendingPosts: number): ClientRow {
+    return {
+        id: c.id, name: c.name, kpiProfile: c.kpiProfile ?? null,
+        sources: { meta: !!c.metaAdAccountId, google_ads: !!c.googleAdAccountId, ga4: !!c.ga4PropertyId, gbp: Array.isArray(c.gbp) && c.gbp.length > 0 },
+        state: snap?.verdict.state ?? null, headline: snap?.verdict.headline ?? null, alerts: snap?.alerts ?? [], pendingPosts,
+    };
+}
+
 /** Quello che GET /api/cruscotto restituisce alla pagina. */
 export interface CruscottoPayload {
     /** Il mese delle fotografie usate (quello in corso se ne ha, altrimenti il precedente) e la sua etichetta. */
@@ -238,6 +259,8 @@ export interface CruscottoPayload {
     published: number;
     /** Mail mensile dei KPI: prossimo invio e chi ci entra senza avere un profilo (così la mail non parte per lui). */
     mail: { sendDay: number; included: number; missingProfile: { id: string; name: string }[] };
+    /** Una riga per cliente attivo, per la lista Clienti: fonti collegate, verdetto, segnali, post fermi. */
+    perClient: ClientRow[];
     /** Risposte dei clienti nelle ultime 48 ore (approvato / modifiche), le più recenti prima. */
     recent: { clientId: string; name: string; topic: string; status: 'approved' | 'changes'; at: string; by: string | null }[];
 }
