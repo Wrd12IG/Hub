@@ -73,7 +73,7 @@ import { CalendarActivityForm } from "@/components/calendar-activity-form"
 import { activityPeople, isActivityOf, isAllDay } from '@/lib/activity-people';
 import { getInitials } from '@/lib/utils';
 import { useSharedCalendars } from "@/hooks/useSharedCalendars"
-import { NUOVA_INTERFACCIA_KEY, calendarLinkRedirect } from '@/lib/nuova-interfaccia';
+import { NUOVA_INTERFACCIA_KEY, inPilota, calendarLinkRedirect } from '@/lib/nuova-interfaccia';
 import { updateTask, updateProject, updateCalendarActivity } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
 
@@ -102,7 +102,7 @@ export default function CalendarPage() {
         if (!currentUser) return;
         let switchOn = false;
         try { switchOn = window.localStorage.getItem(NUOVA_INTERFACCIA_KEY) === '1'; } catch { /* storage non disponibile */ }
-        const to = calendarLinkRedirect(new URLSearchParams(searchParams.toString()), { switchOn, isClientUser: currentUser.role === 'Cliente' });
+        const to = calendarLinkRedirect(new URLSearchParams(searchParams.toString()), { switchOn: switchOn && inPilota(currentUser), isClientUser: currentUser.role === 'Cliente' });
         if (to) router.replace(to);
     }, [searchParams, router, currentUser]);
 

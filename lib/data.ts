@@ -23,6 +23,8 @@ export interface User {
     visibleDashboardWidgets?: string[]; // Widget della dashboard visibili per questo utente (configurato dall'admin)
     /** Può approvare un post senza passare dal cliente (oltre agli Amministratori). Si imposta sul documento utente. */
     canSkipClientApproval?: boolean;
+    /** Vede la nuova interfaccia dello staff anche se non è tra le e-mail del pilota (lib/nuova-interfaccia.ts). */
+    nuovaInterfaccia?: boolean;
     /** I colori che questa persona vede nel form delle attività (lib/palette.ts); assente = tavolozza di base. */
     colorPalette?: string[];
 }
