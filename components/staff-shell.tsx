@@ -13,6 +13,7 @@ import type { RolePermissions } from '@/lib/data';
 import { cn, getInitials, getUserAvatar } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { NotificationCenter } from '@/components/notification-center';
+import { LavoroNav } from '@/components/lavoro-nav';
 
 /*
  * La nuova interfaccia dello staff: sidebar scura a sei aree (+ Cruscotto in testa) e tema «carta» a destra.
@@ -158,6 +159,8 @@ export function StaffShell({ children, switchOn, onSwitch }: { children: React.R
             </nav>
 
             <main className={cn('min-w-0 flex-1 bg-[#F3F1EB]', !(['/cruscotto', '/oggi', '/clienti', '/lavoro', '/calendario', '/calendari'].includes(pathname) || pathname.startsWith('/clienti/')) && 'p-6 pb-24')}>
+                {/* Le pagine classiche dell'area Lavoro (Progetti, Assenze, Elenco) non hanno il menu delle sezioni: glielo mette il contenitore */}
+                {['/projects', '/absences', '/tasks'].some((p) => pathname === p || pathname.startsWith(`${p}/`)) && <LavoroNav className="mb-4" />}
                 {children}
             </main>
         </div>
