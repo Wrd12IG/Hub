@@ -896,36 +896,8 @@ export default function TaskForm({ task, copyOf, defaultClientId, initialDate, o
                     />
                 </div>
 
-                {/* ─── Altre persone che ci lavorano insieme ─── */}
-                <FormField
-                    control={form.control}
-                    name="assignedUserIds"
-                    render={({ field }) => {
-                        const main = form.watch("assignedUserId")
-                        const chosen = (field.value || []).filter((id) => id !== main)
-                        const staff = [...users].filter(u => u.role !== 'Cliente' && u.id !== main).sort((a, b) => (a.name || "").localeCompare(b.name || "", "it"))
-                        return (
-                            <FormItem>
-                                <FormLabel>Con chi <span className="font-normal text-muted-foreground">(facoltativo: altre persone che ci lavorano insieme)</span></FormLabel>
-                                <div className="flex flex-wrap gap-2">
-                                    {staff.map((u) => {
-                                        const on = chosen.includes(u.id)
-                                        return (
-                                            <button
-                                                key={u.id} type="button" aria-pressed={on}
-                                                onClick={() => field.onChange(on ? chosen.filter((id) => id !== u.id) : [...chosen, u.id])}
-                                                className={cn("h-8 rounded-full border px-3 text-sm", on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background hover:bg-muted")}
-                                            >
-                                                {u.name}
-                                            </button>
-                                        )
-                                    })}
-                                </div>
-                                <FormMessage />
-                            </FormItem>
-                        )
-                    }}
-                />
+                {/* «Con chi» (altre persone sul task) non si mostra più nel modulo: un task ha un assegnatario.
+                    Il campo assignedUserIds resta nei dati per i task che già lo avevano. */}
 
                 {/* ─── Workload 3-day + week/month — full width ─── */}
                 <UserWorkloadPreview
