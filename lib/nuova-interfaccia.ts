@@ -111,7 +111,7 @@ export const AREAS: Area[] = [
     { id: 'cruscotto', label: 'Cruscotto', href: '/cruscotto', also: [], tone: 'amber', permission: '/cruscotto' },
     { id: 'oggi', label: 'Oggi', href: '/oggi', also: ['/dashboard', '/focus'], tone: 'amber', permission: '/oggi' },
     { id: 'clienti', label: 'Clienti', href: '/clienti', also: ['/clients', '/briefs', '/andamento-clienti', '/kpi-concessionari'], tone: 'neutral', permission: '/clienti' },
-    { id: 'lavoro', label: 'Lavoro', href: '/lavoro', also: ['/tasks', '/projects', '/calendar', '/calendario', '/calendari', '/absences', '/chat'], tone: 'amber', permission: '/lavoro' },
+    { id: 'lavoro', label: 'Lavoro', href: '/lavoro', also: ['/tasks', '/projects', '/calendar', '/calendario', '/calendari', '/absences'], tone: 'amber', permission: '/lavoro' },
     { id: 'contenuti', label: 'Contenuti', href: '/editorial-plan', also: ['/import-editorial', '/social-strategies', '/documents', '/assets'], tone: 'blue', permission: '/editorial-plan' },
     { id: 'report', label: 'Report', href: '/reports', also: ['/site-monitor', '/outreach'], tone: 'violet', permission: '/reports' },
     { id: 'admin', label: 'Admin', href: '/admin', also: ['/admin/'], tone: 'neutral', permission: '/admin' },
