@@ -263,8 +263,9 @@ export default function CalendariPage() {
                                 </div>
                             )}
 
-                            {/* Google Calendar collegato */}
-                            {(isAdmin || current.icsUrl) && (
+                            {/* Google Calendar collegato: la scatola c'è solo se è collegato o mentre lo si collega; i link per
+                                collegare/importare stanno in piccolo in fondo alla pagina */}
+                            {(current.icsUrl || linking) && (
                                 <div className={cn(card, 'flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm')}>
                                     {current.icsUrl && !linking ? (
                                         <>
@@ -284,11 +285,6 @@ export default function CalendariPage() {
                                                 </span>
                                             )}
                                         </>
-                                    ) : !linking ? (
-                                        <>
-                                            <span className="text-[#5F626B]">Hai questo calendario anche su Google? Collegalo: gli eventi arrivano qui da soli.</span>
-                                            <button type="button" onClick={() => { setDefaultUserId(current.defaultUserId ?? currentUser.id); setLinking(true); }} className="h-8 rounded-lg border border-[#DCD8CE] bg-white px-2.5 text-xs font-semibold hover:bg-[#FAF9F5]">Collega Google Calendar</button>
-                                        </>
                                     ) : (
                                         <form onSubmit={(e) => { e.preventDefault(); syncNow(current, { icsUrl: icsUrl || undefined, defaultUserId }); }} className="flex w-full flex-col gap-3">
                                             <p className="text-xs text-[#5F626B]">Su Google Calendar: impostazioni del calendario → <b>Integra il calendario</b> → copia l'<b>Indirizzo segreto in formato iCal</b> e incollalo qui. Vale come una chiave: chi ce l'ha legge quel calendario.</p>
@@ -307,16 +303,6 @@ export default function CalendariPage() {
                                             <p className="text-xs text-[#5F626B]">Si importano gli eventi dagli ultimi 30 giorni in poi; quelli ricorrenti per ora si saltano. Le persone le puoi aggiungere nell'Hub, non vengono sovrascritte.</p>
                                         </form>
                                     )}
-                                </div>
-                            )}
-
-                            {isAdmin && (
-                                <div className={cn(card, 'flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm')}>
-                                    <span className="text-[#5F626B]">Hai un file <b>.ics</b> esportato da Google? Importalo qui: aggiunge e aggiorna, non toglie nulla.</span>
-                                    <label className={cn('inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-[#DCD8CE] bg-white px-2.5 text-xs font-semibold hover:bg-[#FAF9F5]', importing && 'opacity-50')}>
-                                        {importing ? 'Importo…' : 'Importa file .ics'}
-                                        <input type="file" accept=".ics,text/calendar" className="sr-only" disabled={importing} onChange={(e) => { const f = e.target.files?.[0]; if (f) importFile(current, f); e.currentTarget.value = ''; }} />
-                                    </label>
                                 </div>
                             )}
 
@@ -380,6 +366,19 @@ export default function CalendariPage() {
                                     )}
                                 </div>
                             </div>
+
+                            {isAdmin && (
+                                <p className="px-1 text-xs text-[#5F626B]">
+                                    Da Google:{' '}
+                                    {!current.icsUrl && !linking && (
+                                        <><button type="button" onClick={() => { setDefaultUserId(current.defaultUserId ?? currentUser.id); setLinking(true); }} className="font-semibold text-[#8A6A00] hover:underline">collega il calendario</button>{' · '}</>
+                                    )}
+                                    <label className={cn('cursor-pointer font-semibold text-[#8A6A00] hover:underline', importing && 'opacity-50')}>
+                                        {importing ? 'importo…' : 'importa un file .ics'}
+                                        <input type="file" accept=".ics,text/calendar" className="sr-only" disabled={importing} onChange={(e) => { const f = e.target.files?.[0]; if (f) importFile(current, f); e.currentTarget.value = ''; }} />
+                                    </label>
+                                </p>
+                            )}
                         </>
                     )}
                 </section>
