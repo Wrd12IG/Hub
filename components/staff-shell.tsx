@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTheme } from 'next-themes';
-import { Bell, Search } from 'lucide-react';
+import { Bell, ChevronDown, MessageSquare, Search } from 'lucide-react';
 import { useLayoutData } from '@/app/(app)/layout-context';
 import { useCommandMenu } from '@/components/command-menu';
 import { AREAS, NUOVA_INTERFACCIA_KEY, areaOf, visibleAreas, type Area } from '@/lib/nuova-interfaccia';
@@ -21,6 +21,14 @@ import { LavoroNav } from '@/components/lavoro-nav';
  * Dentro, le pagine dell'Hub continuano a usare i loro token (bg-card, text-muted-foreground…): qui si ridefiniscono
  * sul contenitore in versione chiara, così una pagina vecchia dentro la nuova shell resta leggibile.
  */
+
+/** Voci sotto un'area della sidebar, visibili quando si è dentro l'area. */
+const SUBMENU: Partial<Record<Area['id'], { href: string; label: string; match: string[] }[]>> = {
+    lavoro: [
+        { href: '/lavoro', label: 'Task', match: ['/lavoro', '/tasks', '/projects'] },
+        { href: '/calendario', label: 'Calendario', match: ['/calendario', '/calendari', '/calendar', '/absences'] },
+    ],
+};
 
 const TONE: Record<Area['tone'], string> = { amber: '#F5C518', blue: '#2E63E8', violet: '#7B4FE0', neutral: '#B9BBC2' };
 
@@ -90,6 +98,7 @@ export function StaffShell({ children, switchOn, onSwitch }: { children: React.R
     );
     const active = areaOf(pathname);
     const unread = notifications.filter((n) => !n.isRead).length;
+    const unreadChat = (notifications ?? []).filter((n) => !n.isRead && n.link?.includes('/chat?conversationId=')).length;
     const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
     return (
@@ -108,21 +117,51 @@ export function StaffShell({ children, switchOn, onSwitch }: { children: React.R
                 </button>
                 {areas.map((a) => {
                     const isActive = active === a.id;
+                    const sub = SUBMENU[a.id];
                     return (
-                        <Link
-                            key={a.id} href={a.href} aria-current={isActive ? 'page' : undefined}
-                            className={cn(
-                                'flex h-[42px] items-center gap-2.5 rounded-[10px] px-3 text-sm focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#F5C518]',
-                                isActive ? 'bg-[#2B2D33] font-semibold text-white' : 'font-medium text-[#B9BBC2] hover:bg-[#1C1E23] hover:text-white',
+                        <React.Fragment key={a.id}>
+                            <Link
+                                href={a.href} aria-current={isActive && !sub ? 'page' : undefined}
+                                className={cn(
+                                    'flex h-[42px] items-center gap-2.5 rounded-[10px] px-3 text-sm focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#F5C518]',
+                                    isActive ? 'bg-[#2B2D33] font-semibold text-white' : 'font-medium text-[#B9BBC2] hover:bg-[#1C1E23] hover:text-white',
+                                )}
+                            >
+                                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={TONE[a.tone]} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{ICONS[a.id]}</svg>
+                                {a.label}
+                                {sub && <ChevronDown className={cn('ml-auto h-4 w-4 text-[#7E818A] transition-transform', isActive && 'rotate-180')} aria-hidden="true" />}
+                            </Link>
+                            {/* Sotto-menu dell'area (Lavoro: Task e Calendario), aperto quando si è dentro l'area */}
+                            {sub && isActive && (
+                                <div className="mb-1 ml-[22px] flex flex-col gap-0.5 border-l border-[#2B2D33] pl-3">
+                                    {sub.map((item) => {
+                                        const on = item.match.some((m) => pathname === m || pathname.startsWith(`${m}/`) || pathname.startsWith(`${m}?`));
+                                        return (
+                                            <Link key={item.href} href={item.href} aria-current={on ? 'page' : undefined}
+                                                className={cn('flex h-8 items-center rounded-[8px] px-2.5 text-[13px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#F5C518]', on ? 'font-semibold text-white' : 'text-[#B9BBC2] hover:bg-[#1C1E23] hover:text-white')}>
+                                                {item.label}
+                                            </Link>
+                                        );
+                                    })}
+                                </div>
                             )}
-                        >
-                            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={TONE[a.tone]} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{ICONS[a.id]}</svg>
-                            {a.label}
-                        </Link>
+                        </React.Fragment>
                     );
                 })}
 
                 <div className="mt-auto flex flex-col gap-3">
+                    {/* La chat del team: la pagina classica dentro il nuovo contenitore */}
+                    <Link
+                        href="/chat" aria-current={pathname === '/chat' ? 'page' : undefined}
+                        className={cn(
+                            'flex h-[42px] items-center gap-2.5 rounded-[10px] px-3 text-sm focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#F5C518]',
+                            pathname === '/chat' ? 'bg-[#2B2D33] font-semibold text-white' : 'font-medium text-[#B9BBC2] hover:bg-[#1C1E23] hover:text-white',
+                        )}
+                    >
+                        <MessageSquare className="h-[18px] w-[18px] text-[#1F8A5B]" aria-hidden="true" />
+                        Chat
+                        {unreadChat > 0 && <span className="ml-auto inline-flex h-[20px] min-w-[20px] items-center justify-center rounded-full bg-[#1F8A5B] px-1.5 text-[11px] font-bold text-white">{unreadChat > 99 ? '99+' : unreadChat}</span>}
+                    </Link>
                     <label className="flex cursor-pointer items-center justify-between gap-2 rounded-[10px] px-3 py-2 text-xs text-[#B9BBC2] hover:bg-[#1C1E23]">
                         <span>Nuova interfaccia ovunque</span>
                         <input
