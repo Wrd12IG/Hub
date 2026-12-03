@@ -1,4 +1,5 @@
 'use client';
+import { NewTaskButton } from '@/components/new-task-button';
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -211,7 +212,7 @@ export default function CalendarioPage() {
                     <LavoroNav />
                 </div>
                 <div className="flex items-center gap-2">
-                    <Link href="/tasks" className="inline-flex h-10 items-center rounded-[10px] border border-[#DCD8CE] bg-white px-3.5 text-sm font-semibold hover:bg-[#FAF9F5]">Nuovo task</Link>
+                    <NewTaskButton className="border border-[#DCD8CE] bg-white hover:bg-[#FAF9F5]">Nuovo task</NewTaskButton>
                     <button type="button" onClick={() => setCreating({ day: today })} className="inline-flex h-10 items-center gap-1.5 rounded-[10px] bg-[#F5C518] px-3.5 text-sm font-semibold text-[#141518] hover:bg-[#E9BA12]"><Plus className="h-4 w-4" />Nuova attività</button>
                 </div>
             </header>
