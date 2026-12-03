@@ -1,4 +1,5 @@
 'use client';
+import { NewTaskButton } from '@/components/new-task-button';
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -221,7 +222,7 @@ export default function LavoroPage() {
                         value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cerca un task" aria-label="Cerca"
                         className="h-10 w-64 rounded-[10px] border border-[#DCD8CE] bg-white px-3 text-sm outline-none focus:border-[#F5C518] focus:ring-[3px] focus:ring-[#F5C518]/40"
                     />
-                    <Link href="/tasks" className="inline-flex h-10 items-center rounded-[10px] bg-[#F5C518] px-3.5 text-sm font-semibold text-[#141518] hover:bg-[#E9BA12]">Nuovo task</Link>
+                    <NewTaskButton />
                 </div>
             </header>
 

@@ -1,4 +1,5 @@
 'use client';
+import { NewTaskButton } from '@/components/new-task-button';
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -213,7 +214,7 @@ export default function OggiPage() {
                     options={[{ value: 'mine', label: 'Le mie' }, { value: 'team', label: 'Tutta la squadra' }, ...(who && !mine && !isTeam ? [{ value: 'other', label: usersById[who]?.name.split(' ')[0] ?? 'Persona' }] : [])]} />
                 <PillSelect label="Persona" allLabel="tutte" value={mine || isTeam ? '' : (who ?? '')} onChange={(v) => setWho(v || currentUser.id)} options={staff.map((u) => ({ value: u.id, label: u.name }))} />
                 <span className="flex-1" />
-                <Link href="/tasks" className="inline-flex h-9 items-center rounded-full bg-[#F5C518] px-3.5 text-[13px] font-semibold text-[#141518] hover:bg-[#E9BA12]">+ Nuovo task</Link>
+                <NewTaskButton className="h-9 rounded-full text-[13px]">+ Nuovo task</NewTaskButton>
                 <Link href="/calendario?action=new-activity" className="inline-flex h-9 items-center rounded-full border border-[#DCD8CE] bg-white px-3.5 text-[13px] font-semibold hover:bg-[#FAF9F5]">+ Attività</Link>
             </FilterBar>
 

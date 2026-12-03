@@ -1,0 +1,37 @@
+'use client';
+
+import React from 'react';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import TaskForm from '@/components/task-form';
+import { useLayoutData } from '@/app/(app)/layout-context';
+import { useToast } from '@/hooks/use-toast';
+import { cn } from '@/lib/utils';
+
+/*
+ * «Nuovo task» nella nuova interfaccia: apre il modulo in una finestra sopra la pagina, senza passare dalla lista classica.
+ * Si usa in Lavagna, Oggi e Calendario; cambia solo l'aspetto del bottone.
+ */
+export function NewTaskButton({ className, children = 'Nuovo task', defaultClientId }: { className?: string; children?: React.ReactNode; defaultClientId?: string }) {
+    const [open, setOpen] = React.useState(false);
+    const { refetchData } = useLayoutData();
+    const { toast } = useToast();
+    return (
+        <>
+            <button type="button" onClick={() => setOpen(true)} className={cn('inline-flex h-10 items-center rounded-[10px] bg-[#F5C518] px-3.5 text-sm font-semibold text-[#141518] hover:bg-[#E9BA12]', className)}>
+                {children}
+            </button>
+            {open && (
+                <Dialog open onOpenChange={(o) => !o && setOpen(false)}>
+                    <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
+                        <DialogTitle>Nuovo task</DialogTitle>
+                        <TaskForm
+                            defaultClientId={defaultClientId}
+                            onSuccess={() => { setOpen(false); void refetchData('tasks'); toast({ title: 'Task creato' }); }}
+                            onCancel={() => setOpen(false)}
+                        />
+                    </DialogContent>
+                </Dialog>
+            )}
+        </>
+    );
+}
