@@ -3,7 +3,7 @@
  *
  * Chi vede i report dei clienti (Andamento clienti, i numeri nella scheda cliente). Pura.
  *  - Amministratore: tutti i clienti.
- *  - Account (mansione): solo i clienti che segue (responsabile, social manager o PM di backup).
+ *  - Account (mansione): solo i clienti di cui è referente (responsabile o social manager; il backup no).
  *  - Graphic designer e Content creator: nessun report.
  *  - Chiunque altro: nessun report (com'era prima: pagine riservate agli amministratori).
  */
@@ -31,7 +31,7 @@ export function isReportPath(pathname: string): boolean {
     return REPORT_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
-/** Il cliente è tra quelli che la persona segue? */
+/** La persona è referente del cliente (responsabile o social manager)? Il PM di backup non conta. */
 export function followsClient(client: { managedBy?: string[]; socialManagerId?: string | null; backupManagerId?: string | null }, userId: string): boolean {
-    return (client.managedBy ?? []).includes(userId) || client.socialManagerId === userId || client.backupManagerId === userId;
+    return (client.managedBy ?? []).includes(userId) || client.socialManagerId === userId;
 }

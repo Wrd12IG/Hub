@@ -23,11 +23,11 @@ export function mansioneOf(user: { mansione?: unknown } | null | undefined): Man
     return isMansione(user?.mansione) ? user!.mansione as Mansione : null;
 }
 
-/** I clienti che la persona segue: responsabile, social manager o PM di backup (la stessa regola della scheda cliente). */
+/** I clienti di cui la persona è referente: responsabile o social manager. Il PM di backup no: copre, non segue. */
 export function myClientIds(clients: Array<{ id: string; managedBy?: string[]; socialManagerId?: string | null; backupManagerId?: string | null }>, userId: string): Set<string> {
     const out = new Set<string>();
     for (const c of clients) {
-        if ((c.managedBy ?? []).includes(userId) || c.socialManagerId === userId || c.backupManagerId === userId) out.add(c.id);
+        if ((c.managedBy ?? []).includes(userId) || c.socialManagerId === userId) out.add(c.id);
     }
     return out;
 }
