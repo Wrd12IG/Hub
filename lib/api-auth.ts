@@ -92,6 +92,8 @@ export interface AppUser {
   status?: string;
   extraRoles?: string[];
   portalLevel?: string;
+  /** Mansione (lib/mansioni.ts): decide cosa si vede nei report, non gli accessi alle altre pagine. */
+  mansione?: unknown;
 }
 
 /** Look up the Firestore profile (role, clientId) for an authenticated caller. */

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { verifyAuth, unauthorizedResponse, denyUnlessStaff } from '@/lib/api-auth';
+import { verifyAuth, unauthorizedResponse, denyUnlessStaff, getAppUser } from '@/lib/api-auth';
+import { hidesReports } from '@/lib/report-access';
 import { adminDb } from '@/lib/firebase-admin';
 import { isArchivedClient } from '@/lib/client-archive';
 import { monthLabel, shiftMonth, type ClientMonthly } from '@/lib/kpi-compute';
@@ -36,7 +37,9 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
         let month = monthKeyOf(now);
         let raw = await readSnapshots(month, [id]);
         for (let back = 1; back <= 3 && !raw[id]; back++) { month = shiftMonth(monthKeyOf(now), -back); raw = await readSnapshots(month, [id]); }
-        const snapshot = raw[id] ? { ...raw[id].result, name: base.name } : null;
+        // Grafica e contenuti non vedono i numeri dei clienti (lib/report-access.ts)
+        const noReports = hidesReports(await getAppUser(auth.uid));
+        const snapshot = raw[id] && !noReports ? { ...raw[id].result, name: base.name } : null;
 
         const pendingSnap = await adminDb.collection('editorialContents').where('clientId', '==', id).where('approval.status', 'in', ['requested', 'changes'])
             .select('topic', 'status', 'approval', 'publicationDate').get();

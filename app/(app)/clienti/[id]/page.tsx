@@ -14,6 +14,8 @@ import { PROFILE_LABEL } from '@/lib/clienti';
 import { groupTasks, dueLabel, waitingDays } from '@/lib/oggi';
 import { agoLabel } from '@/lib/clienti';
 import { isAdminUser } from '@/lib/roles';
+import { hidesReports } from '@/lib/report-access';
+import { KpiWeeklyGrid } from '@/components/kpi-weekly-cards';
 import { typeText, type LogEntry } from '@/lib/client-scheda/types';
 import type { SchedaClient } from '@/lib/client-scheda/whitelist';
 import { cn, getInitials, getUserAvatar } from '@/lib/utils';
@@ -73,6 +75,7 @@ export default function SchedaClientePage() {
     const clientTasks = useMemo(() => allTasks.filter((t) => t.clientId === id), [allTasks, id]);
     const groups = useMemo(() => (now ? groupTasks(clientTasks, null, now) : null), [clientTasks, now]);
     const isAdmin = isAdminUser(currentUser);
+    const noReports = hidesReports(currentUser);
 
     const recompute = async () => {
         if (!data) return;
@@ -155,7 +158,7 @@ export default function SchedaClientePage() {
             </header>
 
             {/* ───── Verdetto ───── */}
-            <section data-paper-keep aria-label="Come va" className="bg-[#141518] px-8 py-6 text-[#F3F1EB]">
+            {!noReports && <section data-paper-keep aria-label="Come va" className="bg-[#141518] px-8 py-6 text-[#F3F1EB]">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="flex max-w-3xl flex-col gap-3">
                         <span className="flex items-center gap-3 text-sm text-[#B9BBC2]">
@@ -174,7 +177,7 @@ export default function SchedaClientePage() {
                         </button>
                     )}
                 </div>
-            </section>
+            </section>}
 
             <div className="grid grid-cols-1 gap-5 px-8 pt-6 xl:grid-cols-[minmax(0,1fr)_360px]">
                 <div className="flex min-w-0 flex-col gap-5">
@@ -185,9 +188,7 @@ export default function SchedaClientePage() {
                                 <h2 className="text-lg font-semibold tracking-tight">I numeri di {data!.monthLabel.toLowerCase()}</h2>
                                 <Link href="/andamento-clienti" className={link}>Mese per mese</Link>
                             </div>
-                            <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-4">
-                                {snap.kpis.map((k) => <KpiCard key={k.id} k={k} />)}
-                            </div>
+                            <KpiWeeklyGrid snap={snap} />
                         </section>
                     )}
 
@@ -299,17 +300,3 @@ export default function SchedaClientePage() {
     );
 }
 
-function KpiCard({ k }: { k: KpiResult }) {
-    const delta = k.vsPrev ? formatDelta(k.vsPrev, k.unit) : null;
-    const tone = k.vsPrev?.tone ?? 'neutral';
-    return (
-        <div className={cn(card, 'flex flex-col gap-1.5 p-4')}>
-            <span className="text-sm text-[#5F626B]">{k.label}{k.kind === 'proxy' ? ' (stima)' : ''}</span>
-            <div className="flex flex-wrap items-baseline gap-2">
-                <span className="text-2xl font-semibold leading-none tracking-tight">{k.value === null ? '—' : formatValue(k.value, k.unit)}</span>
-                {delta && <span className={cn('text-sm font-semibold', tone === 'good' ? 'text-[#1F8A5B]' : tone === 'bad' ? 'text-[#C4442A]' : 'text-[#5F626B]')}>{delta}</span>}
-            </div>
-            <span className="text-xs text-[#5F626B]">{k.value === null ? (k.missing ?? 'nessun dato') : k.previous !== null ? `mese prima ${formatValue(k.previous, k.unit)}` : 'nessun confronto'}</span>
-        </div>
-    );
-}

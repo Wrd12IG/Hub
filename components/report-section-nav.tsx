@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { useLayoutData } from '@/app/(app)/layout-context';
+import { mansioneOf } from '@/lib/mansioni';
 import { activeReportTab, isAdminRole, reportTabs } from '@/lib/report-nav';
 
 /**
@@ -14,7 +15,7 @@ import { activeReportTab, isAdminRole, reportTabs } from '@/lib/report-nav';
 export function ReportSectionNav({ className }: { className?: string }) {
     const pathname = usePathname();
     const { currentUser, canViewFinancials } = useLayoutData();
-    const tabs = reportTabs({ isAdmin: isAdminRole(currentUser?.role), canViewFinancials });
+    const tabs = reportTabs({ isAdmin: isAdminRole(currentUser?.role), canViewFinancials, isAccount: mansioneOf(currentUser) === 'Account' });
     if (tabs.length < 2) return null;
     const active = activeReportTab(pathname);
 
