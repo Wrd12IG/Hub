@@ -7,6 +7,7 @@ import { useTheme } from 'next-themes';
 import { Bell, ChevronDown, MessageSquare, Moon, Search, Sun } from 'lucide-react';
 import { useLayoutData } from '@/app/(app)/layout-context';
 import { useCommandMenu } from '@/components/command-menu';
+import { hidesReports, isReportPath } from '@/lib/report-access';
 import { AREAS, NUOVA_INTERFACCIA_KEY, switchOnFromStorage, areaOf, visibleAreas, type Area } from '@/lib/nuova-interfaccia';
 import { isAdminUser } from '@/lib/roles';
 import type { RolePermissions } from '@/lib/data';
@@ -115,7 +116,8 @@ export function StaffShell({ children, switchOn, onSwitch }: { children: React.R
     }, [resolvedTheme, paperDark]);
 
     const areas = useMemo(
-        () => visibleAreas({ isAdmin: isAdminUser(currentUser), permissions: rolePermissions(currentUser?.role, permissions) }),
+        () => visibleAreas({ isAdmin: isAdminUser(currentUser), permissions: rolePermissions(currentUser?.role, permissions) })
+            .filter((a) => !(a.id === 'report' && hidesReports(currentUser))),
         [currentUser, permissions],
     );
     const active = areaOf(pathname);
@@ -229,7 +231,9 @@ export function StaffShell({ children, switchOn, onSwitch }: { children: React.R
             <main className={cn('min-w-0 flex-1 bg-[#F3F1EB]', !(['/cruscotto', '/oggi', '/clienti', '/lavoro', '/calendario', '/calendari'].includes(pathname) || pathname.startsWith('/clienti/')) && 'p-6 pb-24')}>
                 {/* Le pagine classiche dell'area Lavoro (Progetti, Assenze, Elenco) non hanno il menu delle sezioni: glielo mette il contenitore */}
                 {['/projects', '/absences', '/tasks'].some((p) => pathname === p || pathname.startsWith(`${p}/`)) && <LavoroNav className="mb-4" />}
-                {children}
+                {hidesReports(currentUser) && isReportPath(pathname)
+                    ? <div className="p-8 text-sm text-[#5F626B]">I report dei clienti non sono nel tuo spazio. <Link href="/oggi" className="font-semibold text-[#8A6A00] hover:underline">Torna a Oggi</Link></div>
+                    : children}
             </main>
         </div>
     );

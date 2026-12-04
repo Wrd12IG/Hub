@@ -7,7 +7,7 @@
  *
  *   Ore e team          → /reports: ore lavorate e costi (tutto lo staff)
  *   Analisi             → /analytics: produttività, margini, previsioni (chi vede i dati economici)
- *   Andamento clienti   → /andamento-clienti: come va ogni cliente sui suoi KPI (amministratori)
+ *   Andamento clienti   → /andamento-clienti: come va ogni cliente sui suoi KPI (amministratori; le Account solo i loro clienti)
  *   KPI per profilo     → /kpi-profili: i clienti dello stesso profilo affiancati, con tutti i loro KPI (amministratori)
  *   KPI concessionari   → /kpi-concessionari: lead e vendite dei concessionari (amministratori)
  *   Mail mensile KPI    → /admin/report-mensile: profili, dati reali e anteprima della mail (amministratori)
@@ -29,9 +29,9 @@ const ALL_TABS: (ReportTab & { adminOnly?: boolean; needsFinancials?: boolean })
 ];
 
 /** Le schede che l'utente può aprire. `canViewFinancials`: amministratore sempre, gli altri con la spunta in Permessi. */
-export function reportTabs(who: { isAdmin: boolean; canViewFinancials: boolean }): ReportTab[] {
+export function reportTabs(who: { isAdmin: boolean; canViewFinancials: boolean; isAccount?: boolean }): ReportTab[] {
     return ALL_TABS
-        .filter((t) => (!t.adminOnly || who.isAdmin) && (!t.needsFinancials || who.isAdmin || who.canViewFinancials))
+        .filter((t) => (!t.adminOnly || who.isAdmin || (who.isAccount && t.key === 'andamento')) && (!t.needsFinancials || who.isAdmin || who.canViewFinancials))
         .map(({ key, label, href }) => ({ key, label, href }));
 }
 
