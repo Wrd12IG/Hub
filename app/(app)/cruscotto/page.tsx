@@ -13,6 +13,8 @@ import { taskSince, taskTodo } from '@/lib/staff-todo';
 import { cn, getInitials, getUserAvatar } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ClientMark } from '@/components/client-mark';
+import { AccountCruscotto, ProduzioneCruscotto } from '@/components/cruscotto-mansione';
+import { MANSIONI, mansioneOf, type Mansione } from '@/lib/mansioni';
 
 /*
  * Il Cruscotto: la home dello staff. Una fascia scura in cima dice in una frase cosa chiede attenzione oggi,
@@ -39,6 +41,8 @@ export default function CruscottoPage() {
     const [data, setData] = useState<CruscottoPayload | null>(null);
     const [loading, setLoading] = useState(true);
     const [now, setNow] = useState<Date | null>(null);
+    // Gli amministratori possono guardare il Cruscotto come lo vede ogni mansione; gli altri vedono quello della loro.
+    const [vista, setVista] = useState<Mansione | 'generale' | null>(null);
 
     useEffect(() => { setNow(new Date()); }, []);
     useEffect(() => {
@@ -68,6 +72,23 @@ export default function CruscottoPage() {
     const stuckTasks = useMemo(() => (now ? taskTodo(allTasks, now).waitingClient : []), [allTasks, now]);
 
     if (!now || isLoadingLayout || !currentUser) return <Skeleton />;
+
+    const isAdmin = currentUser.role === 'Amministratore';
+    const own = mansioneOf(currentUser);
+    const shown: Mansione | null = vista === 'generale' ? null : (vista ?? own);
+    const switcher = (isAdmin || own) && (
+        <div className="flex flex-wrap items-center gap-2 px-8 text-xs text-[#5F626B]" aria-label="Vista del Cruscotto">
+            <span>Guarda come:</span>
+            {[...(isAdmin || !own ? ['generale' as const] : []), ...(isAdmin ? MANSIONI : [own!]), ...(own && !isAdmin ? ['generale' as const] : [])].map((v) => (
+                <button key={v} type="button" onClick={() => setVista(v)} aria-pressed={(shown ?? 'generale') === v}
+                    className={cn('rounded-full border px-2.5 py-1 font-semibold', (shown ?? 'generale') === v ? 'border-[#141518] bg-[#141518] text-white' : 'border-[#DCD8CE] bg-white hover:bg-[#FAF9F5]')}>
+                    {v === 'generale' ? 'Tutta l’agenzia' : v}
+                </button>
+            ))}
+        </div>
+    );
+    if (shown === 'Account') return <div className="flex flex-col gap-0"><AccountCruscotto data={data} now={now} userId={currentUser.id} />{switcher}</div>;
+    if (shown) return <div className="flex flex-col gap-0"><ProduzioneCruscotto data={data} now={now} userId={currentUser.id} mansione={shown} />{switcher}</div>;
 
     const failingSources = data ? data.sources.reduce((n, s) => n + s.failing, 0) : 0;
     const pendingPosts = data ? data.pending.requested + data.pending.changes : 0;
@@ -315,6 +336,7 @@ export default function CruscottoPage() {
                     </section>
                 </aside>
             </div>
+            {switcher}
         </div>
     );
 }

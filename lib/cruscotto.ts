@@ -7,6 +7,7 @@
 import type { ClientMonthly, VerdictState } from './kpi-compute';
 import { formatDelta, formatValue } from './kpi-compute';
 import type { Task } from './data';
+import type { ProductionItem } from './mansioni';
 import { taskPeople } from './task-people';
 import { isClosedTask, isWaitingOnClient } from './task-model';
 
@@ -278,6 +279,8 @@ export interface CruscottoPayload {
     perClient: ClientRow[];
     /** Risposte dei clienti nelle ultime 48 ore (approvato / modifiche), le più recenti prima. */
     recent: { clientId: string; name: string; topic: string; status: 'approved' | 'changes'; at: string; by: string | null }[];
+    /** Contenuti del PED da oggi a 21 giorni (e quelli rimandati con modifiche), per il Cruscotto di grafica e contenuti. */
+    production?: ProductionItem[];
 }
 
 /** Quello che la scheda cliente della nuova interfaccia legge in una chiamata. */

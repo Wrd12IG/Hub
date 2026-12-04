@@ -63,6 +63,21 @@ export default function AdminForm({ modalOpen, editingUser, editingClient, editi
                         <div><Label htmlFor="phone">Telefono</Label><Input id="phone" name="phone" defaultValue={editingUser?.phone} /></div>
                         <div><Label htmlFor="role">Ruolo</Label><Select name="role" value={selectedRole} onValueChange={setSelectedRole}><SelectTrigger><SelectValue placeholder="Seleziona un ruolo" /></SelectTrigger><SelectContent><SelectItem value="Amministratore">Amministratore</SelectItem><SelectItem value="Project Manager">Project Manager</SelectItem><SelectItem value="Collaboratore">Collaboratore</SelectItem><SelectItem value="Cliente">Cliente</SelectItem></SelectContent></Select></div>
                     </div>
+                    {selectedRole && selectedRole !== 'Cliente' && (
+                        <div>
+                            <Label htmlFor="mansione">Mansione</Label>
+                            <Select name="mansione" defaultValue={editingUser?.mansione ?? 'none'}>
+                                <SelectTrigger id="mansione"><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="none">Nessuna (Cruscotto generale)</SelectItem>
+                                    <SelectItem value="Account">Account</SelectItem>
+                                    <SelectItem value="Graphic designer">Graphic designer</SelectItem>
+                                    <SelectItem value="Content creator">Content creator</SelectItem>
+                                </SelectContent>
+                            </Select>
+                            <p className="mt-1 text-xs text-muted-foreground">Decide cosa mostra il suo Cruscotto. Non cambia cosa può aprire: per quello c'è il ruolo.</p>
+                        </div>
+                    )}
 
                     {selectedRole === 'Cliente' && (
                         <div>
