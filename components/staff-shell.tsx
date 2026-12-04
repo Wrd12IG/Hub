@@ -8,6 +8,7 @@ import { Bell, ChevronDown, MessageSquare, Moon, Search, Sun } from 'lucide-reac
 import { useLayoutData } from '@/app/(app)/layout-context';
 import { useCommandMenu } from '@/components/command-menu';
 import { hidesReports, isReportPath } from '@/lib/report-access';
+import { QuickActions } from '@/components/quick-actions';
 import { AREAS, NUOVA_INTERFACCIA_KEY, switchOnFromStorage, areaOf, visibleAreas, type Area } from '@/lib/nuova-interfaccia';
 import { isAdminUser } from '@/lib/roles';
 import type { RolePermissions } from '@/lib/data';
@@ -234,6 +235,7 @@ export function StaffShell({ children, switchOn, onSwitch }: { children: React.R
                 {hidesReports(currentUser) && isReportPath(pathname)
                     ? <div className="p-8 text-sm text-[#5F626B]">I report dei clienti non sono nel tuo spazio. <Link href="/oggi" className="font-semibold text-[#8A6A00] hover:underline">Torna a Oggi</Link></div>
                     : children}
+            <QuickActions onSearch={() => setOpen(true)} />
             </main>
         </div>
     );
