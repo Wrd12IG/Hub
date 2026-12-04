@@ -56,10 +56,11 @@ describe('areaOf', () => {
 });
 
 describe('visibleAreas', () => {
-    it('l\'amministratore vede tutto, gli altri solo le aree permesse', () => {
+    it('l\'amministratore vede tutto, gli altri Cruscotto e Oggi più le aree permesse', () => {
         expect(visibleAreas({ isAdmin: true, permissions: [] })).toHaveLength(AREAS.length);
-        const some = visibleAreas({ isAdmin: false, permissions: ['/dashboard', '/tasks', '/editorial-plan', '/clients'] }).map((a) => a.id);
-        expect(some).toEqual(['oggi', 'clienti', 'lavoro', 'contenuti']);
+        const some = visibleAreas({ isAdmin: false, permissions: ['/tasks', '/editorial-plan', '/clients'] }).map((a) => a.id);
+        expect(some).toEqual(['cruscotto', 'oggi', 'clienti', 'lavoro', 'contenuti']);
+        expect(visibleAreas({ isAdmin: false, permissions: [] }).map((a) => a.id)).toEqual(['cruscotto', 'oggi']);
     });
 });
 

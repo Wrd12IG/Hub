@@ -1,4 +1,5 @@
 'use client';
+import { clientColor } from '@/lib/client-color';
 import { NewTaskButton } from '@/components/new-task-button';
 
 import React, { useEffect, useMemo, useState } from 'react';
@@ -39,7 +40,7 @@ const COLUMN_TINT: Record<ColumnId, { head: string; dot: string; bg: string }> =
 };
 
 export default function LavoroPage() {
-    const { currentUser, isLoadingLayout, users, allTasks, isLoadingWorkData, clientsById, projectsById, activityTypes, startTimer, stopTimer, isTimerRunning, refetchData } = useLayoutData();
+    const { currentUser, isLoadingLayout, users, allTasks, isLoadingWorkData, clientsById, projectsById, startTimer, stopTimer, isTimerRunning, refetchData } = useLayoutData();
     const router = useRouter();
     const searchParams = useSearchParams();
     const [now, setNow] = useState<Date | null>(null);
@@ -69,12 +70,6 @@ export default function LavoroPage() {
 
     const staff = useMemo(() => users.filter((u) => u.role !== 'Cliente' && u.status !== 'Inattivo' && u.id !== currentUser?.id), [users, currentUser]);
     const usersById = useMemo(() => Object.fromEntries(users.map((u) => [u.id, u])), [users]);
-    // Il tipo di attività del task (salvato per nome) → il suo colore, quello scelto in Admin → Tipi di attività
-    const typeColor = useMemo(() => {
-        const m: Record<string, string> = {};
-        for (const a of activityTypes) { if (a.color) { m[a.name] = a.color; m[a.id] = a.color; } }
-        return m;
-    }, [activityTypes]);
     const filtered = useMemo(() => {
         const needle = q.trim().toLowerCase();
         return allTasks.filter((t) =>
@@ -115,7 +110,8 @@ export default function LavoroPage() {
         const late = isLate(t, now);
         const running = isTimerRunning(t.id);
         const days = col === 'client' ? waitingDays(t, now) : null;
-        const color = t.activityType ? typeColor[t.activityType] : undefined;
+        // Riga a sinistra = colore del cliente (non del tipo di attività): a colpo d'occhio si vede di chi è il lavoro
+        const color = clientColor(client);
         // Nell'Hub timeSpent è in secondi (lo scrive il timer) e estimatedDuration in minuti (lo scrive il form del task)
         const spentMin = Math.round((t.timeSpent || 0) / 60);
         const estMin = t.estimatedDuration || 0;

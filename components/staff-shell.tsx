@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTheme } from 'next-themes';
-import { Bell, ChevronDown, MessageSquare, Search } from 'lucide-react';
+import { Bell, ChevronDown, MessageSquare, Moon, Search, Sun } from 'lucide-react';
 import { useLayoutData } from '@/app/(app)/layout-context';
 import { useCommandMenu } from '@/components/command-menu';
 import { AREAS, NUOVA_INTERFACCIA_KEY, switchOnFromStorage, areaOf, visibleAreas, type Area } from '@/lib/nuova-interfaccia';
@@ -55,6 +55,23 @@ const PAPER_TOKENS: React.CSSProperties = {
     colorScheme: 'light',
 };
 
+/** Gli stessi token in versione scura, per il «Tema scuro» della nuova interfaccia (i colori fissi delle pagine nuove
+ * li rimappa app/globals.css sotto html[data-paper-theme="dark"]). */
+const PAPER_TOKENS_DARK: React.CSSProperties = {
+    ['--background' as any]: '225 9% 8%', ['--foreground' as any]: '220 8% 93%',
+    ['--card' as any]: '225 9% 12%', ['--card-foreground' as any]: '220 8% 93%',
+    ['--popover' as any]: '225 9% 12%', ['--popover-foreground' as any]: '220 8% 93%',
+    ['--muted' as any]: '225 8% 17%', ['--muted-foreground' as any]: '225 5% 66%',
+    ['--accent' as any]: '225 8% 17%', ['--accent-foreground' as any]: '220 8% 93%',
+    ['--border' as any]: '225 8% 21%', ['--input' as any]: '225 8% 21%', ['--ring' as any]: '47 91% 53%',
+    ['--primary' as any]: '47 91% 53%', ['--primary-foreground' as any]: '225 9% 9%',
+    ['--secondary' as any]: '225 8% 17%', ['--secondary-foreground' as any]: '220 8% 93%',
+    colorScheme: 'dark',
+};
+
+/** Tema della nuova interfaccia, per persona e browser: 'dark' = scuro, altrimenti chiaro (il default). */
+const PAPER_THEME_KEY = 'hub:paper-theme';
+
 function rolePermissions(role: string | undefined, perms: RolePermissions): string[] {
     const normalized = (role || '').trim().toLowerCase();
     const key = Object.keys(perms).find((k) => k.trim().toLowerCase() === normalized);
@@ -82,15 +99,20 @@ export function StaffShell({ children, switchOn, onSwitch }: { children: React.R
     const { setOpen } = useCommandMenu();
     const { resolvedTheme } = useTheme();
 
-    // La nuova interfaccia è chiara per scelta: mentre è montata toglie la classe «dark» dall'html (le classi dark: delle
-    // pagine vecchie altrimenti si accenderebbero sopra la carta) e la rimette uscendo, senza toccare la preferenza salvata.
+    const [paperDark, setPaperDark] = useState(false);
+    useEffect(() => { try { setPaperDark(window.localStorage.getItem(PAPER_THEME_KEY) === 'dark'); } catch { /* storage non disponibile */ } }, []);
+    const toggleDark = () => setPaperDark((d) => { try { window.localStorage.setItem(PAPER_THEME_KEY, d ? 'light' : 'dark'); } catch { /* idem */ } return !d; });
+
+    // La nuova interfaccia ha il suo tema (chiaro di default, scuro col bottone in fondo alla sidebar), indipendente da
+    // quello della classica: mentre è montata decide lei la classe «dark» sull'html e la rimette com'era uscendo.
     useEffect(() => {
         const html = document.documentElement;
         const wasDark = html.classList.contains('dark');
-        html.classList.remove('dark');
-        html.style.colorScheme = 'light';
-        return () => { if (wasDark || resolvedTheme === 'dark') html.classList.add('dark'); html.style.colorScheme = ''; };
-    }, [resolvedTheme]);
+        html.classList.toggle('dark', paperDark);
+        html.style.colorScheme = paperDark ? 'dark' : 'light';
+        html.dataset.paperTheme = paperDark ? 'dark' : 'light';
+        return () => { html.classList.toggle('dark', wasDark || resolvedTheme === 'dark'); html.style.colorScheme = ''; delete html.dataset.paperTheme; };
+    }, [resolvedTheme, paperDark]);
 
     const areas = useMemo(
         () => visibleAreas({ isAdmin: isAdminUser(currentUser), permissions: rolePermissions(currentUser?.role, permissions) }),
@@ -102,8 +124,8 @@ export function StaffShell({ children, switchOn, onSwitch }: { children: React.R
     const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
     return (
-        <div className="font-instrument flex min-h-screen w-full text-[#141518]" style={PAPER_TOKENS}>
-            <nav aria-label="Aree" className="sticky top-0 flex h-screen w-[232px] shrink-0 flex-col gap-1 bg-[#141518] px-3 py-[18px] text-[#F3F1EB]">
+        <div className="font-instrument flex min-h-screen w-full text-[#141518]" style={paperDark ? PAPER_TOKENS_DARK : PAPER_TOKENS}>
+            <nav aria-label="Aree" data-paper-sidebar className="sticky top-0 flex h-screen w-[232px] shrink-0 flex-col gap-1 bg-[#141518] px-3 py-[18px] text-[#F3F1EB]">
                 <div className="flex items-center justify-between px-2.5 pb-4 pt-1.5">
                     <Link href="/cruscotto" className="text-base font-bold tracking-tight">W<span className="text-[#F5C518]">[r]</span>Digital</Link>
                     <span className="text-[11px] font-semibold text-[#7E818A]">HUB</span>
@@ -162,6 +184,13 @@ export function StaffShell({ children, switchOn, onSwitch }: { children: React.R
                         Chat
                         {unreadChat > 0 && <span className="ml-auto inline-flex h-[20px] min-w-[20px] items-center justify-center rounded-full bg-[#1F8A5B] px-1.5 text-[11px] font-bold text-white">{unreadChat > 99 ? '99+' : unreadChat}</span>}
                     </Link>
+                    <button
+                        type="button" onClick={toggleDark} aria-pressed={paperDark}
+                        className="flex items-center justify-between gap-2 rounded-[10px] px-3 py-2 text-xs text-[#B9BBC2] hover:bg-[#1C1E23] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#F5C518]"
+                    >
+                        <span>{paperDark ? 'Tema chiaro' : 'Tema scuro'}</span>
+                        {paperDark ? <Sun className="h-4 w-4 text-[#F5C518]" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
+                    </button>
                     <label className="flex cursor-pointer items-center justify-between gap-2 rounded-[10px] px-3 py-2 text-xs text-[#B9BBC2] hover:bg-[#1C1E23]">
                         <span>Nuova interfaccia ovunque</span>
                         <input
