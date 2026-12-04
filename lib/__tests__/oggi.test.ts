@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CalendarActivity, Task } from '@/lib/data';
-import { buildGiornata, dueLabel, groupTasks, oggiHeadline, quickDueOptions, waitingDays } from '@/lib/oggi';
+import type { AgendaItem } from '@/lib/agenda';
+import { buildGiornata, buildTimeline, dueLabel, groupTasks, oggiHeadline, oggiTitle, quickDueOptions, shortClientName, waitingDays, weekByDay } from '@/lib/oggi';
 
 const task = (p: Partial<Task>): Task => ({ id: Math.random().toString(36).slice(2), title: 't', status: 'Da Fare', priority: 'Media', clientId: 'c', ...p } as Task);
 const now = new Date(2026, 11, 2, 9, 0); // mer 2 dic
@@ -107,5 +108,42 @@ describe('buildGiornata e quickDueOptions', () => {
         expect(new Date(quickDueOptions(now)[1].iso).getDay()).toBe(1);
         // di domenica «lunedì» è domani: non si ripete
         expect(quickDueOptions(new Date(2026, 11, 6, 10)).map((x) => x.label)).toEqual(['Domani', 'Fra una settimana']);
+    });
+});
+
+describe('Oggi v2', () => {
+    const now = new Date(2026, 11, 4, 14, 9);
+    const t = (p: Partial<Task>): Task => ({ id: Math.random().toString(36), title: 'T', status: 'Da Fare', priority: 'Media', clientId: 'c', assignedUserId: 'me', ...p } as Task);
+    const item = (p: Partial<AgendaItem>): AgendaItem => ({ id: 'a', title: 'Shooting', when: '', startIso: new Date(2026, 11, 4, 0, 0).toISOString(), endIso: new Date(2026, 11, 4, 23, 59).toISOString(), resource: null, day: '2026-12-04', color: null, userId: 'me', userIds: ['me'], clientIds: ['ed'], notes: null, calendarId: 'cal', ...p } as AgendaItem);
+    const opts = { clientName: (id: string) => ({ ed: 'Edilproposte CESATE - CERCO VENDO AFFITTO CASA', mf: 'MANGIAFUOCO RISTORANTE' } as Record<string, string>)[id], waitingDays: () => 11 };
+    it('il titolo dice scaduti (in rosso), da chiudere oggi, il calendario e chi non risponde', () => {
+        const g = { overdue: [t({}), t({}), t({})], today: [t({})], week: [], waitingClient: [t({ clientId: 'mf' })], later: 0 };
+        expect(oggiTitle(g, [item({})], 'mine', opts)).toEqual({
+            before: 'Hai ', red: '3 task scaduti', after: ' e uno da chiudere oggi.',
+            line2: 'In calendario: Shooting con Edilproposte CESATE, tutto il giorno.',
+            sub: 'MANGIAFUOCO RISTORANTE non risponde da 11 giorni.',
+        });
+        const none = oggiTitle({ overdue: [], today: [], week: [t({})], waitingClient: [], later: 2 }, [], 'team', opts);
+        expect(none.before).toBe('Nessuna scadenza per la squadra oggi.');
+        expect(none.line2).toBe('Il resto (3) può aspettare.');
+        expect(oggiTitle({ overdue: [], today: [t({}), t({})], week: [], waitingClient: [], later: 0 }, [], 'mine', opts).before).toBe('Hai 2 task da chiudere oggi.');
+    });
+    it('la linea della giornata: fasce per il tutto il giorno, corsie senza sovrapposizioni, adesso', () => {
+        const at = (h: number, m = 0) => new Date(2026, 11, 4, h, m).toISOString();
+        const tl = buildTimeline([item({ id: 'all' }), item({ id: 'a', startIso: at(9), endIso: at(11) }), item({ id: 'b', startIso: at(10), endIso: at(12) }), item({ id: 'c', startIso: at(11), endIso: at(12) })], now);
+        expect(tl.bands.map((x) => x.id)).toEqual(['all']);
+        expect(tl.lanes.map((l) => l.map((x) => x.item.id))).toEqual([['a', 'c'], ['b']]);
+        expect([tl.startH, tl.endH]).toEqual([8, 19]);
+        expect(Math.round(tl.nowPct!)).toBe(56);
+        expect(buildTimeline([item({ id: 'early', startIso: at(6, 30), endIso: at(7, 30) })], now).startH).toBe(6);
+    });
+    it('raggruppa i prossimi giorni con i minuti che restano', () => {
+        const d7 = new Date(2026, 11, 7, 12).toISOString(), d9 = new Date(2026, 11, 9, 12).toISOString();
+        const w = weekByDay([t({ dueDate: d7, estimatedDuration: 8 }), t({ dueDate: d7, estimatedDuration: 40 }), t({ dueDate: d9, estimatedDuration: 40, timeSpent: 600 })]);
+        expect(w.map((x) => [x.day, x.tasks.length, x.minutes])).toEqual([['2026-12-07', 2, 48], ['2026-12-09', 1, 30]]);
+    });
+    it('nomi brevi dei clienti', () => {
+        expect(shortClientName('Edilproposte CESATE - CERCO VENDO AFFITTO CASA')).toBe('Edilproposte CESATE');
+        expect(shortClientName('ROVI')).toBe('ROVI');
     });
 });

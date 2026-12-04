@@ -147,7 +147,8 @@ export const WORKDAY_MIN = 8 * 60;
 export function buildGiornata(tasks: Task[], activities: CalendarActivity[], userId: string | null, now: Date, opts: { canApprove: boolean; todayTasks: Task[] }): Giornata {
     const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const dayEnd = new Date(dayStart.getTime() + 86_400_000 - 1);
-    const agenda = agendaBetween(activities, dayStart, dayEnd, userId);
+    // Con una persona scelta: solo le attività in cui è dentro (i calendari condivisi stanno nel Calendario)
+    const agenda = agendaBetween(activities, dayStart, dayEnd, userId, { includeShared: false });
     const nowMs = now.getTime();
     const past = agenda.filter((a) => new Date(a.endIso).getTime() <= nowMs);
     const future = agenda.filter((a) => new Date(a.endIso).getTime() > nowMs);
@@ -191,5 +192,96 @@ export function quickDueOptions(now: Date): { label: string; iso: string }[] {
     const out = [{ label: 'Domani', iso: at(1) }];
     if (toMonday !== 1) out.push({ label: 'Lunedì', iso: at(toMonday) });
     out.push({ label: 'Fra una settimana', iso: at(7) });
+    return out;
+}
+
+/* ─── Oggi, versione 2 (mockup del 4 dicembre): titolo, linea della giornata, «Da chiudere», prossimi giorni ─── */
+
+/** Il titolo di Oggi in pezzi: `red` va colorato; `line2` dice cosa c'è in calendario; `sub` chi ci fa aspettare. */
+export interface OggiTitle { before: string; red: string | null; after: string; line2: string | null; sub: string | null }
+
+/** Il nome breve di un cliente per una frase: quello prima di « - » («Edilproposte CESATE - CERCO…» → «Edilproposte CESATE»). */
+export function shortClientName(name: string | undefined | null): string {
+    const n = (name ?? '').trim();
+    const i = n.indexOf(' - ');
+    return i > 0 ? n.slice(0, i).trim() : n;
+}
+
+export function oggiTitle(
+    g: OggiGroups, agenda: AgendaItem[], whose: 'mine' | 'team',
+    opts: { clientName: (id: string) => string | undefined; waitingDays: (t: Task) => number | null },
+): OggiTitle {
+    const n = g.overdue.length, m = g.today.length;
+    const subject = whose === 'mine' ? 'Hai' : 'La squadra ha';
+    let before: string, red: string | null = null, after: string;
+    if (n && m) { before = `${subject} `; red = `${n} ${n === 1 ? 'task scaduto' : 'task scaduti'}`; after = ` e ${m === 1 ? 'uno' : m} da chiudere oggi.`; }
+    else if (n) { before = `${subject} `; red = `${n} ${n === 1 ? 'task scaduto' : 'task scaduti'}`; after = '.'; }
+    else if (m) { before = `${subject} ${m === 1 ? 'un task' : `${m} task`} da chiudere oggi.`; after = ''; }
+    else { before = whose === 'mine' ? 'Niente in scadenza oggi.' : 'Nessuna scadenza per la squadra oggi.'; after = ''; }
+
+    let line2: string | null = null;
+    if (agenda.length === 1) {
+        const a = agenda[0];
+        const client = a.clientIds.map(opts.clientName).find(Boolean);
+        const when = isAllDay(a.startIso, a.endIso) ? 'tutto il giorno' : `alle ${hm(a.startIso)}`;
+        line2 = `In calendario: ${a.title}${client ? ` con ${shortClientName(client)}` : ''}, ${when}.`;
+    } else if (agenda.length > 1) {
+        line2 = `In calendario oggi ${agenda.length} attività.`;
+    } else {
+        const rest = g.week.length + g.later;
+        line2 = rest ? `Il resto (${rest}) può aspettare.` : null;
+    }
+
+    let sub: string | null = null;
+    const oldest = g.waitingClient[0];
+    if (oldest) {
+        const d = opts.waitingDays(oldest);
+        const client = shortClientName(opts.clientName(oldest.clientId));
+        if (d !== null && client) sub = `${client} non risponde da ${d} ${d === 1 ? 'giorno' : 'giorni'}.`;
+    }
+    return { before, red, after, line2, sub };
+}
+
+/** Un pezzo della linea della giornata: dove sta (in % della finestra) e cos'è. */
+export interface TimelineSlot { item: AgendaItem; left: number; width: number }
+export interface Timeline { startH: number; endH: number; bands: AgendaItem[]; lanes: TimelineSlot[][]; nowPct: number | null }
+
+/**
+ * La giornata come linea oraria (8–19, allargata se un'attività esce dalla finestra). Le attività di tutto il giorno
+ * sono fasce piene; le altre si dispongono su corsie in modo da non sovrapporsi.
+ */
+export function buildTimeline(agenda: AgendaItem[], now: Date): Timeline {
+    const day0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const hourOf = (iso: string) => Math.max(0, Math.min(24, (new Date(iso).getTime() - day0) / 3_600_000));
+    const bands = agenda.filter((a) => isAllDay(a.startIso, a.endIso));
+    const timed = agenda.filter((a) => !isAllDay(a.startIso, a.endIso)).sort((a, b) => a.startIso.localeCompare(b.startIso));
+    let startH = 8, endH = 19;
+    for (const a of timed) { startH = Math.min(startH, Math.floor(hourOf(a.startIso))); endH = Math.max(endH, Math.ceil(hourOf(a.endIso))); }
+    endH = Math.max(endH, startH + 1);
+    const span = endH - startH;
+    const pct = (h: number) => ((Math.max(startH, Math.min(endH, h)) - startH) / span) * 100;
+    const lanes: TimelineSlot[][] = [];
+    const laneEnd: number[] = [];
+    for (const a of timed) {
+        const s = hourOf(a.startIso), e = Math.max(hourOf(a.endIso), s + 0.25);
+        let i = laneEnd.findIndex((end) => end <= s);
+        if (i < 0) { i = lanes.length; lanes.push([]); laneEnd.push(0); }
+        lanes[i].push({ item: a, left: pct(s), width: Math.max(pct(e) - pct(s), 3) });
+        laneEnd[i] = e;
+    }
+    const nh = (now.getTime() - day0) / 3_600_000;
+    return { startH, endH, bands, lanes, nowPct: nh >= startH && nh <= endH ? pct(nh) : null };
+}
+
+/** I task dei prossimi giorni raggruppati per giorno, con i minuti previsti di ciascun giorno. */
+export function weekByDay(tasks: Task[]): { day: string; tasks: Task[]; minutes: number }[] {
+    const out: { day: string; tasks: Task[]; minutes: number }[] = [];
+    for (const t of tasks) {
+        const d = dueDay(t.dueDate) ?? '';
+        let g = out.find((x) => x.day === d);
+        if (!g) { g = { day: d, tasks: [], minutes: 0 }; out.push(g); }
+        g.tasks.push(t);
+        g.minutes += Math.max(0, (t.estimatedDuration || 0) - Math.round((t.timeSpent || 0) / 60));
+    }
     return out;
 }
