@@ -11,6 +11,25 @@ import { cn } from '@/lib/utils';
  * «Nuovo task» nella nuova interfaccia: apre il modulo in una finestra sopra la pagina, senza passare dalla lista classica.
  * Si usa in Lavagna, Oggi e Calendario; cambia solo l'aspetto del bottone.
  */
+/** La sola finestra del nuovo task, aperta da fuori (es. il pallino delle azioni veloci). */
+export function NewTaskDialog({ open, onClose, defaultClientId }: { open: boolean; onClose: () => void; defaultClientId?: string }) {
+    const { refetchData } = useLayoutData();
+    const { toast } = useToast();
+    if (!open) return null;
+    return (
+        <Dialog open onOpenChange={(o) => !o && onClose()}>
+            <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
+                <DialogTitle>Nuovo task</DialogTitle>
+                <TaskForm
+                    defaultClientId={defaultClientId}
+                    onSuccess={() => { onClose(); void refetchData('tasks'); toast({ title: 'Task creato' }); }}
+                    onCancel={onClose}
+                />
+            </DialogContent>
+        </Dialog>
+    );
+}
+
 export function NewTaskButton({ className, children = 'Nuovo task', defaultClientId }: { className?: string; children?: React.ReactNode; defaultClientId?: string }) {
     const [open, setOpen] = React.useState(false);
     const { refetchData } = useLayoutData();
