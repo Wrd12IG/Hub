@@ -70,3 +70,11 @@ export const DECISION_LABEL: Record<TaskDecision, string> = {
     reject: 'Rifiuta',
     delete: 'Elimina',
 };
+
+/** Se il task è tornato indietro dopo un rifiuto e ci si sta ancora lavorando: quante volte e perché. */
+export function rejectionOf(task: Pick<Task, 'status' | 'rejectionReason' | 'reworkCount'>): { times: number; reason: string } | null {
+    const reason = (task.rejectionReason ?? '').trim();
+    if (!reason) return null;
+    if (task.status !== 'Da Fare' && task.status !== 'In Lavorazione') return null;
+    return { times: Math.max(1, task.reworkCount ?? 1), reason };
+}

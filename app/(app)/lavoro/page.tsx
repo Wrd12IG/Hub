@@ -1,5 +1,6 @@
 'use client';
 import { clientColor } from '@/lib/client-color';
+import { rejectionOf } from '@/lib/task-decisions';
 import { NewTaskButton } from '@/components/new-task-button';
 
 import React, { useEffect, useMemo, useState } from 'react';
@@ -40,7 +41,7 @@ const COLUMN_TINT: Record<ColumnId, { head: string; dot: string; bg: string }> =
 };
 
 export default function LavoroPage() {
-    const { currentUser, isLoadingLayout, users, allTasks, isLoadingWorkData, clientsById, projectsById, startTimer, stopTimer, isTimerRunning, refetchData } = useLayoutData();
+    const { currentUser, isLoadingLayout, users, allTasks, isLoadingWorkData, clientsById, projectsById, activityTypes, startTimer, stopTimer, isTimerRunning, refetchData } = useLayoutData();
     const router = useRouter();
     const searchParams = useSearchParams();
     const [now, setNow] = useState<Date | null>(null);
@@ -70,6 +71,12 @@ export default function LavoroPage() {
 
     const staff = useMemo(() => users.filter((u) => u.role !== 'Cliente' && u.status !== 'Inattivo' && u.id !== currentUser?.id), [users, currentUser]);
     const usersById = useMemo(() => Object.fromEntries(users.map((u) => [u.id, u])), [users]);
+    // Il tipo di attività del task (salvato per nome) → il suo colore, per il chip del tipo (la riga a sinistra è del cliente)
+    const typeColor = useMemo(() => {
+        const m: Record<string, string> = {};
+        for (const a of activityTypes) { if (a.color) { m[a.name] = a.color; m[a.id] = a.color; } }
+        return m;
+    }, [activityTypes]);
     const filtered = useMemo(() => {
         const needle = q.trim().toLowerCase();
         return allTasks.filter((t) =>
@@ -112,6 +119,8 @@ export default function LavoroPage() {
         const days = col === 'client' ? waitingDays(t, now) : null;
         // Riga a sinistra = colore del cliente (non del tipo di attività): a colpo d'occhio si vede di chi è il lavoro
         const color = clientColor(client);
+        const tColor = t.activityType ? typeColor[t.activityType] : undefined;
+        const rejected = rejectionOf(t);
         // Nell'Hub timeSpent è in secondi (lo scrive il timer) e estimatedDuration in minuti (lo scrive il form del task)
         const spentMin = Math.round((t.timeSpent || 0) / 60);
         const estMin = t.estimatedDuration || 0;
@@ -150,9 +159,17 @@ export default function LavoroPage() {
                     {desc && <span className="line-clamp-2 text-[13px] leading-snug text-[#3E424D]">{desc}</span>}
                 </div>
 
+                {/* tornato indietro: rifiutato, e perché */}
+                {rejected && (
+                    <div className="flex flex-col gap-0.5 rounded-lg bg-[#FBEFEC] px-3 py-2 text-[12px] leading-snug text-[#C4442A]" title={rejected.reason}>
+                        <span className="font-bold">↩ Rifiutato{rejected.times > 1 ? ` ${rejected.times} volte` : ''}</span>
+                        <span className="line-clamp-2">{rejected.reason}</span>
+                    </div>
+                )}
+
                 {/* che tipo, quando esce, cosa c'è attaccato */}
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[#5F626B]">
-                    {t.activityType && <span className="inline-flex h-6 items-center rounded-md px-2 text-[12px] font-semibold" style={{ background: color ? `${color}22` : '#ECE9E1', color: color ?? '#5F626B' }}>{t.activityType}</span>}
+                    {t.activityType && <span className="inline-flex h-6 items-center rounded-md px-2 text-[12px] font-semibold" style={{ background: tColor ? `${tColor}22` : '#ECE9E1', color: tColor ?? '#5F626B' }}>{t.activityType}</span>}
                     {t.publicationDate && <span>esce {dueLabel(t.publicationDate, now)}</span>}
                     {comments > 0 && <span title="Commenti">💬 {comments}</span>}
                     {attachments > 0 && <span title="Allegati">📎 {attachments}</span>}

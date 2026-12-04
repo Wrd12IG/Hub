@@ -1,4 +1,5 @@
 'use client';
+import { rejectionOf } from '@/lib/task-decisions';
 import { NewTaskButton } from '@/components/new-task-button';
 
 import React, { useEffect, useMemo, useState } from 'react';
@@ -114,7 +115,10 @@ export default function OggiPage() {
             >
                 <ClientMark client={client} size={opts.compact ? 28 : 34} />
                 <span className="flex min-w-0 flex-col gap-1">
-                    <span className={cn('truncate font-semibold leading-snug', opts.compact ? 'text-sm' : 'text-[15px]')}>{t.title}</span>
+                    <span className="flex min-w-0 items-center gap-2">
+                        <span className={cn('truncate font-semibold leading-snug', opts.compact ? 'text-sm' : 'text-[15px]')}>{t.title}</span>
+                        {rejectionOf(t) && <span className="inline-flex h-5 shrink-0 items-center rounded bg-[#FBEFEC] px-1.5 text-[11px] font-bold text-[#C4442A]" title={rejectionOf(t)!.reason}>↩ Rifiutato{rejectionOf(t)!.times > 1 ? ` ×${rejectionOf(t)!.times}` : ''}</span>}
+                    </span>
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#5F626B]">
                         <span className="truncate font-semibold text-[#141518]">{client?.name ?? 'Senza cliente'}</span>
                         {project && !opts.compact && <span className="truncate">· {project.name}</span>}
@@ -284,7 +288,7 @@ export default function OggiPage() {
                     )}
 
                     {mailDate && extra && (
-                        <section aria-label="Prossima data fissa" className={cn('flex flex-col gap-1.5 rounded-2xl px-5 py-4', mailSoon ? 'bg-[#141518] text-[#F3F1EB]' : 'border border-[#DCD8CE] bg-white')}>
+                        <section data-paper-keep={mailSoon || undefined} aria-label="Prossima data fissa" className={cn('flex flex-col gap-1.5 rounded-2xl px-5 py-4', mailSoon ? 'bg-[#141518] text-[#F3F1EB]' : 'border border-[#DCD8CE] bg-white')}>
                             <span className={cn('text-xs font-semibold', mailSoon ? 'text-[#B9BBC2]' : 'text-[#5F626B]')}>{localDay(mailDate) === localDay(now) ? 'Oggi' : new Intl.DateTimeFormat('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }).format(mailDate)}</span>
                             <span className="text-base font-semibold">Parte la mail mensile dei KPI a {extra.mail.included} clienti</span>
                             {extra.mail.missingProfile.length > 0 ? (
