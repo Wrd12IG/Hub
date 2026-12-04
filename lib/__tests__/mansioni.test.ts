@@ -12,9 +12,9 @@ describe('mansioni', () => {
         expect(mansioneOf({ mansione: 'Grafico' })).toBeNull();
         expect(mansioneOf(null)).toBeNull();
     });
-    it('i clienti seguiti: responsabile, social manager o backup', () => {
+    it('i clienti seguiti: responsabile o social manager, non il backup', () => {
         const ids = myClientIds([{ id: 'a', managedBy: ['u'] }, { id: 'b', socialManagerId: 'u' }, { id: 'c', backupManagerId: 'u' }, { id: 'd', managedBy: ['z'] }], 'u');
-        expect([...ids].sort()).toEqual(['a', 'b', 'c']);
+        expect([...ids].sort()).toEqual(['a', 'b']);
     });
     it('video vs grafica', () => {
         expect(isVideoFormat('Reel')).toBe(true);

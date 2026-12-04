@@ -15,7 +15,7 @@ import { ClientMark } from '@/components/client-mark';
 /*
  * Il Cruscotto per mansione (lib/mansioni.ts). Stessa fascia scura in cima e stessi pezzi della versione generale,
  * ma con quello che serve a chi fa quel lavoro:
- *  - Account: solo i clienti che segue (responsabile, social manager, backup), come vanno e cosa aspetta;
+ *  - Account: solo i clienti di cui è referente (responsabile o social manager; il backup no), come vanno e cosa aspetta;
  *  - Graphic designer / Content creator: cosa preparare nei prossimi 14 giorni, le modifiche chieste dai clienti,
  *    i propri task e le riprese in calendario.
  */
