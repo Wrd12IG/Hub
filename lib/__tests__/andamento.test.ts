@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { andamentoHeadline, mainKpi, shortAlert, sortForReview } from '../andamento';
 
-const k = (id: string, value: number | null, pct: number | null, extra: any = {}) => ({ id, label: id, unit: 'int', better: 'up', value, kind: 'real', previous: null, yoy: null, vsPrev: pct === null ? null : { kind: 'pct', value: pct, tone: pct > 2 ? 'good' : pct < -2 ? 'bad' : 'neutral', small: false }, vsYoy: null, ...extra });
+const k = (id: string, value: number | null, pct: number | null, extra: any = {}) => ({ id, label: id, unit: 'int', better: 'up', value, kind: 'real', previous: 100, yoy: null, vsPrev: pct === null ? null : { kind: 'pct', value: pct, tone: pct > 2 ? 'good' : pct < -2 ? 'bad' : 'neutral', small: false }, vsYoy: null, ...extra });
 const r = (name: string, state: any, kpis: any[], alerts: string[] = []) => ({ clientId: name, name, profile: 'auto', month: '2026-11', kpis, verdict: { state, headline: '' }, alerts }) as any;
 
 describe('andamento', () => {
@@ -21,5 +21,10 @@ describe('andamento', () => {
     it('segnali in breve', () => {
         expect(shortAlert('Costo per lead in aumento: +274% sul mese scorso.')).toEqual({ text: 'Costo per lead +274%', tone: 'bad' });
         expect(shortAlert('Dato reale non inserito: lead ricevuti stimati con Lead Meta.').text).toBe('lead ricevuti stimati');
+    });
+    it('chi va meglio ignora le basi minuscole', async () => {
+        const { goingWell } = await import('../andamento');
+        const list = [r('A', 'up', [k('x', 14, 139771, { previous: 0.01 })]), r('B', 'up', [k('x', 150, 50)])];
+        expect(goingWell(list).map((w) => w.r.name)).toEqual(['B']);
     });
 });

@@ -11,6 +11,15 @@ export function mainKpi(r: Pick<ClientMonthly, 'kpis'>): KpiResult | null {
     return r.kpis.find((k) => k.vsPrev && !k.vsPrev.small) ?? r.kpis.find((k) => k.value !== null) ?? r.kpis[0] ?? null;
 }
 
+/**
+ * Una variazione che regge un giudizio in classifica: base del mese prima di almeno 20 e non oltre +1000%.
+ * Da 9 a 27 chiamate è «+200%», da 0,01 € a 14 € è «+139.771%»: veri, ma non sono i clienti da mettere in cima.
+ */
+export function solidMove(k: Pick<KpiResult, 'previous' | 'vsPrev'> | null): boolean {
+    if (!k?.vsPrev || k.vsPrev.kind !== 'pct') return false;
+    return (k.previous ?? 0) >= 20 && Math.abs(k.vsPrev.value) <= 1000;
+}
+
 const STATE_RANK: Record<VerdictState, number> = { down: 0, flat: 2, up: 3, unknown: 4 };
 
 /** Prima chi è in calo (dal calo più forte), poi chi ha segnali, poi stabili, in crescita e senza dati. */
@@ -36,7 +45,7 @@ export function worstDrop(results: ClientMonthly[]): { name: string; kpi: KpiRes
     for (const r of results) {
         if (r.verdict.state !== 'down') continue;
         const k = mainKpi(r);
-        if (!k?.vsPrev || k.vsPrev.kind !== 'pct') continue;
+        if (!k?.vsPrev || !solidMove(k)) continue;
         const v = Math.abs(k.vsPrev.value);
         if (!best || v > best.v) best = { name: titleCase(r.name), kpi: k, v };
     }
@@ -78,7 +87,7 @@ export function weekMoves(r: Pick<ClientMonthly, 'weeks'>, k: Pick<KpiResult, 'i
 
 /** I clienti in calo con la variazione più forte (per «Da guardare subito»), con una riga di spiegazione. */
 export function toWatch(results: ClientMonthly[], limit = 5): { r: ClientMonthly; delta: string; why: string }[] {
-    return sortForReview(results).filter((r) => r.verdict.state === 'down').slice(0, limit).map((r) => {
+    return sortForReview(results).filter((r) => r.verdict.state === 'down' && solidMove(mainKpi(r))).slice(0, limit).map((r) => {
         const k = mainKpi(r)!;
         const cost = r.alerts.map(shortAlert).find((s) => s.tone === 'bad');
         return { r, delta: formatDelta(k.vsPrev, k.unit), why: cost ? `${k.label} ${formatValue(k.value, k.unit)} · ${cost.text}` : `${k.label} ${formatValue(k.value, k.unit)}` };
@@ -89,6 +98,7 @@ export function toWatch(results: ClientMonthly[], limit = 5): { r: ClientMonthly
 export function goingWell(results: ClientMonthly[], limit = 4): { r: ClientMonthly; delta: string; why: string }[] {
     return results.filter((r) => r.verdict.state === 'up')
         .map((r) => ({ r, k: mainKpi(r)! }))
+        .filter(({ k }) => solidMove(k))
         .sort((a, b) => Math.abs(b.k.vsPrev?.value ?? 0) - Math.abs(a.k.vsPrev?.value ?? 0))
         .slice(0, limit)
         .map(({ r, k }) => ({ r, delta: formatDelta(k.vsPrev, k.unit), why: `${k.label} ${formatValue(k.value, k.unit)}` }));
