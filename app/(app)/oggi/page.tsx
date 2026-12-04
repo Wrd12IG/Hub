@@ -8,7 +8,7 @@ import { toast } from 'sonner';
 import { useLayoutData } from '@/app/(app)/layout-context';
 import { useAuthFetch } from '@/hooks/useAuthFetch';
 import { useSharedCalendars } from '@/hooks/useSharedCalendars';
-import { buildGiornata, buildTimeline, dueLabel, groupTasks, oggiTitle, quickDueOptions, waitingDays, weekByDay, WORKDAY_MIN } from '@/lib/oggi';
+import { assignedByMe, buildGiornata, buildTimeline, HANDED_LABEL, handedState, type HandedState, dueLabel, groupTasks, oggiTitle, quickDueOptions, waitingDays, weekByDay, WORKDAY_MIN } from '@/lib/oggi';
 import { isAllDay } from '@/lib/activity-people';
 import { localDay, nextMailDate, type CruscottoPayload } from '@/lib/cruscotto';
 import { fmtMin } from '@/lib/lavoro';
@@ -37,6 +37,9 @@ const card = 'rounded-2xl border border-[#DCD8CE] bg-white';
 const link = 'font-semibold text-[#8A6A00] hover:underline';
 const STATUS_TONE: Record<string, string> = {
     'In Lavorazione': 'bg-[#FFF6D1] text-[#8A6A00]', 'In Approvazione': 'bg-[#D6E1FB] text-[#2E63E8]', 'In Approvazione Cliente': 'bg-[#E6DDFA] text-[#7B4FE0]',
+};
+const HANDED_TONE: Record<HandedState, string> = {
+    assegnato: 'bg-[#F3F1EB] text-[#5F626B]', 'in-lavorazione': 'bg-[#FFF6D1] text-[#8A6A00]', 'segnato-fatto': 'bg-[#E3F3EA] text-[#1F8A5B]', approvato: 'bg-[#E3F3EA] text-[#1F8A5B]',
 };
 const STATUS_LABEL: Record<string, string> = { 'In Lavorazione': 'In lavorazione', 'In Approvazione': 'In approvazione', 'In Approvazione Cliente': 'Attesa cliente' };
 
@@ -100,6 +103,8 @@ export default function OggiPage() {
     const isTeam = who === 'team';
     const agenda = giornata.blocks.flatMap((b) => b.activities);
     const approveBlock = giornata.blocks.find((b) => b.id === 'approve');
+    const approveIds = new Set((approveBlock?.tasks ?? []).map((t) => t.id));
+    const handed = mine ? assignedByMe(allTasks, currentUser.id, now).filter((t) => !approveIds.has(t.id)) : [];
     const title = oggiTitle(groups, agenda, mine || !isTeam ? 'mine' : 'team', { clientName: (id) => clientsById[id]?.name, waitingDays: (t) => waitingDays(t, now) });
     const timeline = buildTimeline(agenda, now);
     const toClose = [...groups.overdue, ...groups.today];
@@ -271,6 +276,40 @@ export default function OggiPage() {
                         </section>
                     )}
 
+                    {/* ───── Assegnati da te ───── */}
+                    {handed.length > 0 && (
+                        <section aria-label="Assegnati da te" className={cn(card, 'overflow-hidden')}>
+                            <SectionHead title="Assegnati da te" hint="i task che hai dato ad altri e a che punto sono" count={handed.length} />
+                            {handed.slice(0, 12).map((t) => {
+                                const st = handedState(t);
+                                const client = clientsById[t.clientId];
+                                const people = [t.assignedUserId, ...(t.assignedUserIds ?? [])].filter((id, i, a): id is string => !!id && id !== currentUser.id && a.indexOf(id) === i);
+                                const overdue = st !== 'approvato' && st !== 'segnato-fatto' && !!t.dueDate && localDay(new Date(t.dueDate)) < localDay(now);
+                                return (
+                                    <button key={t.id} type="button" onClick={() => setOpenTaskId(t.id)} className="relative grid w-full grid-cols-[38px_minmax(0,1fr)_auto] items-center gap-3.5 border-b border-[#ECE9E1] py-3 pl-5 pr-5 text-left last:border-b-0 hover:bg-[#FAF9F5]">
+                                        <span aria-hidden="true" className="absolute bottom-2.5 left-0 top-2.5 w-1 rounded-r" style={{ background: clientColor(client) ?? '#DCD8CE' }} />
+                                        <ClientMark client={client} size={38} />
+                                        <span className="flex min-w-0 flex-col gap-1">
+                                            <span className="truncate text-[15px] font-semibold leading-snug">{t.title}</span>
+                                            <span className="flex min-w-0 flex-wrap items-center gap-x-2 text-[12.5px] text-[#5F626B]">
+                                                <span className="truncate font-semibold text-[#141518]">{client?.name ?? 'Senza cliente'}</span>
+                                                <span>· a {people.map((id) => usersById[id]?.name.split(' ')[0] ?? '?').join(', ')}</span>
+                                                {t.dueDate && <span className={cn(overdue && 'font-semibold text-[#C4442A]')}>· {overdue ? `scaduto ${lateLabel(t, now)}` : `scade ${dueLabel(t.dueDate, now)}`}</span>}
+                                            </span>
+                                        </span>
+                                        <span className="flex items-center gap-2">
+                                            {people.slice(0, 2).map((id) => (
+                                                <Avatar key={id} className="h-7 w-7" title={usersById[id]?.name}><AvatarImage src={getUserAvatar(usersById[id])} alt="" /><AvatarFallback className="text-[9px]">{getInitials(usersById[id]?.name ?? '?')}</AvatarFallback></Avatar>
+                                            ))}
+                                            <span className={cn('inline-flex h-6 items-center whitespace-nowrap rounded-md px-2 text-[12px] font-semibold', HANDED_TONE[st])}>{HANDED_LABEL[st]}</span>
+                                        </span>
+                                    </button>
+                                );
+                            })}
+                            {handed.length > 12 && <p className="px-5 py-2.5 text-xs text-[#5F626B]">e altri {handed.length - 12} · <Link href="/lavoro" className={link}>tutti in Lavoro</Link></p>}
+                        </section>
+                    )}
+
                     {/* ───── Prossimi giorni ───── */}
                     <section aria-label="Prossimi giorni" className={cn(card, 'overflow-hidden')}>
                         <SectionHead title="Prossimi giorni" hint="raggruppati per giorno" count={groups.week.length} />
@@ -349,7 +388,7 @@ export default function OggiPage() {
                     )}
 
                     {/* ───── Prossima data fissa ───── */}
-                    {mailDate && extra && (
+                    {mailDate && extra && currentUser.role === 'Amministratore' && (
                         <section data-paper-keep={mailSoon || undefined} aria-label="Prossima data fissa" className={cn('flex flex-col gap-1.5 rounded-2xl px-5 py-4', mailSoon ? 'bg-[#141518] text-[#F3F1EB]' : card)}>
                             <span className={cn('text-xs', mailSoon ? 'text-[#B9BBC2]' : 'text-[#7E818A]')}>{localDay(mailDate) === localDay(now) ? 'Oggi' : new Intl.DateTimeFormat('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }).format(mailDate)}</span>
                             <span className="text-[17px] font-semibold leading-snug">Parte la mail mensile dei KPI a {extra.mail.included} clienti</span>

@@ -68,7 +68,7 @@ function SectionHead({ title, hint, right }: { title: string; hint?: string; rig
 /* ───────────────────────────── Account ───────────────────────────── */
 
 export function AccountCruscotto({ data, now, userId }: { data: CruscottoPayload | null; now: Date; userId: string }) {
-    const { allTasks, clientsById, isLoadingWorkData } = useLayoutData();
+    const { allTasks, clientsById, isLoadingWorkData, currentUser } = useLayoutData();
     const mine = useMemo(() => myClientIds(Object.values(clientsById ?? {}), userId), [clientsById, userId]);
     const scoped = mine.size > 0;
     const has = (id: string) => !scoped || mine.has(id);
@@ -180,7 +180,7 @@ export function AccountCruscotto({ data, now, userId }: { data: CruscottoPayload
                         ))}
                     </section>
 
-                    {mailDate && data && (
+                    {mailDate && data && currentUser?.role === 'Amministratore' && (
                         <section aria-label="Mail KPI" className={cn(card, 'flex flex-col gap-1 px-5 py-4')}>
                             <span className="text-xs text-[#7E818A]">{dayHeading(localDay(mailDate))}</span>
                             <span className="text-sm font-semibold">Parte la mail mensile dei KPI</span>
