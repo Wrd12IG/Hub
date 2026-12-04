@@ -21,7 +21,8 @@ const EMPTY_FORM = { url: '', name: '', reason: '', newDueDate: '', sendEmail: t
 
 export function useTaskDecision(onDone?: (task: Task, decision: TaskDecision) => void) {
     const { currentUser, permissions, stopTimer, isTimerRunning, refetchData } = useLayoutData();
-    const [pending, setPending] = useState<{ task: Task; decision: TaskDecision } | null>(null);
+    // 'choose-send' = l'utente ha cliccato «manda»: si sceglie se in approvazione interna o al cliente
+    const [pending, setPending] = useState<{ task: Task; decision: TaskDecision | 'choose-send' } | null>(null);
     const [busy, setBusy] = useState(false);
     const [form, setForm] = useState(EMPTY_FORM);
     const isAdmin = isAdminUser(currentUser);
@@ -44,14 +45,20 @@ export function useTaskDecision(onDone?: (task: Task, decision: TaskDecision) =>
         } catch (e: any) { toast.error(e?.message || 'Non è andata: riprova.'); }
     };
     const ask = (task: Task, decision: TaskDecision) => {
+        // «Manda»: se si può mandare anche al cliente, prima si sceglie dove (approvazione interna o cliente)
+        if (decision === 'send-approval' && availableDecisions(task, { canApprove, isAdmin }).includes('send-client')) {
+            setForm(EMPTY_FORM); setPending({ task, decision: 'choose-send' }); return;
+        }
         if ((decision === 'send-approval' || decision === 'send-client') && !needsAttachmentToSend(task)) { void sendNow(task, decision); return; }
         setForm(EMPTY_FORM); setPending({ task, decision });
     };
     const decisionsFor = (task: Pick<Task, 'status'>) => availableDecisions(task, { canApprove, isAdmin });
 
-    const run = async () => {
+    const run = async (chosen?: 'send-approval' | 'send-client') => {
         if (!currentUser || !pending) return;
-        const { task, decision } = pending;
+        const task = pending.task;
+        const decision: TaskDecision | null = chosen ?? (pending.decision === 'choose-send' ? null : pending.decision);
+        if (!decision) return;
         setBusy(true);
         try {
             if (decision === 'send-approval' || decision === 'send-client') {
@@ -64,8 +71,12 @@ export function useTaskDecision(onDone?: (task: Task, decision: TaskDecision) =>
                     if (!att) { toast.error('Il link non è valido: deve iniziare con https://… (o lascialo vuoto).'); setBusy(false); return; }
                     data.attachments = [...(task.attachments || []), att];
                 }
+                const previous = task.status;
                 await updateTask(task.id, data, currentUser.id, canApprove, true);
-                toast.success(status === 'In Approvazione Cliente' ? 'Mandato al cliente.' : 'Mandato in approvazione.', { description: task.title });
+                toast.success(status === 'In Approvazione Cliente' ? 'Mandato al cliente' : 'Mandato in approvazione', {
+                    description: task.title,
+                    action: { label: 'Annulla', onClick: async () => { try { await updateTask(task.id, { status: previous }, currentUser.id, canApprove, false); void refetchData('tasks'); toast('Rimesso in ' + previous); } catch { toast.error('Non sono riuscito ad annullare'); } } },
+                });
             } else if (decision === 'approve') {
                 await updateTask(task.id, { status: 'Approvato', rejectionReason: '' }, currentUser.id, canApprove, form.sendEmail);
                 playSound('task_approval');
@@ -91,13 +102,35 @@ export function useTaskDecision(onDone?: (task: Task, decision: TaskDecision) =>
     const dialog = pending ? (
         <Dialog open onOpenChange={(o) => !o && !busy && setPending(null)}>
             <DialogContent className="max-w-md border-[#DCD8CE] bg-white text-[#141518]" style={{ fontFamily: 'var(--font-instrument), ui-sans-serif, system-ui' }} onClick={(e) => e.stopPropagation()}>
-                <DialogTitle className="text-lg font-semibold">{DECISION_LABEL[pending.decision]}</DialogTitle>
+                <DialogTitle className="text-lg font-semibold">{pending.decision === 'choose-send' ? 'A chi lo mandi?' : DECISION_LABEL[pending.decision]}</DialogTitle>
                 <p className="-mt-1 truncate text-sm text-[#5F626B]">{pending.task.title}</p>
+                {pending.decision === 'choose-send' ? (
+                    <div className="flex flex-col gap-3 pt-1">
+                        <div className="grid grid-cols-2 gap-2">
+                            <button type="button" disabled={busy} onClick={() => run('send-approval')} className="flex flex-col items-start gap-1 rounded-xl border-2 border-[#2E63E8] bg-white p-3 text-left hover:bg-[#EEF3FD] disabled:opacity-60">
+                                <span className="flex items-center gap-1.5 text-sm font-semibold text-[#2E63E8]"><Send className="h-3.5 w-3.5" />In approvazione</span>
+                                <span className="text-xs leading-snug text-[#5F626B]">Lo controlla chi approva in agenzia.</span>
+                            </button>
+                            <button type="button" disabled={busy} onClick={() => run('send-client')} className="flex flex-col items-start gap-1 rounded-xl border-2 border-[#7B4FE0] bg-white p-3 text-left hover:bg-[#F3EEFC] disabled:opacity-60">
+                                <span className="flex items-center gap-1.5 text-sm font-semibold text-[#7B4FE0]"><Send className="h-3.5 w-3.5" />Al cliente</span>
+                                <span className="text-xs leading-snug text-[#5F626B]">Passa in «In attesa cliente».</span>
+                            </button>
+                        </div>
+                        {needsAttachmentToSend(pending.task) && (
+                            <>
+                                <label className="flex flex-col gap-1 text-xs text-[#5F626B]">Link a cosa va visto (facoltativo)<input type="url" value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} placeholder="https://… (Drive, Canva, bozza del sito)" className="h-10 rounded-lg border border-[#DCD8CE] px-3 text-sm text-[#141518]" /></label>
+                                {form.url.trim() && <label className="flex flex-col gap-1 text-xs text-[#5F626B]">Nome (facoltativo)<input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Bozza v2" className="h-10 rounded-lg border border-[#DCD8CE] px-3 text-sm text-[#141518]" /></label>}
+                            </>
+                        )}
+                        <div className="flex justify-end"><button type="button" disabled={busy} onClick={() => setPending(null)} className="h-9 rounded-lg px-3 text-sm font-semibold text-[#5F626B] hover:bg-[#F3F1EB]">Annulla</button></div>
+                    </div>
+                ) : (<>
                 <DecisionBody task={pending.task} decision={pending.decision} form={form} setForm={setForm} />
                 <div className="flex justify-end gap-2 pt-2">
                     <button type="button" disabled={busy} onClick={() => setPending(null)} className="h-9 rounded-lg px-3 text-sm font-semibold text-[#5F626B] hover:bg-[#F3F1EB]">Annulla</button>
-                    <button type="button" disabled={busy} onClick={run} className={cn('h-9 rounded-lg px-4 text-sm font-semibold text-white disabled:opacity-60', pending.decision === 'delete' || pending.decision === 'reject' ? 'bg-[#C4442A] hover:bg-[#A93A23]' : pending.decision === 'approve' ? 'bg-[#1F8A5B] hover:bg-[#19744C]' : 'bg-[#141518] hover:bg-[#2B2D33]')}>{busy ? 'Un attimo…' : DECISION_LABEL[pending.decision]}</button>
+                    <button type="button" disabled={busy} onClick={() => run()} className={cn('h-9 rounded-lg px-4 text-sm font-semibold text-white disabled:opacity-60', pending.decision === 'delete' || pending.decision === 'reject' ? 'bg-[#C4442A] hover:bg-[#A93A23]' : pending.decision === 'approve' ? 'bg-[#1F8A5B] hover:bg-[#19744C]' : 'bg-[#141518] hover:bg-[#2B2D33]')}>{busy ? 'Un attimo…' : DECISION_LABEL[pending.decision]}</button>
                 </div>
+                </>)}
             </DialogContent>
         </Dialog>
     ) : null;
