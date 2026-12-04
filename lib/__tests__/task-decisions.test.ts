@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { approvalAttachment, availableDecisions, needsAttachmentToSend, rejectionUpdate } from '@/lib/task-decisions';
+import { approvalAttachment, availableDecisions, needsAttachmentToSend, rejectionOf, rejectionUpdate } from '@/lib/task-decisions';
 
 const staff = { canApprove: false, isAdmin: false };
 const pm = { canApprove: true, isAdmin: false };
@@ -46,5 +46,17 @@ describe('rejectionUpdate', () => {
         expect(u).toEqual({ status: 'Da Fare', rejectionReason: 'troppo piccolo', attachments: [{ url: 'b', filename: 'b', date: '' }], reworkCount: 2, dueDate: '2026-12-10' });
         expect(rejectionUpdate({}, 'x').reworkCount).toBe(1);
         expect(rejectionUpdate({}, 'x')).not.toHaveProperty('dueDate');
+    });
+});
+
+describe('rejectionOf', () => {
+    it('segnala i task rifiutati finché ci si lavora sopra', () => {
+        expect(rejectionOf({ status: 'Da Fare', rejectionReason: ' Cambia il colore ', reworkCount: 2 })).toEqual({ times: 2, reason: 'Cambia il colore' });
+        expect(rejectionOf({ status: 'In Lavorazione', rejectionReason: 'x' })).toEqual({ times: 1, reason: 'x' });
+    });
+    it('niente se non è stato rifiutato o se è già ripartito per l\'approvazione', () => {
+        expect(rejectionOf({ status: 'Da Fare', rejectionReason: '' })).toBeNull();
+        expect(rejectionOf({ status: 'In Approvazione', rejectionReason: 'x', reworkCount: 1 })).toBeNull();
+        expect(rejectionOf({ status: 'Approvato', rejectionReason: 'x' })).toBeNull();
     });
 });

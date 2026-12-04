@@ -7,6 +7,7 @@
 import type { CalendarActivity, Task } from './data';
 import { agendaBetween, type AgendaItem } from './agenda';
 import { isAssignedTo } from './task-people';
+import { isAllDay } from './activity-people';
 import { isClosedTask, isWaitingOnClient, CLIENT_WAIT_REMINDER_DAYS } from './task-model';
 import { taskSince } from './staff-todo';
 import { dueDay, localDay } from './cruscotto';
@@ -137,6 +138,12 @@ const hm = (iso: string) => { const d = new Date(iso); return `${String(d.getHou
  * aspettano la sua approvazione (quelli che ha assegnato lei, in approvazione), le attività ancora da venire.
  * Con `userId` null (tutta la squadra) le approvazioni sono tutte quelle aperte.
  */
+/** L'etichetta di un blocco di attività: l'ora d'inizio, o «Tutto il giorno». */
+const blockLabel = (a: AgendaItem) => (isAllDay(a.startIso, a.endIso) ? 'Tutto il giorno' : hm(a.startIso));
+
+/** La giornata di lavoro, in minuti: quanto «pesa» un'attività di un giorno intero. */
+export const WORKDAY_MIN = 8 * 60;
+
 export function buildGiornata(tasks: Task[], activities: CalendarActivity[], userId: string | null, now: Date, opts: { canApprove: boolean; todayTasks: Task[] }): Giornata {
     const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const dayEnd = new Date(dayStart.getTime() + 86_400_000 - 1);
@@ -154,18 +161,25 @@ export function buildGiornata(tasks: Task[], activities: CalendarActivity[], use
     const waiting = opts.todayTasks.filter((t) => (t.status === 'In Approvazione' || t.status === 'In Approvazione Cliente') && !approveIds.has(t.id));
 
     const blocks: DayBlock[] = [];
-    if (past.length) blocks.push({ id: 'done', label: hm(past[0].startIso), activities: past, tasks: [] });
+    if (past.length) blocks.push({ id: 'done', label: blockLabel(past[0]), activities: past, tasks: [] });
     blocks.push({ id: 'now', label: 'Adesso', activities: [], tasks: working });
     if (approve.length) blocks.push({ id: 'approve', label: 'Da approvare', activities: [], tasks: approve });
     if (waiting.length) blocks.push({ id: 'waiting', label: 'In approvazione', activities: [], tasks: waiting });
-    if (future.length) blocks.push({ id: 'later', label: hm(future[0].startIso), activities: future, tasks: [] });
+    if (future.length) blocks.push({ id: 'later', label: blockLabel(future[0]), activities: future, tasks: [] });
 
     let done = 0, planned = 0;
     for (const t of opts.todayTasks) {
         const spent = Math.round((t.timeSpent || 0) / 60); const est = t.estimatedDuration || 0;
         done += spent; planned += Math.max(0, est - spent);
     }
-    const actMin = agenda.reduce((acc, a) => acc + Math.max(0, (new Date(a.endIso).getTime() - new Date(a.startIso).getTime()) / 60000), 0);
+    // Le attività contano per la parte che cade oggi; una «tutto il giorno» (o che copre l'intera giornata) vale la
+    // giornata di lavoro, non 24 ore
+    const actMin = agenda.reduce((acc, a) => {
+        if (isAllDay(a.startIso, a.endIso)) return acc + WORKDAY_MIN;
+        const s = Math.max(new Date(a.startIso).getTime(), dayStart.getTime());
+        const e = Math.min(new Date(a.endIso).getTime(), dayEnd.getTime() + 1);
+        return acc + Math.min(WORKDAY_MIN, Math.max(0, (e - s) / 60000));
+    }, 0);
     return { blocks, minutes: { done, planned, activities: Math.round(actMin) }, count: agenda.length + working.length + approve.length + waiting.length };
 }
 

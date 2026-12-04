@@ -155,7 +155,7 @@ export default function SchedaClientePage() {
             </header>
 
             {/* ───── Verdetto ───── */}
-            <section aria-label="Come va" className="bg-[#141518] px-8 py-6 text-[#F3F1EB]">
+            <section data-paper-keep aria-label="Come va" className="bg-[#141518] px-8 py-6 text-[#F3F1EB]">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="flex max-w-3xl flex-col gap-3">
                         <span className="flex items-center gap-3 text-sm text-[#B9BBC2]">

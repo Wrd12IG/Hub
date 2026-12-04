@@ -40,7 +40,7 @@ export function ClientMark({ client, name, size = 36, className }: { client?: Cl
         );
     }
     return (
-        <span className={cn('flex shrink-0 items-center justify-center overflow-hidden border border-[#ECE9E1] bg-white', className)} style={{ width: size, height: size, borderRadius: radius }}>
+        <span data-logo-tile className={cn('flex shrink-0 items-center justify-center overflow-hidden border border-[#ECE9E1] bg-white', className)} style={{ width: size, height: size, borderRadius: radius }}>
             {/* eslint-disable-next-line @next/next/no-img-element -- icone esterne di dimensioni minime, senza ottimizzazione */}
             <img src={src} alt="" width={size - 8} height={size - 8} loading="lazy" onError={() => setFailed((n) => n + 1)} style={{ objectFit: 'contain' }} />
         </span>

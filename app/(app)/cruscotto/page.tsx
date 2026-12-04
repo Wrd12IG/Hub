@@ -80,7 +80,7 @@ export default function CruscottoPage() {
     return (
         <div className="flex flex-col gap-6 pb-16">
             {/* ───── Fascia: verdetto e tessere ───── */}
-            <header className="bg-[#141518] px-8 py-7 text-[#F3F1EB]">
+            <header data-paper-keep className="bg-[#141518] px-8 py-7 text-[#F3F1EB]">
                 <div className="flex flex-wrap items-end justify-between gap-4">
                     <div className="flex max-w-3xl flex-col gap-2">
                         <span className="text-sm text-[#B9BBC2]">
@@ -398,7 +398,7 @@ function timeOf(iso: string, now: Date): string {
 function Skeleton() {
     return (
         <div className="flex animate-pulse flex-col gap-6 pb-16">
-            <div className="h-56 bg-[#141518]/90" />
+            <div data-paper-keep className="h-56 bg-[#141518]/90" />
             <div className="grid grid-cols-1 gap-5 px-8 xl:grid-cols-[minmax(0,1fr)_380px]">
                 <div className="flex flex-col gap-5"><div className="h-72 rounded-2xl bg-[#ECE9E1]" /><div className="h-40 rounded-2xl bg-[#ECE9E1]" /></div>
                 <div className="flex flex-col gap-5"><div className="h-56 rounded-2xl bg-[#ECE9E1]" /><div className="h-40 rounded-2xl bg-[#ECE9E1]" /></div>

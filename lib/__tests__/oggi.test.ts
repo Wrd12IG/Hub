@@ -95,6 +95,12 @@ describe('buildGiornata e quickDueOptions', () => {
         expect(buildGiornata(tasks, acts, 'me', now, { canApprove: false, todayTasks }).blocks.map((b) => b.id)).toEqual(['done', 'now', 'waiting', 'later']);
         expect(buildGiornata(tasks, acts, null, now, { canApprove: true, todayTasks }).blocks.find((b) => b.id === 'approve')!.tasks).toHaveLength(3);
     });
+    it('un\'attività di tutto il giorno vale la giornata di lavoro (8 h), non 24 ore', () => {
+        const allDay = a({ id: 'sh', startTime: new Date(2026, 11, 2, 0, 0).toISOString(), endTime: new Date(2026, 11, 2, 23, 59).toISOString() });
+        expect(buildGiornata([], [allDay], 'me', now, { canApprove: false, todayTasks: [] }).minutes.activities).toBe(480);
+        const long = a({ id: 'm', startTime: iso(7), endTime: new Date(2026, 11, 3, 11).toISOString() });
+        expect(buildGiornata([], [long], 'me', now, { canApprove: false, todayTasks: [] }).minutes.activities).toBe(480);
+    });
     it('scadenze rapide: domani, lunedì, fra una settimana', () => {
         const o = quickDueOptions(now).map((x) => x.label);
         expect(o).toEqual(['Domani', 'Lunedì', 'Fra una settimana']);
