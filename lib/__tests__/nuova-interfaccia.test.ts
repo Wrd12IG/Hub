@@ -64,11 +64,10 @@ describe('visibleAreas', () => {
 });
 
 describe('pilota della nuova interfaccia', () => {
-    it('riconosce Giada e Roberto per e-mail, e chi ha il flag', () => {
+    it('la vede tutto lo staff, salvo chi ha nuovaInterfaccia: false', () => {
         expect(inPilota({ email: 'Giada.wrdigital@outlook.com' })).toBe(true);
-        expect(inPilota({ email: 'roberto@wrdigital.it' })).toBe(true);
-        expect(inPilota({ email: 'valeria@wrdigital.it' })).toBe(false);
-        expect(inPilota({ email: 'valeria@wrdigital.it', nuovaInterfaccia: true })).toBe(true);
+        expect(inPilota({ email: 'valeria@wrdigital.it' })).toBe(true);
+        expect(inPilota({ email: 'valeria@wrdigital.it', nuovaInterfaccia: false })).toBe(false);
         expect(inPilota(null)).toBe(false);
     });
     it('fuori dal pilota la nuova interfaccia non si accende, nemmeno sulle pagine solo-nuove', () => {
