@@ -203,7 +203,7 @@ export default function LavoroPage() {
                                     {people.slice(0, 3).map((u) => <Avatar key={u.id} className="h-6 w-6 ring-2 ring-white"><AvatarImage src={getUserAvatar(u)} alt="" /><AvatarFallback className="text-[9px]">{getInitials(u.name)}</AvatarFallback></Avatar>)}
                                     {people.length > 3 && <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#ECE9E1] text-[10px] font-semibold ring-2 ring-white">+{people.length - 3}</span>}
                                 </span>
-                                {!mine && people.length === 1 && <span className="text-xs text-[#5F626B]">{people[0].name.split(' ')[0]}</span>}
+                                {(!mine || !people.some((u) => u.id === currentUser.id)) && people.length === 1 && <span className="text-xs text-[#5F626B]">{mine ? 'a ' : ''}{people[0].name.split(' ')[0]}</span>}
                             </span>
                         )}
                         {col !== 'done' && <DecisionButtons task={t} decisions={decisionsFor(t).filter((d) => d !== 'delete' && d !== 'send-client')} ask={ask} compact />}
