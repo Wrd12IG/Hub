@@ -4,24 +4,44 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Download, Loader2 } from 'lucide-react'
 import { ReportSectionNav } from '@/components/report-section-nav'
+import { ClientMark } from '@/components/client-mark'
 import { useAuthFetch } from '@/hooks/useAuthFetch'
 import { useLayoutData } from '@/app/(app)/layout-context'
-import { monthLabel, shiftMonth } from '@/lib/kpi-compute'
+import { formatDelta, formatValue, monthLabel, shiftMonth } from '@/lib/kpi-compute'
 import { KPI_PROFILES, PROFILE_DEFS, type KpiProfile } from '@/lib/kpi-profiles'
-import { buildProfileOverview, cellText, deltaText, overviewToCsv, type OverviewClient, type SnapshotMap } from '@/lib/kpi-overview'
+import { buildProfileOverview, cellText, cellTint, columnSummary, deltaText, overviewHeadline, overviewToCsv, type OverviewClient, type SnapshotMap } from '@/lib/kpi-overview'
 import { isAdminRole } from '@/lib/report-nav'
+import { cn } from '@/lib/utils'
+
+/*
+ * KPI per profilo (versione del 4 dicembre): i clienti dello stesso tipo affiancati in una mappa a colori. Ogni cella ha il
+ * valore del mese e la variazione sul mese prima; il fondo è verde se il KPI migliora, rosso se peggiora, più intenso quanto
+ * più si muove. In testa la riga «tutto il profilo» (somma per conteggi ed euro, mediana per il resto).
+ */
 
 const MONTHS_SHOWN = 6
-
-const toneClass = { good: 'text-emerald-600 dark:text-emerald-400', bad: 'text-red-600 dark:text-red-400', neutral: 'text-muted-foreground' } as const
+const card = 'rounded-2xl border border-[#DCD8CE] bg-white'
+const btn = 'inline-flex h-9 items-center gap-2 rounded-[10px] border border-[#DCD8CE] bg-white px-3 text-[13px] font-semibold hover:bg-[#FAF9F5] disabled:cursor-not-allowed disabled:opacity-50'
+const toneCls = { good: 'text-[#1F8A5B]', bad: 'text-[#C4442A]', neutral: 'text-[#7E818A]' } as const
 
 function currentMonthKey(): string {
   const d = new Date()
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
 }
 
+function Seg<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: { value: T; label: string }[] }) {
+  return (
+    <div className="flex flex-wrap rounded-full border border-[#DCD8CE] bg-white p-[3px]">
+      {options.map((o) => (
+        <button key={o.value} type="button" onClick={() => onChange(o.value)} aria-pressed={value === o.value}
+          className={cn('rounded-full px-3 py-1 text-[13px] font-semibold', value === o.value ? 'bg-[#141518] text-white' : 'text-[#5F626B] hover:text-[#141518]')}>{o.label}</button>
+      ))}
+    </div>
+  )
+}
+
 export default function KpiPerProfiloPage() {
-  const { currentUser } = useLayoutData()
+  const { currentUser, clientsById } = useLayoutData()
   const { authFetch } = useAuthFetch()
   const cur = useMemo(currentMonthKey, [])
   const months = useMemo(() => Array.from({ length: MONTHS_SHOWN }, (_, i) => shiftMonth(cur, -i)), [cur])
@@ -30,6 +50,7 @@ export default function KpiPerProfiloPage() {
   const [data, setData] = useState<{ clients: OverviewClient[]; snapshots: SnapshotMap } | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [sortBy, setSortBy] = useState<string | null>(null)
   const request = useRef(0) // una risposta vecchia non deve coprire quella nuova
 
   const isAdmin = isAdminRole(currentUser?.role)
@@ -50,8 +71,15 @@ export default function KpiPerProfiloPage() {
   }, [authFetch])
 
   useEffect(() => { if (isAdmin) load(profile, month) }, [isAdmin, profile, month, load])
+  useEffect(() => { setSortBy(null) }, [profile])
 
   const overview = useMemo(() => (data ? buildProfileOverview({ profile, month, clients: data.clients, snapshots: data.snapshots }) : null), [data, profile, month])
+  const rows = useMemo(() => {
+    if (!overview) return []
+    const withData = overview.rows.filter((r) => r.hasSnapshot), without = overview.rows.filter((r) => !r.hasSnapshot)
+    if (sortBy) withData.sort((a, b) => (b.cells[sortBy]?.vsPrev?.value ?? -Infinity) - (a.cells[sortBy]?.vsPrev?.value ?? -Infinity))
+    return [...withData, ...without]
+  }, [overview, sortBy])
 
   const download = () => {
     if (!overview) return
@@ -63,89 +91,99 @@ export default function KpiPerProfiloPage() {
   }
 
   if (!currentUser) return null
-  if (!isAdmin) return <p className="p-6 text-sm text-muted-foreground">Pagina riservata agli amministratori.</p>
+  if (!isAdmin) return <p className="p-6 text-sm text-[#5F626B]">Pagina riservata agli amministratori.</p>
 
   const def = PROFILE_DEFS[profile]
   const partial = overview?.rows.find((r) => r.partialDays !== null)?.partialDays ?? null
+  const h = overview ? overviewHeadline(overview) : null
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 p-4 md:p-6">
+    <div className="flex flex-col gap-5">
       <ReportSectionNav />
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">KPI per profilo</h1>
-          <p className="text-sm text-muted-foreground">I clienti dello stesso tipo affiancati, con i KPI del loro profilo. Sono i numeri già calcolati per «Andamento clienti» e per la mail mensile.</p>
-        </div>
-        <button onClick={download} disabled={!overview || overview.withData === 0} className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-background px-3 text-sm font-medium hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50">
-          <Download className="h-4 w-4" /> Scarica CSV
-        </button>
+
+      <header className="flex flex-col gap-1.5">
+        <span className="text-[13px] text-[#7E818A]">{def.label} · {monthLabel(month)}{month === cur ? ' (in corso)' : ''}</span>
+        <h1 className="max-w-5xl text-[30px] font-semibold leading-[1.15] tracking-[-0.8px]">
+          {loading || !h ? 'Sto leggendo i numeri…' : overview!.total === 0 ? `Nessun cliente con il profilo «${def.label}».` : (
+            <>{h.main}.{h.firstLabel && (h.up || h.down) ? <> Sul {h.firstLabel.toLowerCase()}: {h.up > 0 && <span className="text-[#1F8A5B]">{h.up} migliorano</span>}{h.up > 0 && h.down > 0 ? ', ' : ''}{h.down > 0 && <span className="text-[#C4442A]">{h.down} peggiorano</span>}.</> : null}</>
+          )}
+        </h1>
+        <p className="max-w-3xl text-sm text-[#5F626B]">{def.description} Verde = migliora sul mese prima, rosso = peggiora, più intenso quanto più si muove. Clic sul nome di un KPI per mettere in cima chi cresce di più.</p>
+      </header>
+
+      <div className="flex flex-wrap items-center gap-2.5">
+        <Seg value={profile} onChange={setProfile} options={KPI_PROFILES.map((p) => ({ value: p, label: PROFILE_DEFS[p].label }))} />
+        <Seg value={month} onChange={setMonth} options={months.slice().reverse().map((m) => ({ value: m, label: `${monthLabel(m).replace(/ \d{4}$/, '')}${m === cur ? ' (in corso)' : ''}` }))} />
+        <span className="flex-1" />
+        <button onClick={download} disabled={!overview || overview.withData === 0} className={btn}><Download className="h-4 w-4" /> Scarica CSV</button>
       </div>
 
-      <div className="space-y-2">
-        <div role="tablist" aria-label="Profilo" className="flex flex-wrap gap-1.5">
-          {KPI_PROFILES.map((p) => (
-            <button key={p} role="tab" aria-selected={p === profile} onClick={() => setProfile(p)} className={`rounded-full border px-3 py-1 text-xs font-medium ${p === profile ? 'border-primary bg-primary text-primary-foreground' : 'border-border hover:bg-accent'}`}>{PROFILE_DEFS[p].label}</button>
-          ))}
-        </div>
-        <p className="text-xs text-muted-foreground">{def.description}</p>
-        <div role="tablist" aria-label="Mese" className="flex flex-wrap gap-1.5 pt-1">
-          {months.map((m) => (
-            <button key={m} role="tab" aria-selected={m === month} onClick={() => setMonth(m)} className={`rounded-full border px-3 py-1 text-xs font-medium ${m === month ? 'border-primary bg-primary text-primary-foreground' : 'border-border hover:bg-accent'}`}>{monthLabel(m)}{m === cur ? ' (in corso)' : ''}</button>
-          ))}
-        </div>
-      </div>
+      {error && <p role="alert" className="text-sm text-[#C4442A]">{error}</p>}
+      {loading && <p className="flex items-center gap-2 text-sm text-[#5F626B]"><Loader2 className="h-4 w-4 animate-spin" /> Carico i dati…</p>}
 
-      {loading && <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Carico i dati…</p>}
-      {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
-
-      {overview && !loading && (
-        <>
-          {overview.total === 0 && (
-            <p className="rounded-xl border border-dashed border-border p-6 text-sm text-muted-foreground">Nessun cliente attivo ha il profilo «{def.label}». Il profilo si sceglie da Admin → Clienti.</p>
-          )}
-
-          {overview.total > 0 && (
-            <p className="text-xs text-muted-foreground">
-              {overview.withData} clienti su {overview.total} hanno i numeri di {monthLabel(month)}. Gli altri vanno calcolati da <Link href="/andamento-clienti" className="underline">Andamento clienti</Link>, ma solo se entrano nella <Link href="/admin/report-mensile" className="underline">mail mensile</Link> («Nella mail» acceso).
-              {partial !== null && <> Mese in corso: i numeri sono dei primi {partial} giorni.</>}
-            </p>
-          )}
-
-          {overview.total > 0 && (
-            <div className="overflow-x-auto rounded-xl border border-border">
-              <table className="w-full text-sm">
-                <thead className="bg-muted/40 text-xs text-muted-foreground">
-                  <tr>
-                    <th className="px-3 py-2 text-left font-medium">Cliente</th>
-                    {overview.columns.map((c) => <th key={c.id} className="px-3 py-2 text-right font-medium">{c.label}</th>)}
-                  </tr>
-                </thead>
-                <tbody>
-                  {overview.rows.map((r) => (
-                    <tr key={r.clientId} className="border-t border-border/60">
-                      <td className="px-3 py-1.5"><Link href={`/clients/${encodeURIComponent(r.clientId)}`} className="font-medium hover:underline">{r.name}</Link></td>
-                      {r.hasSnapshot
-                        ? overview.columns.map((c) => {
-                            const k = r.cells[c.id]
-                            const tone = k?.vsPrev && !k.vsPrev.small ? k.vsPrev.tone : 'neutral'
-                            return (
-                              <td key={c.id} className="px-3 py-1.5 text-right [font-variant-numeric:tabular-nums]" title={k?.value === null ? k?.missing : k?.kind === 'proxy' ? 'Stima della piattaforma: manca il dato reale.' : undefined}>
-                                <div>{cellText(k)}</div>
-                                <div className={`text-[11px] ${toneClass[tone]}`}>{deltaText(k)}</div>
-                              </td>
-                            )
-                          })
-                        : <td colSpan={Math.max(1, overview.columns.length)} className="px-3 py-1.5 text-right text-xs text-muted-foreground">{r.inMail === false ? 'Non è nella mail mensile' : 'Da calcolare'}</td>}
-                    </tr>
+      {overview && !loading && overview.total > 0 && (
+        <section aria-label="Mappa dei KPI" className={cn(card, 'overflow-hidden')}>
+          <div className="overflow-x-auto">
+            <table className="w-full border-separate border-spacing-0 text-sm">
+              <thead>
+                <tr className="text-xs text-[#7E818A]">
+                  <th className="sticky left-0 z-10 min-w-[220px] border-b border-[#ECE9E1] bg-white px-4 py-3 text-left font-medium">Cliente</th>
+                  {overview.columns.map((c, i) => (
+                    <th key={c.id} className="min-w-[118px] border-b border-[#ECE9E1] px-3 py-3 text-right font-medium">
+                      <button type="button" onClick={() => setSortBy(sortBy === c.id ? null : c.id)} className={cn('inline-flex items-center gap-1 text-right hover:text-[#141518]', sortBy === c.id && 'font-semibold text-[#141518]')} title="Metti in cima chi cresce di più">
+                        {c.label}{i === 0 && <span className="rounded bg-[#FFF6D1] px-1 text-[10px] font-bold text-[#8A6A00]">principale</span>}{sortBy === c.id ? ' ↓' : ''}
+                      </button>
+                    </th>
                   ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-
-          {overview.withData > 0 && <p className="text-[11px] text-muted-foreground">Sotto ogni numero, la variazione rispetto al mese prima (grigia se la base è troppo piccola per un giudizio). «~» è una stima della piattaforma, «—» un dato che manca.</p>}
-          {profile === 'auto' && <p className="text-[11px] text-muted-foreground">Imbuto, marca e provenienza dei lead (dagli Sheet) sono in <Link href="/kpi-concessionari" className="underline">KPI concessionari</Link>.</p>}
-        </>
+                </tr>
+                {overview.withData > 1 && (
+                  <tr className="bg-[#FAF9F5]">
+                    <th className="sticky left-0 z-10 border-b border-[#ECE9E1] bg-[#FAF9F5] px-4 py-2.5 text-left text-[13px] font-semibold">Tutto il profilo</th>
+                    {overview.columns.map((c) => {
+                      const s = columnSummary(overview, c)
+                      const d = s.value !== null && s.previous ? ((s.value - s.previous) / s.previous) * 100 : null
+                      return (
+                        <th key={c.id} className="border-b border-[#ECE9E1] px-3 py-2.5 text-right font-normal">
+                          <div className="text-[13px] font-semibold">{s.value === null ? '—' : formatValue(s.value, c.unit)}</div>
+                          <div className="text-[11px] text-[#7E818A]">{s.label}{d !== null ? ` · ${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d).toLocaleString('it-IT', { maximumFractionDigits: Math.abs(d) < 10 ? 1 : 0 })}%` : ''}</div>
+                        </th>
+                      )
+                    })}
+                  </tr>
+                )}
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.clientId} className="group">
+                    <td className="sticky left-0 z-10 border-b border-[#ECE9E1] bg-white px-4 py-2.5 group-hover:bg-[#FAF9F5]">
+                      <Link href={`/clienti/${encodeURIComponent(r.clientId)}`} className="flex items-center gap-2.5 hover:underline">
+                        <ClientMark client={clientsById[r.clientId]} name={r.name} size={28} />
+                        <span className="truncate text-[13.5px] font-semibold">{r.name}</span>
+                      </Link>
+                    </td>
+                    {r.hasSnapshot
+                      ? overview.columns.map((c) => {
+                          const k = r.cells[c.id]
+                          const tone = k?.vsPrev && !k.vsPrev.small ? k.vsPrev.tone : 'neutral'
+                          return (
+                            <td key={c.id} className="border-b border-l border-[#ECE9E1] px-3 py-2 text-right [font-variant-numeric:tabular-nums]" style={{ background: cellTint(k) }}
+                              title={k?.value === null ? k?.missing : k?.kind === 'proxy' ? 'Stima della piattaforma: manca il dato reale.' : k?.vsYoy ? `Sull'anno prima: ${formatDelta(k.vsYoy, k.unit)}` : undefined}>
+                              <div className="text-[13.5px] font-semibold">{cellText(k)}</div>
+                              <div className={cn('text-[11px] font-semibold', toneCls[tone])}>{deltaText(k)}</div>
+                            </td>
+                          )
+                        })
+                      : <td colSpan={Math.max(1, overview.columns.length)} className="border-b border-[#ECE9E1] px-3 py-2.5 text-right text-xs text-[#7E818A]">{r.inMail === false ? 'Non è nella mail mensile, quindi non si calcola' : <>Da calcolare in <Link href="/andamento-clienti" className="font-semibold text-[#8A6A00] hover:underline">Andamento clienti</Link></>}</td>}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="border-t border-[#ECE9E1] px-4 py-3 text-xs text-[#7E818A]">
+            «~» stima della piattaforma, «—» dato che manca; variazione grigia = base troppo piccola per un giudizio.{partial !== null && <> Mese in corso: numeri dei primi {partial} giorni.</>}
+            {profile === 'auto' && <> Imbuto, marca e provenienza dei lead sono in <Link href="/kpi-concessionari" className="font-semibold text-[#8A6A00] hover:underline">KPI concessionari</Link>.</>}
+          </p>
+        </section>
       )}
     </div>
   )
