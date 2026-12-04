@@ -110,8 +110,8 @@ export interface Area {
 
 /** Le sei aree della nuova sidebar, più il Cruscotto in testa: ogni pagina dell'Hub di oggi ha una casa in una di queste. */
 export const AREAS: Area[] = [
-    { id: 'cruscotto', label: 'Cruscotto', href: '/cruscotto', also: [], tone: 'amber', permission: '/cruscotto' },
-    { id: 'oggi', label: 'Oggi', href: '/oggi', also: ['/dashboard', '/focus'], tone: 'amber', permission: '/oggi' },
+    { id: 'cruscotto', label: 'Cruscotto', href: '/cruscotto', also: [], tone: 'amber' }, // per tutto lo staff
+    { id: 'oggi', label: 'Oggi', href: '/oggi', also: ['/dashboard', '/focus'], tone: 'amber' }, // per tutto lo staff
     { id: 'clienti', label: 'Clienti', href: '/clienti', also: ['/clients', '/briefs', '/andamento-clienti', '/kpi-concessionari'], tone: 'neutral', permission: '/clienti' },
     { id: 'lavoro', label: 'Lavoro', href: '/lavoro', also: ['/tasks', '/projects', '/calendar', '/calendario', '/calendari', '/absences'], tone: 'amber', permission: '/lavoro' },
     { id: 'contenuti', label: 'Contenuti', href: '/editorial-plan', also: ['/import-editorial', '/social-strategies', '/documents', '/assets'], tone: 'blue', permission: '/editorial-plan' },
