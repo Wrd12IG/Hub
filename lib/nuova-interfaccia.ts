@@ -16,15 +16,12 @@ const ALWAYS_NEW = ['/cruscotto', '/oggi', '/clienti', '/lavoro', '/calendar', '
 const NEVER_NEW_PREFIX = ['/clients/'];
 
 /**
- * Chi vede la nuova interfaccia mentre è in prova: per ora solo Giada e Roberto (per e-mail), più chi ha
- * `nuovaInterfaccia: true` sul proprio documento utente. Gli altri colleghi restano sulla classica, senza interruttore.
+ * Chi vede la nuova interfaccia: da dicembre 2026 tutto lo staff (prima solo Giada e Roberto in prova).
+ * Per escludere qualcuno e lasciarlo sulla classica basta `nuovaInterfaccia: false` sul suo documento utente.
  */
-const PILOTA_EMAILS = ['giada.wrdigital@outlook.com', 'roberto@wrdigital.it'];
-
 export function inPilota(user: { email?: string | null; nuovaInterfaccia?: boolean } | null | undefined): boolean {
     if (!user) return false;
-    if (user.nuovaInterfaccia === true) return true;
-    return PILOTA_EMAILS.includes((user.email || '').trim().toLowerCase());
+    return user.nuovaInterfaccia !== false;
 }
 
 /** Le pagine che esistono solo nella nuova interfaccia e la loro gemella classica, per chi non è nel pilota. */

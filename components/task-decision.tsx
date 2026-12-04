@@ -58,9 +58,10 @@ export function useTaskDecision(onDone?: (task: Task, decision: TaskDecision) =>
                 const status = decision === 'send-client' ? 'In Approvazione Cliente' : 'In Approvazione';
                 if (isTimerRunning(task.id)) stopTimer(task.id);
                 const data: Partial<Task> = { status };
-                if (needsAttachmentToSend(task)) {
+                // Il link è facoltativo: se c'è dev'essere valido, se manca si manda lo stesso (es. una verifica senza bozza)
+                if (needsAttachmentToSend(task) && form.url.trim()) {
                     const att = approvalAttachment(form.url, form.name, currentUser.id, new Date());
-                    if (!att) { toast.error('Incolla un link valido (https://…) a ciò che va approvato.'); setBusy(false); return; }
+                    if (!att) { toast.error('Il link non è valido: deve iniziare con https://… (o lascialo vuoto).'); setBusy(false); return; }
                     data.attachments = [...(task.attachments || []), att];
                 }
                 await updateTask(task.id, data, currentUser.id, canApprove, true);
@@ -111,8 +112,8 @@ function DecisionBody({ task, decision, form, setForm }: { task: Task; decision:
         <div className="flex flex-col gap-3 pt-1">
             {(decision === 'send-approval' || decision === 'send-client') && (needsAttachmentToSend(task) ? (
                 <>
-                    <p className="text-sm">Serve il link a ciò che va approvato (Drive, Canva, bozza del sito…).</p>
-                    <label className="flex flex-col gap-1 text-xs text-[#5F626B]">Link<input type="url" autoFocus value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} placeholder="https://…" className="h-10 rounded-lg border border-[#DCD8CE] px-3 text-sm text-[#141518]" /></label>
+                    <p className="text-sm">Se c'è qualcosa da vedere, incolla il link (Drive, Canva, bozza del sito…). Altrimenti manda e basta.</p>
+                    <label className="flex flex-col gap-1 text-xs text-[#5F626B]">Link (facoltativo)<input type="url" autoFocus value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} placeholder="https://…" className="h-10 rounded-lg border border-[#DCD8CE] px-3 text-sm text-[#141518]" /></label>
                     <label className="flex flex-col gap-1 text-xs text-[#5F626B]">Nome (facoltativo)<input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Bozza v2" className="h-10 rounded-lg border border-[#DCD8CE] px-3 text-sm text-[#141518]" /></label>
                 </>
             ) : <p className="text-sm">{decision === 'send-client' ? 'Il task passa in «In attesa cliente» e chi segue il cliente riceve l\'avviso.' : 'Il task passa in «In Approvazione» con gli allegati già presenti.'}</p>)}
