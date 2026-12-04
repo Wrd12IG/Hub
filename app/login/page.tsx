@@ -63,7 +63,7 @@ export default function LoginPage() {
                     title: "Login effettuato",
                     description: "Benvenuto in W[r]Digital Hub!",
                 });
-                router.push('/dashboard');
+                router.push('/oggi');
             } else {
                 toast({
                     title: "Errore di accesso",
