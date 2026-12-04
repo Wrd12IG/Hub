@@ -26,6 +26,10 @@ describe('buildBoard', () => {
         expect(b.done.map((t) => t.title)).toEqual(['chiuso ieri']);
         expect(b.overdue).toBe(2);
     });
+    it('«i miei» comprende anche i task che ho dato ad altri', () => {
+        const b = buildBoard([task({ title: 'dato a rebecca', assignedUserId: 'r', createdBy: 'g' }), task({ title: 'di altri', assignedUserId: 'r', createdBy: 'x' })], 'g', now);
+        expect(b.todo.map((t) => t.title)).toEqual(['dato a rebecca']);
+    });
     it('per la squadra prende tutti', () => {
         expect(buildBoard(tasks, null, now).todo).toHaveLength(3);
     });

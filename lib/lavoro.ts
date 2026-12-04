@@ -35,7 +35,8 @@ export function buildBoard(tasks: Task[], userId: string | null, now: Date): Boa
     const weekAgo = new Date(now.getTime() - 7 * 86_400_000).toISOString();
     for (const t of tasks) {
         if (isArchivedTask(t)) continue;
-        if (userId && !isAssignedTo(t, userId)) continue;
+        // «I miei» = quelli che faccio io e quelli che ho dato ad altri (chi assegna deve vederli sulla sua lavagna)
+        if (userId && !isAssignedTo(t, userId) && t.createdBy !== userId) continue;
         if (t.status === 'Approvato') {
             const at = t.statusChangedAt ?? t.updatedAt;
             if (at && at >= weekAgo) b.done.push(t);
