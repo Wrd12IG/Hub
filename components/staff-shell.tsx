@@ -7,7 +7,7 @@ import { useTheme } from 'next-themes';
 import { Bell, ChevronDown, MessageSquare, Search } from 'lucide-react';
 import { useLayoutData } from '@/app/(app)/layout-context';
 import { useCommandMenu } from '@/components/command-menu';
-import { AREAS, NUOVA_INTERFACCIA_KEY, areaOf, visibleAreas, type Area } from '@/lib/nuova-interfaccia';
+import { AREAS, NUOVA_INTERFACCIA_KEY, switchOnFromStorage, areaOf, visibleAreas, type Area } from '@/lib/nuova-interfaccia';
 import { isAdminUser } from '@/lib/roles';
 import type { RolePermissions } from '@/lib/data';
 import { cn, getInitials, getUserAvatar } from '@/lib/utils';
@@ -66,12 +66,12 @@ export function useNuovaInterfacciaSwitch(): [boolean, (on: boolean) => void, bo
     const [on, setOn] = useState(false);
     const [ready, setReady] = useState(false);
     useEffect(() => {
-        try { setOn(window.localStorage.getItem(NUOVA_INTERFACCIA_KEY) === '1'); } catch { /* storage non disponibile */ }
+        setOn(switchOnFromStorage());
         setReady(true);
     }, []);
     const set = useCallback((v: boolean) => {
         setOn(v);
-        try { if (v) window.localStorage.setItem(NUOVA_INTERFACCIA_KEY, '1'); else window.localStorage.removeItem(NUOVA_INTERFACCIA_KEY); } catch { /* idem */ }
+        try { window.localStorage.setItem(NUOVA_INTERFACCIA_KEY, v ? '1' : '0'); } catch { /* storage non disponibile */ }
     }, []);
     return [on, set, ready];
 }

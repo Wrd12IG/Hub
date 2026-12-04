@@ -48,7 +48,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import Link from 'next/link';
 import { playSound } from '@/lib/sounds';
-import { NUOVA_INTERFACCIA_KEY, inPilota, taskLinkRedirect } from '@/lib/nuova-interfaccia';
+import { inPilota, switchOnFromStorage, taskLinkRedirect } from '@/lib/nuova-interfaccia';
 import { EmptyTasksState, EmptySearchState } from '@/components/ui/empty-state';
 import { SkeletonTaskBoard, SkeletonTaskList } from '@/components/ui/skeleton-card';
 import TaskGanttChart from '@/components/task-gantt-chart';
@@ -855,7 +855,7 @@ export function TasksPageContent({ forcedClientId }: { forcedClientId?: string }
         // Con la nuova interfaccia accesa, il link a un task (notifiche, mail, ⌘K) si apre nella Lavagna
         if (taskIdFromUrl && currentUser) {
             let switchOn = false;
-            try { switchOn = window.localStorage.getItem(NUOVA_INTERFACCIA_KEY) === '1'; } catch { /* storage non disponibile */ }
+            switchOn = switchOnFromStorage();
             const to = taskLinkRedirect(new URLSearchParams(searchParams.toString()), { switchOn: switchOn && inPilota(currentUser), isClientUser: currentUser.role === 'Cliente' });
             if (to) { router.replace(to); return; }
         }

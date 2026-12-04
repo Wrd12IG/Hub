@@ -9,6 +9,11 @@
 /** Chiave in localStorage: '1' = nuova interfaccia su tutte le pagine staff. Assente = classica (tranne il Cruscotto). */
 export const NUOVA_INTERFACCIA_KEY = 'hub:nuova-interfaccia';
 
+/** L'interruttore «Nuova interfaccia ovunque» è acceso salvo che la persona l'abbia spento ('0' nel browser). */
+export function switchOnFromStorage(): boolean {
+    try { return window.localStorage.getItem(NUOVA_INTERFACCIA_KEY) !== '0'; } catch { return true; }
+}
+
 /** Le pagine che hanno SOLO la nuova interfaccia, a prescindere dall'interruttore: sono nate dentro di lei. */
 const ALWAYS_NEW = ['/cruscotto', '/oggi', '/clienti', '/lavoro', '/calendar', '/calendario', '/calendari', '/projects', '/absences'];
 
