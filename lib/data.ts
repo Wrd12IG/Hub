@@ -27,6 +27,8 @@ export interface User {
     nuovaInterfaccia?: boolean;
     /** I colori che questa persona vede nel form delle attività (lib/palette.ts); assente = tavolozza di base. */
     colorPalette?: string[];
+    /** Cosa fa in agenzia (lib/mansioni.ts): decide cosa mostra il suo Cruscotto, non cosa può aprire. */
+    mansione?: 'Account' | 'Graphic designer' | 'Content creator';
 }
 
 export interface Client {

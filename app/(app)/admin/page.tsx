@@ -105,6 +105,7 @@ import { useAuthFetch } from '@/hooks/useAuthFetch';
 import { SYSTEM_STATUSES, SYSTEM_FORMATS, isSystemRow } from '@/lib/actions';
 import type { ClientImpact } from '@/lib/client-delete';
 import { Label } from '@/components/ui/label';
+import { isMansione } from '@/lib/mansioni';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
@@ -428,6 +429,7 @@ function AdminPageContent() {
                         salary: parseFloat(String(data.salary).replace(',', '.')) || 0,
                         hourlyRate: parseFloat(String(data.hourlyRate).replace(',', '.')) || 0,
                         avatar: (data.avatar as string)?.trim() || undefined,
+                        ...(isMansione(data.mansione) && data.role !== 'Cliente' ? { mansione: data.mansione } : {}),
                     };
                     const result = await handleCreateUser(newUser, data.password);
                     if (!result.success && result.error) {
@@ -457,6 +459,7 @@ function AdminPageContent() {
                         salary: parseFloat(String(data.salary).replace(',', '.')) || 0,
                         hourlyRate: parseFloat(String(data.hourlyRate).replace(',', '.')) || 0,
                         avatar: (data.avatar as string)?.trim() || undefined,
+                        mansione: (isMansione(data.mansione) && data.role !== 'Cliente' ? data.mansione : null) as any,
                     };
                     await updateUser(editingUser.id, updatedUserData);
                     break;

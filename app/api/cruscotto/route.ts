@@ -5,6 +5,7 @@ import { isArchivedClient } from '@/lib/client-archive';
 import { isKpiProfile } from '@/lib/kpi-profiles';
 import { monthLabel, shiftMonth, type ClientMonthly } from '@/lib/kpi-compute';
 import { readMailSettings, readSnapshots } from '@/lib/monthly-mail-store';
+import type { ProductionItem } from '@/lib/mansioni';
 import { clientRow, portfolioTotals, sourceHealth, watchList, type CruscottoClient, type CruscottoPayload } from '@/lib/cruscotto';
 
 export const dynamic = 'force-dynamic';
@@ -90,6 +91,30 @@ export async function GET(request: NextRequest) {
             .sort((a, b) => b.at.localeCompare(a.at))
             .slice(0, 12);
 
+        // Produzione: i contenuti dei prossimi 21 giorni e quelli con modifiche chieste (per grafica e contenuti)
+        const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(now);
+        const until = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date(now.getTime() + 21 * 86_400_000));
+        const prodSnap = await adminDb.collection('editorialContents').where('publicationDate', '>=', today).where('publicationDate', '<=', `${until}~`)
+            .select('clientId', 'topic', 'format', 'publicationDate', 'status', 'imageUrls', 'videoUrl', 'storyMedia', 'copy', 'approval', 'taskId', 'taskIds').get();
+        const toItem = (d: FirebaseFirestore.QueryDocumentSnapshot): ProductionItem => {
+            const imgs = d.get('imageUrls'); const story = d.get('storyMedia'); const a = d.get('approval') ?? {};
+            const video = typeof d.get('videoUrl') === 'string' && !!d.get('videoUrl') || (Array.isArray(story) && story.some((m: any) => m?.kind === 'video'));
+            const ids = Array.isArray(d.get('taskIds')) ? d.get('taskIds') : (d.get('taskId') ? [d.get('taskId')] : []);
+            return {
+                id: d.id, clientId: String(d.get('clientId') ?? ''), topic: String(d.get('topic') ?? ''), format: String(d.get('format') ?? ''),
+                publicationDate: String(d.get('publicationDate') ?? '').slice(0, 10), status: String(d.get('status') ?? ''),
+                hasMedia: (Array.isArray(imgs) && imgs.length > 0) || video || (Array.isArray(story) && story.length > 0), hasVideo: !!video,
+                hasCopy: typeof d.get('copy') === 'string' && d.get('copy').trim().length > 0,
+                approval: a.status === 'requested' || a.status === 'approved' || a.status === 'changes' ? a.status : null,
+                comment: typeof a.comment === 'string' && a.comment.trim() ? a.comment.trim() : null, taskIds: ids.map(String),
+            };
+        };
+        const production: ProductionItem[] = prodSnap.docs.filter((d) => nameOf[String(d.get('clientId'))]).map(toItem);
+        const changesDocs = await adminDb.collection('editorialContents').where('approval.status', '==', 'changes')
+            .select('clientId', 'topic', 'format', 'publicationDate', 'status', 'imageUrls', 'videoUrl', 'storyMedia', 'copy', 'approval', 'taskId', 'taskIds').get();
+        const seen = new Set(production.map((p) => p.id));
+        for (const d of changesDocs.docs) if (!seen.has(d.id) && nameOf[String(d.get('clientId'))] && d.get('status') !== 'Pubblicato') production.push(toItem(d));
+
         const settings = await readMailSettings();
         const inMail = clients.filter((c) => c.monthlyKpiMail);
         const missingProfile = inMail.filter((c) => !isKpiProfile(c.kpiProfile)).map((c) => ({ id: c.id, name: c.name }));
@@ -102,6 +127,7 @@ export async function GET(request: NextRequest) {
             published,
             mail: { sendDay: settings.sendDay, included: inMail.length, missingProfile },
             recent,
+            production,
         };
         return NextResponse.json(payload);
     } catch (e: any) {
