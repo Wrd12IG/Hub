@@ -290,19 +290,8 @@ export async function updateTask(
     // Get current task for comparison
     const currentTask = await getTask(taskId);
 
-    // Validazione lato server: verifica allegati prima di passare a "In Approvazione" o "In Approvazione Cliente"
-    if ((data.status === 'In Approvazione' || data.status === 'In Approvazione Cliente') &&
-        currentTask?.status !== 'In Approvazione' && currentTask?.status !== 'In Approvazione Cliente') {
-        const skipAttachment = data.skipAttachmentOnApproval ?? currentTask?.skipAttachmentOnApproval ?? false;
-
-        if (!skipAttachment) {
-            const attachments = data.attachments ?? currentTask?.attachments ?? [];
-
-            if (attachments.length === 0) {
-                throw new Error('È necessario aggiungere almeno un link o una grafica prima di inviare il task in approvazione.');
-            }
-        }
-    }
+    // Niente più obbligo di allegato per mandare in approvazione (deciso con Giada, 4 dic 2026): un task può essere
+    // una verifica senza bozza. Il link, se c'è, lo aggiunge il modulo; `skipAttachmentOnApproval` resta per compatibilità.
 
     const updateData: any = cleanData({
         ...data,
