@@ -9,6 +9,7 @@ import { useAuthFetch } from '@/hooks/useAuthFetch'
 import { useLayoutData } from '@/app/(app)/layout-context'
 import { ReportSectionNav } from '@/components/report-section-nav'
 import { hasReportSources } from '@/lib/report-warm'
+import { nextMailDate } from '@/lib/cruscotto'
 import {
   KPI_CATALOG, KPI_PROFILES, MAX_KPIS, PROFILE_DEFS, SOURCE_LABELS, kpiIdsFor, kpiIdsForClient, monthlyMailState, suggestionFor, isKpiProfile,
   type KpiOverrides, type KpiProfile,
@@ -29,6 +30,8 @@ export default function ReportMensilePage() {
   const [saving, setSaving] = useState<Record<string, boolean>>({})
   const [bulk, setBulk] = useState(false)
   const [search, setSearch] = useState('')
+  const [filter, setFilter] = useState<'all' | 'included' | 'excluded' | 'fix'>('all')
+  const [mailInfo, setMailInfo] = useState<{ sendDay: number; recipients: number } | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
   const profiles = useProfileOverrides()
 
@@ -88,39 +91,71 @@ export default function ReportMensilePage() {
 
   if (currentUser?.role !== 'Amministratore') return <p className="p-6 text-sm text-muted-foreground">Pagina riservata agli amministratori.</p>
 
+  const included = rows.filter(({ v }) => monthlyMailState(v) === 'included')
+  const noSources = included.filter(({ c }) => !hasReportSources(c))
+  const shownRows = rows.filter(({ c, v }) => {
+    const st = monthlyMailState(v)
+    if (filter === 'included') return st === 'included'
+    if (filter === 'excluded') return st === 'excluded'
+    if (filter === 'fix') return st === 'no_profile' || (st === 'included' && !hasReportSources(c))
+    return true
+  })
+  const mailDate = mailInfo ? nextMailDate(mailInfo.sendDay, new Date()) : null
+  const check = [
+    { ok: counts.included > 0, title: `${counts.included} clienti nella mail`, sub: `${counts.excluded} esclusi`, action: null as React.ReactNode },
+    { ok: counts.no_profile === 0, title: counts.no_profile ? `${counts.no_profile} senza profilo` : 'Tutti hanno un profilo', sub: counts.no_profile ? 'con «Nella mail» acceso: senza profilo restano fuori' : 'i KPI da guardare sono decisi', action: counts.no_profile ? <button type="button" onClick={() => setFilter('fix')} className="font-semibold text-[#8A6A00] hover:underline">Mostrali</button> : null },
+    { ok: noSources.length === 0, title: noSources.length ? `${noSources.length} senza fonti collegate` : 'Fonti collegate', sub: noSources.length ? noSources.slice(0, 3).map(({ c }) => c.name).join(', ') + (noSources.length > 3 ? '…' : '') : 'tutti i clienti nella mail hanno dati', action: noSources.length ? <button type="button" onClick={() => setFilter('fix')} className="font-semibold text-[#8A6A00] hover:underline">Mostrali</button> : null },
+    { ok: !!mailInfo && mailInfo.recipients > 0, title: mailInfo ? `${mailInfo.recipients} ${mailInfo.recipients === 1 ? 'destinatario' : 'destinatari'}` : 'Destinatari', sub: 'una sola mail, mai ai clienti', action: <a href="#invio" className="font-semibold text-[#8A6A00] hover:underline">Cambia</a> },
+  ]
+
   return (
-    <div className="mx-auto max-w-5xl space-y-6 p-4 md:p-8">
+    <div className="flex flex-col gap-5">
       <ReportSectionNav />
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Mail mensile dei KPI</h1>
-          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            Scegli per ogni cliente il profilo (decide quali KPI guardare) e se entra nella mail. È una sola mail con tutti i clienti.
-            Un cliente nuovo non compare finché non accendi «Nella mail».
-          </p>
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex max-w-4xl flex-col gap-1.5">
+          <span className="text-[13px] text-[#7E818A]">Mail mensile dei KPI{mailDate ? ` · prossimo invio ${new Intl.DateTimeFormat('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }).format(mailDate)}` : ''}</span>
+          <h1 className="text-[30px] font-semibold leading-[1.15] tracking-[-0.8px]">
+            Parte a <span className="text-[#8A6A00]">{counts.included} clienti</span>{counts.no_profile + noSources.length > 0 ? <>, <span className="text-[#C4442A]">{counts.no_profile + noSources.length} da sistemare</span> prima.</> : '. Tutto pronto.'}
+          </h1>
+          <p className="text-sm text-[#5F626B]">Per ogni cliente scegli il profilo (decide quali KPI guardare) e se entra nella mail. Un cliente nuovo non compare finché non accendi «Nella mail».</p>
         </div>
-        <button type="button" onClick={applySuggested} disabled={bulk || toFill.length === 0}
-          className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-background px-3 text-sm font-medium hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50">
-          {bulk && <Loader2 size={14} className="animate-spin" />}
-          Applica proposta iniziale ({toFill.length})
-        </button>
-      </div>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/admin/report-mensile/anteprima" className="inline-flex h-9 items-center rounded-[10px] bg-[#F5C518] px-3.5 text-[13px] font-semibold text-[#141518] hover:bg-[#E9BA12]">Anteprima della mail</Link>
+          <Link href="/admin/report-mensile/dati-reali" className="inline-flex h-9 items-center rounded-[10px] border border-[#DCD8CE] bg-white px-3.5 text-[13px] font-semibold hover:bg-[#FAF9F5]">Dati reali del mese</Link>
+          <button type="button" onClick={applySuggested} disabled={bulk || toFill.length === 0}
+            className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-[#DCD8CE] bg-white px-3.5 text-[13px] font-semibold hover:bg-[#FAF9F5] disabled:cursor-not-allowed disabled:opacity-50">
+            {bulk && <Loader2 size={14} className="animate-spin" />}Applica proposta iniziale ({toFill.length})
+          </button>
+        </div>
+      </header>
 
-      <MailSettingsCard />
+      <section aria-label="Prima dell'invio" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {check.map((c) => (
+          <div key={c.title} className="flex gap-3 rounded-2xl border border-[#DCD8CE] bg-white p-4">
+            <span className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${c.ok ? 'bg-[#E3F3EA] text-[#1F8A5B]' : 'bg-[#FBEFEC] text-[#C4442A]'}`}>{c.ok ? '✓' : '!'}</span>
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="text-sm font-semibold">{c.title}</span>
+              <span className="truncate text-xs text-[#7E818A]">{c.sub}</span>
+              {c.action && <span className="text-xs">{c.action}</span>}
+            </span>
+          </div>
+        ))}
+      </section>
 
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
-        <Link href="/admin/report-mensile/dati-reali" className="font-medium underline underline-offset-2">Dati reali del mese →</Link>
-        <Link href="/admin/report-mensile/anteprima" className="font-medium underline underline-offset-2">Anteprima della mail →</Link>
-        <span><b>{counts.included}</b> nella mail</span>
-        <span><b>{counts.excluded}</b> esclusi</span>
-        {counts.no_profile > 0 && <span className="text-amber-700 dark:text-amber-400"><b>{counts.no_profile}</b> con flag acceso ma senza profilo</span>}
+      <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap rounded-full border border-[#DCD8CE] bg-white p-[3px]">
+          {([['all', `Tutti ${rows.length}`], ['included', `Nella mail ${counts.included}`], ['excluded', `Esclusi ${counts.excluded}`], ['fix', `Da sistemare ${counts.no_profile + noSources.length}`]] as const).map(([k, label]) => (
+            <button key={k} type="button" onClick={() => setFilter(k)} aria-pressed={filter === k} className={`rounded-full px-3 py-1 text-[13px] font-semibold ${filter === k ? 'bg-[#141518] text-white' : 'text-[#5F626B] hover:text-[#141518]'}`}>{label}</button>
+          ))}
+        </div>
+        <span className="flex-1" />
         <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Cerca cliente…" aria-label="Cerca cliente"
-          className="ml-auto h-9 w-56 rounded-lg border border-border bg-background px-3 text-sm" />
+          className="h-9 w-56 rounded-full border border-[#DCD8CE] bg-white px-3 text-[13px] outline-none" />
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-border">
+      <div className="overflow-x-auto rounded-2xl border border-[#DCD8CE] bg-white">
         <table className="w-full text-sm">
-          <thead className="bg-muted/40 text-left text-xs font-medium text-muted-foreground">
+          <thead className="border-b border-[#ECE9E1] text-left text-xs font-medium text-[#7E818A]">
             <tr>
               <th className="px-3 py-2">Cliente</th>
               <th className="px-3 py-2 w-56">Profilo</th>
@@ -130,13 +165,13 @@ export default function ReportMensilePage() {
             </tr>
           </thead>
           <tbody>
-            {rows.map(({ c, v }) => {
+            {shownRows.map(({ c, v }) => {
               const state = monthlyMailState(v)
               const effective = kpiIdsForClient(v, profiles.overrides)
               return (
                 <React.Fragment key={c.id}>
-                <tr className="border-t border-border">
-                  <td className="px-3 py-2 font-medium">{c.name}</td>
+                <tr className="border-t border-[#ECE9E1]">
+                  <td className="px-3 py-2 font-semibold">{c.name}</td>
                   <td className="px-3 py-2">
                     <select aria-label={`Profilo di ${c.name}`} className={select} disabled={!!saving[c.id]}
                       value={v.kpiProfile ?? ''}
@@ -175,10 +210,12 @@ export default function ReportMensilePage() {
                 </React.Fragment>
               )
             })}
-            {rows.length === 0 && <tr><td colSpan={5} className="px-3 py-6 text-center text-muted-foreground">Nessun cliente.</td></tr>}
+            {shownRows.length === 0 && <tr><td colSpan={5} className="px-3 py-6 text-center text-muted-foreground">Nessun cliente.</td></tr>}
           </tbody>
         </table>
       </div>
+
+      <div id="invio"><MailSettingsCard onSaved={(sendDay, recipients) => setMailInfo({ sendDay, recipients })} /></div>
 
       <ProfileEditor overrides={profiles.overrides} setOverrides={profiles.setOverrides} loading={profiles.loading} />
     </div>
@@ -333,7 +370,7 @@ function ClientKpiEditor({ name, ids, personal, saving, onSave, onReset }: {
  * Chi riceve la mail mensile e che giorno parte. È UNA mail con tutti i clienti, a indirizzi decisi qui: non va mai ai
  * clienti. L'invio automatico non è ancora attivo: oggi queste impostazioni sono solo salvate.
  */
-function MailSettingsCard() {
+function MailSettingsCard({ onSaved }: { onSaved?: (sendDay: number, recipients: number) => void }) {
   const { authFetch } = useAuthFetch()
   const [recipients, setRecipients] = useState('')
   const [sendDay, setSendDay] = useState(DEFAULT_SEND_DAY)
@@ -349,11 +386,12 @@ function MailSettingsCard() {
         if (off) return
         const text = (j.settings.recipients as string[]).join('\n')
         setRecipients(text); setSendDay(j.settings.sendDay); setSaved(`${text}|${j.settings.sendDay}`)
+        onSaved?.(j.settings.sendDay, (j.settings.recipients as string[]).length)
       })
       .catch((e) => toast.error(`Impostazioni invio: ${e.message}`))
       .finally(() => { if (!off) setLoading(false) })
     return () => { off = true }
-  }, [authFetch])
+  }, [authFetch]) // eslint-disable-line react-hooks/exhaustive-deps -- si legge una volta sola
 
   const list = splitRecipients(recipients)
   const dirty = `${list.join('\n')}|${sendDay}` !== saved
@@ -368,14 +406,15 @@ function MailSettingsCard() {
       if (!res.ok) throw new Error(j?.error || `Errore ${res.status}`)
       const text = (j.settings.recipients as string[]).join('\n')
       setRecipients(text); setSendDay(j.settings.sendDay); setSaved(`${text}|${j.settings.sendDay}`)
+      onSaved?.(j.settings.sendDay, (j.settings.recipients as string[]).length)
       toast.success('Impostazioni salvate')
     } catch (e: any) { toast.error(e.message || 'Impossibile salvare') }
     finally { setSaving(false) }
   }
 
   return (
-    <div className="rounded-xl border border-border p-4">
-      <h2 className="text-sm font-semibold">Invio della mail</h2>
+    <div className="rounded-2xl border border-[#DCD8CE] bg-white p-5">
+      <h2 className="text-[15px] font-semibold">Invio della mail</h2>
       <p className="mt-0.5 text-xs text-muted-foreground">Una sola mail al mese con tutti i clienti, solo a questi indirizzi. L&apos;invio automatico non è ancora attivo.</p>
       {loading ? <p className="mt-2 flex items-center gap-2 text-xs text-muted-foreground"><Loader2 size={12} className="animate-spin" /> Carico…</p> : (
         <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_auto]">

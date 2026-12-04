@@ -105,3 +105,37 @@ export function overviewToCsv(o: ProfileOverview): string {
     }
     return out.join('\r\n') + '\r\n';
 }
+
+/**
+ * Il colore di fondo di una cella nella mappa a colori: verde se il KPI migliora, rosso se peggiora, più intenso quanto
+ * più si muove (pieno da ±50%). Niente colore se la base è troppo piccola, se manca il confronto o se non è in percentuale.
+ */
+export function cellTint(k: KpiResult | undefined): string | undefined {
+    const d = k?.vsPrev;
+    if (!d || d.small || d.kind !== 'pct' || d.tone === 'neutral') return undefined;
+    const a = Math.min(1, Math.abs(d.value) / 50) * 0.32 + 0.06;
+    return d.tone === 'good' ? `rgba(31,138,91,${a.toFixed(3)})` : `rgba(196,68,42,${a.toFixed(3)})`;
+}
+
+/** La riga «tutto il profilo» di una colonna: somma per conteggi ed euro, mediana per tassi, rapporti e voti. */
+export function columnSummary(o: ProfileOverview, col: OverviewColumn): { label: 'totale' | 'mediana'; value: number | null; previous: number | null } {
+    const ks = o.rows.map((r) => r.cells[col.id]).filter((k): k is KpiResult => !!k && k.value !== null);
+    if (ks.length === 0) return { label: col.unit === 'int' || col.unit === 'eur' ? 'totale' : 'mediana', value: null, previous: null };
+    // Costo per lead & co. sono euro ma non si sommano: la mediana dice di più
+    const summable = (col.unit === 'int' || col.unit === 'eur') && !/^cost_per|_rate$|^cpl|^cpc|^ctr|^roas/.test(col.id);
+    if (summable) {
+        const both = ks.filter((k) => k.previous !== null);
+        return { label: 'totale', value: ks.reduce((n, k) => n + (k.value ?? 0), 0), previous: both.length === ks.length ? both.reduce((n, k) => n + (k.previous ?? 0), 0) : null };
+    }
+    const med = (xs: number[]) => { const s = xs.slice().sort((a, b) => a - b); const m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+    const prevs = ks.map((k) => k.previous).filter((x): x is number => x !== null);
+    return { label: 'mediana', value: med(ks.map((k) => k.value!)), previous: prevs.length ? med(prevs) : null };
+}
+
+/** La frase in testa: quanti hanno i numeri e come va il primo KPI del profilo (quanti salgono, quanti scendono). */
+export function overviewHeadline(o: ProfileOverview): { main: string; up: number; down: number; firstLabel: string | null } {
+    const first = o.columns[0];
+    let up = 0, down = 0;
+    if (first) for (const r of o.rows) { const d = r.cells[first.id]?.vsPrev; if (d && !d.small) { if (d.tone === 'good') up++; else if (d.tone === 'bad') down++; } }
+    return { main: `${o.withData} ${o.withData === 1 ? 'cliente' : 'clienti'} su ${o.total} con i numeri`, up, down, firstLabel: first?.label ?? null };
+}
