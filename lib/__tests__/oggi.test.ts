@@ -147,3 +147,23 @@ describe('Oggi v2', () => {
         expect(shortClientName('ROVI')).toBe('ROVI');
     });
 });
+
+describe('assegnati da me', () => {
+    const now = new Date('2026-12-04T12:00:00');
+    const base = { clientId: 'c', priority: 'Media', title: 't' } as any;
+    it('solo i task creati da me e dati ad altri, con lo stato giusto', async () => {
+        const { assignedByMe, handedState } = await import('../oggi');
+        const tasks = [
+            { ...base, id: 'a', createdBy: 'me', assignedUserId: 'x', status: 'Da Fare', dueDate: '2026-12-05' },
+            { ...base, id: 'b', createdBy: 'me', assignedUserId: 'x', status: 'In Approvazione', dueDate: '2026-12-10' },
+            { ...base, id: 'c', createdBy: 'me', assignedUserId: 'me', status: 'Da Fare' },
+            { ...base, id: 'd', createdBy: 'altro', assignedUserId: 'x', status: 'Da Fare' },
+            { ...base, id: 'e', createdBy: 'me', assignedUserId: 'x', status: 'Approvato', statusChangedAt: '2026-12-03T10:00:00Z' },
+            { ...base, id: 'f', createdBy: 'me', assignedUserId: 'x', status: 'Approvato', statusChangedAt: '2026-11-20T10:00:00Z' },
+            { ...base, id: 'g', createdBy: 'me', assignedUserId: 'x', status: 'Annullato' },
+        ];
+        expect(assignedByMe(tasks, 'me', now).map((t) => t.id)).toEqual(['b', 'a', 'e']);
+        expect(handedState(tasks[1])).toBe('segnato-fatto');
+        expect(handedState(tasks[0])).toBe('assegnato');
+    });
+});

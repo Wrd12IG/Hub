@@ -6,7 +6,7 @@
  */
 import type { CalendarActivity, Task } from './data';
 import { agendaBetween, type AgendaItem } from './agenda';
-import { isAssignedTo } from './task-people';
+import { isAssignedTo, taskPeople } from './task-people';
 import { isAllDay } from './activity-people';
 import { isClosedTask, isWaitingOnClient, CLIENT_WAIT_REMINDER_DAYS } from './task-model';
 import { taskSince } from './staff-todo';
@@ -284,4 +284,42 @@ export function weekByDay(tasks: Task[]): { day: string; tasks: Task[]; minutes:
         g.minutes += Math.max(0, (t.estimatedDuration || 0) - Math.round((t.timeSpent || 0) / 60));
     }
     return out;
+}
+
+/** Come sta un task che hai dato a qualcun altro: ancora da iniziare, ci sta lavorando, segnato come fatto, approvato. */
+export type HandedState = 'assegnato' | 'in-lavorazione' | 'segnato-fatto' | 'approvato';
+
+export const HANDED_LABEL: Record<HandedState, string> = {
+    assegnato: 'Assegnato, non ancora iniziato',
+    'in-lavorazione': 'Ci sta lavorando',
+    'segnato-fatto': 'Segnato come fatto',
+    approvato: 'Approvato',
+};
+
+export function handedState(t: Pick<Task, 'status'>): HandedState {
+    if (t.status === 'In Lavorazione') return 'in-lavorazione';
+    if (t.status === 'In Approvazione' || t.status === 'In Approvazione Cliente') return 'segnato-fatto';
+    if (t.status === 'Approvato') return 'approvato';
+    return 'assegnato';
+}
+
+/**
+ * I task che hai creato e dato ad altri: quelli aperti (prima i segnati come fatti, poi per scadenza) e quelli
+ * approvati negli ultimi tre giorni, così vedi che sono andati a buon fine. Gli annullati no.
+ */
+export function assignedByMe(tasks: Task[], userId: string, now: Date): Task[] {
+    const recent = now.getTime() - 3 * 86_400_000;
+    const rank: Record<HandedState, number> = { 'segnato-fatto': 0, assegnato: 1, 'in-lavorazione': 1, approvato: 2 };
+    return tasks
+        .filter((t) => {
+            if (t.createdBy !== userId || t.status === 'Annullato') return false;
+            const people = taskPeople(t);
+            if (people.length === 0 || people.every((p) => p === userId)) return false;
+            if (t.status === 'Approvato') {
+                const at = Date.parse(t.statusChangedAt ?? t.updatedAt ?? '');
+                return Number.isFinite(at) && at >= recent;
+            }
+            return true;
+        })
+        .sort((a, b) => rank[handedState(a)] - rank[handedState(b)] || byDueThenPriority(a, b));
 }

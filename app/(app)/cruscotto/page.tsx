@@ -75,11 +75,11 @@ export default function CruscottoPage() {
 
     const isAdmin = currentUser.role === 'Amministratore';
     const own = mansioneOf(currentUser);
-    const shown: Mansione | null = vista === 'generale' ? null : (vista ?? own);
-    const switcher = (isAdmin || own) && (
+    const shown: Mansione | null = !isAdmin ? own : vista === 'generale' ? null : (vista ?? own);
+    const switcher = isAdmin && (
         <div className="flex flex-wrap items-center gap-2 px-8 text-xs text-[#5F626B]" aria-label="Vista del Cruscotto">
             <span>Guarda come:</span>
-            {[...(isAdmin || !own ? ['generale' as const] : []), ...(isAdmin ? MANSIONI : [own!]), ...(own && !isAdmin ? ['generale' as const] : [])].map((v) => (
+            {(['generale', ...MANSIONI] as const).map((v) => (
                 <button key={v} type="button" onClick={() => setVista(v)} aria-pressed={(shown ?? 'generale') === v}
                     className={cn('rounded-full border px-2.5 py-1 font-semibold', (shown ?? 'generale') === v ? 'border-[#141518] bg-[#141518] text-white' : 'border-[#DCD8CE] bg-white hover:bg-[#FAF9F5]')}>
                     {v === 'generale' ? 'Tutta l’agenzia' : v}
@@ -302,7 +302,7 @@ export default function CruscottoPage() {
                     {/* ───── Date fisse ───── */}
                     <section aria-label="Prossime date fisse" className={cn(card, 'flex flex-col gap-3 px-5 py-4')}>
                         <h2 className="text-base font-semibold">Prossime date fisse</h2>
-                        {mailDate && data && (
+                        {mailDate && data && currentUser.role === 'Amministratore' && (
                             <DateRow date={mailDate} highlight={localDay(mailDate) === todayKey} title={`Mail mensile dei KPI a ${data.mail.included} clienti`}>
                                 {data.mail.missingProfile.length > 0 ? (
                                     <>
