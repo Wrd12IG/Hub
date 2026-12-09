@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SEZIONI, sezioneDa, sezioniPer } from '../scheda-sezioni';
+import { SEZIONI, sezioneDa, sezioniPer, vistaDa } from '../scheda-sezioni';
 
 describe('sezioni della scheda cliente', () => {
     it('grafica e contenuti non vedono le sezioni dei report', () => {
@@ -21,5 +21,13 @@ describe('sezioni della scheda cliente', () => {
         const cl = SEZIONI.find((s) => s.id === 'sito')!.strumenti.find((t) => t.label === 'Clarity')!;
         expect(cl.href('X', { clarityProjectId: 'abc' })).toContain('/projects/view/abc/');
         expect(cl.href('X', {})).toBe('/clienti/X?sezione=setup');
+    });
+    it('sotto-schede: la prima è il contenuto della sezione, le pagine esistono', () => {
+        const campagne = SEZIONI.find((s) => s.id === 'campagne')!;
+        expect(vistaDa(campagne, null)!.id).toBe('elenco');
+        expect(vistaDa(campagne, 'meta')!.page).toBe('meta-ads');
+        const pages = ['meta-ads', 'google-ads', 'ads-automation', 'instagram', 'facebook', 'linkedin', 'tiktok', 'youtube', 'gbp', 'ga4', 'search-console', 'site-monitor', 'klaviyo', 'awin', 'ped-plan', 'creative', 'briefs', 'dealer-kpi', 'scheda'];
+        for (const sz of SEZIONI) for (const v of sz.viste ?? []) { if (v.page) expect(pages).toContain(v.page); }
+        for (const sz of SEZIONI) if (sz.viste) expect(sz.viste[0].page).toBeUndefined();
     });
 });

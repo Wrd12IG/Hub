@@ -28,6 +28,11 @@ export interface Sezione {
     hint: string;
     strumenti: Strumento[];
     classic: ClassicPart[];
+    /**
+     * Sotto-schede della sezione: la prima è il contenuto della sezione; le altre aprono dentro la scheda una pagina di
+     * dettaglio del cliente (components/scheda-pagine.tsx), così non si torna mai alle pagine vecchie.
+     */
+    viste?: { id: string; label: string; page?: string }[];
     /** Piattaforme di cui mostrare i numeri nella sezione (components/platform-panels.tsx). */
     platforms?: PlatformKey[];
     /** Riservata a chi vede i report (grafica e contenuti no: lib/report-access.ts). */
@@ -57,18 +62,21 @@ export const SEZIONI: Sezione[] = [
         hint: 'il periodo che scegli: spesa e risultati, sito, audit SEO, ricerca, account e concorrenza; il Report PDF è nella barra del periodo',
         strumenti: [],
         classic: ['overview'],
+        viste: [{ id: 'periodo', label: 'Il periodo' }, { id: 'kpi', label: 'KPI mese per mese', page: 'dealer-kpi' }],
     },
     {
         id: 'campagne', label: 'Campagne', report: true,
         hint: 'le campagne Meta e Google Ads e il piano media',
         strumenti: [],
         classic: ['campaigns', 'mediaplan'],
+        viste: [{ id: 'elenco', label: 'Tutte le campagne' }, { id: 'meta', label: 'Meta Ads', page: 'meta-ads' }, { id: 'google', label: 'Google Ads', page: 'google-ads' }, { id: 'automazioni', label: 'Automazioni', page: 'ads-automation' }],
     },
     {
         id: 'social', label: 'Social', report: true,
         hint: 'i profili organici e la scheda Google: ultimi 30 giorni contro i 30 prima',
         strumenti: [],
         classic: [],
+        viste: [{ id: 'riepilogo', label: 'Riepilogo' }, { id: 'instagram', label: 'Instagram', page: 'instagram' }, { id: 'facebook', label: 'Facebook', page: 'facebook' }, { id: 'linkedin', label: 'LinkedIn', page: 'linkedin' }, { id: 'tiktok', label: 'TikTok', page: 'tiktok' }, { id: 'youtube', label: 'YouTube', page: 'youtube' }, { id: 'google', label: 'Schede Google', page: 'gbp' }],
         platforms: ['instagram', 'facebook_page', 'linkedin_organic', 'tiktok', 'youtube', 'gbp'],
     },
     {
@@ -79,6 +87,7 @@ export const SEZIONI: Sezione[] = [
         ],
         // Le heatmap di Clarity non si possono mostrare dentro l'Hub (Microsoft lo blocca): basta il collegamento sopra
         classic: [],
+        viste: [{ id: 'riepilogo', label: 'Riepilogo' }, { id: 'ga4', label: 'Google Analytics', page: 'ga4' }, { id: 'search-console', label: 'Search Console', page: 'search-console' }, { id: 'monitor', label: 'Monitor sito', page: 'site-monitor' }, { id: 'klaviyo', label: 'Klaviyo', page: 'klaviyo' }, { id: 'awin', label: 'Awin', page: 'awin' }],
         platforms: ['ga4', 'searchconsole', 'klaviyo', 'awin'],
     },
     {
@@ -86,12 +95,14 @@ export const SEZIONI: Sezione[] = [
         hint: 'piano editoriale, idee, grafiche e brief',
         strumenti: [], // disegnati nella scheda: components/scheda-inline.tsx
         classic: [],
+        viste: [{ id: 'mese', label: 'Il piano del mese' }, { id: 'ai', label: 'Piano con l\'AI', page: 'ped-plan' }, { id: 'creative', label: 'Creative Lab', page: 'creative' }, { id: 'brief', label: 'Brief', page: 'briefs' }],
     },
     {
         id: 'lavoro', label: 'Lavoro',
         hint: 'task, progetti e calendario del cliente',
         strumenti: [], // disegnati nella scheda: components/scheda-inline.tsx
         classic: [],
+        viste: [{ id: 'lavagna', label: 'Task e progetti' }, { id: 'contatti', label: 'Contatti e registro', page: 'scheda' }],
     },
     { id: 'ai', label: 'AI', hint: 'cosa sappiamo del cliente: pubblico, concorrenti, idee', strumenti: [], classic: ['intelligence'] },
     { id: 'setup', label: 'Setup', hint: 'collega Meta, Google, GA4, social, Clarity', strumenti: [], classic: ['settings'] },
@@ -104,4 +115,10 @@ export function sezioniPer(opts: { noReports: boolean }): Sezione[] {
 
 export function sezioneDa(param: string | null | undefined, visibili: Sezione[]): Sezione {
     return visibili.find((s) => s.id === param) ?? visibili[0];
+}
+
+/** La sotto-scheda aperta: quella dell'indirizzo, altrimenti la prima (il contenuto della sezione). */
+export function vistaDa(sezione: Sezione, param: string | null | undefined): { id: string; label: string; page?: string } | null {
+    if (!sezione.viste?.length) return null;
+    return sezione.viste.find((v) => v.id === param) ?? sezione.viste[0];
 }

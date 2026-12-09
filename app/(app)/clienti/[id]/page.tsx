@@ -23,7 +23,8 @@ import { cn, getInitials, getUserAvatar } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ClientMark } from '@/components/client-mark';
 import { TaskDetailDrawer } from '@/components/task-detail-drawer';
-import { sezioneDa, sezioniPer, type Sezione } from '@/lib/scheda-sezioni';
+import { sezioneDa, sezioniPer, vistaDa, type Sezione } from '@/lib/scheda-sezioni';
+import { SchedaPaginaView, type SchedaPagina } from '@/components/scheda-pagine';
 import { ContenutiInline, LavoroInline } from '@/components/scheda-inline';
 import { PlatformPanels } from '@/components/platform-panels';
 
@@ -128,7 +129,8 @@ export default function SchedaClientePage() {
 
     const visibili = sezioniPer({ noReports });
     const sezione = sezioneDa(search.get('sezione'), visibili);
-    const goSezione = (sid: string) => router.replace(sid === 'risultati' ? `/clienti/${id}` : `/clienti/${id}?sezione=${sid}`, { scroll: false });
+    const goSezione = (sid: string, vista?: string) => router.replace(sid === 'risultati' ? `/clienti/${id}` : `/clienti/${id}?sezione=${sid}${vista ? `&vista=${vista}` : ''}`, { scroll: false });
+    const vista = vistaDa(sezione, search.get('vista'));
 
     return (
         <div className="flex flex-col pb-16">
@@ -163,7 +165,7 @@ export default function SchedaClientePage() {
                 </nav>
             </header>
 
-            {sezione.id !== 'risultati' && <SezioneView sezione={sezione} clientId={id} client={client} onOpenTask={setOpenTaskId} />}
+            {sezione.id !== 'risultati' && <SezioneView sezione={sezione} vista={vista} onVista={(v) => goSezione(sezione.id, v)} clientId={id} client={client} onOpenTask={setOpenTaskId} />}
 
             {sezione.id === 'risultati' && <>
             {/* ───── Verdetto ───── */}
@@ -279,7 +281,7 @@ export default function SchedaClientePage() {
                     <section aria-label="Contatti e registro" className={cn(card, 'flex flex-col gap-3 px-5 py-4')}>
                         <div className="flex items-baseline justify-between">
                             <h2 className="text-base font-semibold">Contatti e registro</h2>
-                            <Link href={`/clients/${id}/scheda`} className={link}>Apri</Link>
+                            <button type="button" onClick={() => goSezione('lavoro', 'contatti')} className={link}>Apri</button>
                         </div>
                         {!scheda && !loading && <p className="text-sm text-[#5F626B]">Visibili a chi segue il cliente.</p>}
                         {scheda && (
@@ -311,9 +313,26 @@ export default function SchedaClientePage() {
 }
 
 /** Una sezione diversa da Risultati: gli strumenti del cliente in schede, poi le parti della scheda classica. */
-function SezioneView({ sezione, clientId, client, onOpenTask }: { sezione: Sezione; clientId: string; client: any; onOpenTask: (id: string) => void }) {
+function SezioneView({ sezione, vista, onVista, clientId, client, onOpenTask }: { sezione: Sezione; vista: { id: string; label: string; page?: string } | null; onVista: (id: string) => void; clientId: string; client: any; onOpenTask: (id: string) => void }) {
+    const tabs = sezione.viste && sezione.viste.length > 1 && (
+        <nav aria-label={`Viste di ${sezione.label}`} className="flex flex-wrap gap-1 rounded-full border border-[#DCD8CE] bg-white p-[3px] self-start">
+            {sezione.viste.map((v) => (
+                <button key={v.id} type="button" onClick={() => onVista(v.id)} aria-current={vista?.id === v.id ? 'page' : undefined}
+                    className={cn('rounded-full px-3 py-1 text-[13px] font-semibold', vista?.id === v.id ? 'bg-[#141518] text-white' : 'text-[#5F626B] hover:text-[#141518]')}>{v.label}</button>
+            ))}
+        </nav>
+    );
+    if (vista?.page) {
+        return (
+            <div className="flex flex-col gap-5 px-8 pt-6">
+                {tabs}
+                <SchedaPaginaView page={vista.page as SchedaPagina} clientId={clientId} />
+            </div>
+        );
+    }
     return (
         <div className="flex flex-col gap-5 px-8 pt-6">
+            {tabs}
             <p className="text-sm text-[#5F626B]">{sezione.hint.charAt(0).toUpperCase() + sezione.hint.slice(1)}.</p>
             {sezione.strumenti.length > 0 && (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
