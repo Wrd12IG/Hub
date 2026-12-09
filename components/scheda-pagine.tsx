@@ -4,6 +4,7 @@ import React from 'react';
 import dynamic from 'next/dynamic';
 import { Loader2, RotateCw } from 'lucide-react';
 import { loadingMessage, SKELETON_SELECTOR } from '@/lib/scheda-caricamento';
+import { SchedaEmbedProvider } from '@/components/scheda-embed';
 
 /*
  * Le pagine di dettaglio del cliente (Meta Ads, Google Ads, social, GA4, …) mostrate dentro la scheda cliente come
@@ -91,7 +92,7 @@ export function SchedaPaginaView({ page, clientId, label }: { page: SchedaPagina
         <div className="flex min-w-0 flex-col gap-4">
             {waiting && <LoadingNote label={label ?? 'questa pagina'} seconds={seconds} onRetry={() => setAttempt((a) => a + 1)} />}
             <div ref={box} className={waiting ? 'min-w-0 opacity-60' : 'min-w-0'}>
-                <Page key={attempt} params={{ id: clientId }} />
+                <SchedaEmbedProvider><Page key={attempt} params={{ id: clientId }} /></SchedaEmbedProvider>
             </div>
         </div>
     );

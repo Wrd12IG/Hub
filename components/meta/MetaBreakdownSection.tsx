@@ -5,6 +5,7 @@ import { AlertCircle, Loader2 } from 'lucide-react';
 import { MetricoolTable } from '@/components/metricool/MetricoolTable';
 import { formatEuro } from '@/lib/format';
 import type { BreakdownRow } from '@/lib/meta-breakdown';
+import { useInScheda, PAPER } from '@/components/scheda-embed';
 
 type ViewId = 'ads' | 'age' | 'region';
 
@@ -37,6 +38,8 @@ export function MetaBreakdownSection({ clientId, days, reloadKey }: { clientId: 
   const [states, setStates] = useState<Partial<Record<ViewId, State>>>({});
   const lastReload = useRef(reloadKey);
   const requested = useRef<Set<string>>(new Set());
+  const paper = useInScheda();
+  const box = paper ? `${PAPER.card} p-6 text-sm text-[#5F626B]` : 'bg-card border border-border rounded-xl p-8';
 
   const load = useCallback(async (view: ViewId, refresh: boolean) => {
     const v = VIEWS.find((x) => x.id === view)!;
@@ -79,20 +82,20 @@ export function MetaBreakdownSection({ clientId, days, reloadKey }: { clientId: 
   const state = active ? states[active] : undefined;
 
   return (
-    <div className="pt-4 border-t border-border">
-      <h2 className="text-xl font-semibold tracking-tight mb-1">Dettaglio</h2>
-      <p className="text-sm text-muted-foreground mb-4">
+    <div className={paper ? 'space-y-3' : 'pt-4 border-t border-border'}>
+      <h2 className={paper ? PAPER.h2 : 'text-xl font-semibold tracking-tight mb-1'}>{paper ? 'Nel dettaglio' : 'Dettaglio'}</h2>
+      <p className={paper ? PAPER.muted : 'text-sm text-muted-foreground mb-4'}>
         Scegli una vista per leggerla: ogni scomposizione richiede qualche secondo e viene caricata solo quando la apri.
       </p>
 
-      <div className="flex flex-wrap gap-2 mb-4" role="tablist">
+      <div className={paper ? PAPER.pillGroup : 'flex flex-wrap gap-2 mb-4'} role="tablist">
         {VIEWS.map((v) => (
           <button
             key={v.id}
             role="tab"
             aria-selected={active === v.id}
             onClick={() => open(v.id)}
-            className={`text-sm px-3 py-2 rounded-lg border transition-colors ${active === v.id ? 'bg-primary text-primary-foreground border-primary' : 'border-border hover:bg-muted'}`}
+            className={paper ? PAPER.pill(active === v.id) : `text-sm px-3 py-2 rounded-lg border transition-colors ${active === v.id ? 'bg-primary text-primary-foreground border-primary' : 'border-border hover:bg-muted'}`}
           >
             {v.label}
           </button>
@@ -100,13 +103,13 @@ export function MetaBreakdownSection({ clientId, days, reloadKey }: { clientId: 
       </div>
 
       {!view && (
-        <div className="bg-card border border-border rounded-xl p-8 text-center">
-          <p className="text-muted-foreground">Nessuna vista aperta.</p>
+        <div className={`${box} text-center`}>
+          <p className={paper ? '' : 'text-muted-foreground'}>{paper ? 'Scegli una vista qui sopra.' : 'Nessuna vista aperta.'}</p>
         </div>
       )}
 
       {view && (!state || state.status === 'loading') && (
-        <div className="bg-card border border-border rounded-xl p-8 flex items-center justify-center gap-3 text-muted-foreground">
+        <div className={`${box} flex items-center justify-center gap-3 ${paper ? '' : 'text-muted-foreground'}`}>
           <Loader2 className="animate-spin" size={18} /> Leggo i dati, possono servire fino a 20 secondi…
         </div>
       )}
@@ -122,7 +125,7 @@ export function MetaBreakdownSection({ clientId, days, reloadKey }: { clientId: 
         </div>
       )}
 
-      {view && state?.status === 'ready' && <ReadyView view={view.id} title={view.title} filename={view.filename} payload={state} />}
+      {view && state?.status === 'ready' && <ReadyView view={view.id} title={paper ? '' : view.title} filename={view.filename} payload={state} />}
     </div>
   );
 }

@@ -15,6 +15,7 @@ import { DateRange } from 'react-day-picker';
 import { subDays } from 'date-fns';
 import { throwIfNotOk } from '@/lib/fetch-json'
 import { PageError } from '@/components/PageError'
+import { useInScheda, PAPER, PAPER_CHART } from '@/components/scheda-embed'
 
 export default function InstagramDashboard() {
   const params = useParams();
@@ -24,6 +25,15 @@ export default function InstagramDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  // Dentro la scheda cliente nuova: stile carta, colori dei grafici della scheda.
+  const paper = useInScheda();
+  const C = paper
+    ? { grid: PAPER_CHART.grid, tick: PAPER_CHART.tick, bars: '#ECD98A', l1: '#141518', l2: '#C9A100', l3: '#1F8A5B', l4: '#C4442A', pos: PAPER_CHART.positive, neg: PAPER_CHART.negative, age: '#F5C518', tooltip: PAPER_CHART.tooltip }
+    : { grid: 'hsl(var(--border))', tick: 'hsl(var(--muted-foreground))', bars: '#f59e0b', l1: '#60a5fa', l2: '#c084fc', l3: '#34d399', l4: '#f472b6', pos: '#34d399', neg: '#f472b6', age: '#8b9af7', tooltip: { borderRadius: '8px', border: '1px solid hsl(var(--border))' } };
+  const box = paper ? PAPER.card : 'bg-card border rounded-xl shadow-sm';
+  const h2 = paper ? PAPER.h2 : 'text-xl font-semibold tracking-tight';
+  const h3 = paper ? PAPER.h3 : 'text-lg font-medium';
+  const sectionCls = paper ? 'space-y-4' : 'space-y-4 pt-4 border-t';
   const [dateRange, setDateRange] = useState<DateRange | undefined>({
     from: subDays(new Date(), 30),
     to: new Date()
@@ -83,7 +93,7 @@ export default function InstagramDashboard() {
             <span className="text-sm line-clamp-1">{row.title}</span>
             <div className="flex gap-1">
               {(row.tags || []).map((tag: string) => (
-                <Badge key={tag} variant="secondary" className="text-xs py-0 px-1 font-normal bg-emerald-100 text-emerald-800 hover:bg-emerald-100/80">{tag}</Badge>
+                <Badge key={tag} variant="secondary" className={paper ? "text-[11px] py-0 px-1.5 font-normal bg-[#F3F1EB] text-[#5F626B] hover:bg-[#F3F1EB]" : "text-xs py-0 px-1 font-normal bg-emerald-100 text-emerald-800 hover:bg-emerald-100/80"}>{tag}</Badge>
               ))}
             </div>
           </div>
@@ -113,7 +123,7 @@ export default function InstagramDashboard() {
             <span className="text-sm line-clamp-1">{row.title}</span>
             <div className="flex gap-1">
               {(row.tags || []).map((tag: string) => (
-                <Badge key={tag} variant="secondary" className="text-xs py-0 px-1 font-normal bg-emerald-100 text-emerald-800 hover:bg-emerald-100/80">{tag}</Badge>
+                <Badge key={tag} variant="secondary" className={paper ? "text-[11px] py-0 px-1.5 font-normal bg-[#F3F1EB] text-[#5F626B] hover:bg-[#F3F1EB]" : "text-xs py-0 px-1 font-normal bg-emerald-100 text-emerald-800 hover:bg-emerald-100/80"}>{tag}</Badge>
               ))}
             </div>
           </div>
@@ -152,14 +162,14 @@ export default function InstagramDashboard() {
   ];
 
   return (
-    <div className="flex-1 space-y-8 p-4 md:p-8 pt-6 max-w-[1600px] mx-auto animate-in fade-in duration-500">
+    <div className={paper ? "space-y-10 pb-8" : "flex-1 space-y-8 p-4 md:p-8 pt-6 max-w-[1600px] mx-auto animate-in fade-in duration-500"}>
       
       {/* -------------------------------------------------------------------------
           SEZIONE 1: CRESCITA
           ------------------------------------------------------------------------- */}
       <section className="space-y-4">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
-          <h2 className="text-xl font-semibold tracking-tight">Crescita</h2>
+          <h2 className={h2}>Crescita</h2>
           <MetricoolDatePicker date={dateRange} setDate={setDateRange} />
         </div>
         
@@ -169,16 +179,14 @@ export default function InstagramDashboard() {
             title="Followers" 
             value={data.crescitaSummary.followers} 
             icon={Users} 
-            variant="blue"
-            trend={{ value: 2, isPositive: true }} 
+            variant="blue" 
             className="w-48"
           />
           <MetricoolCard 
             title="Seguiti" 
             value={data.crescitaSummary.seguiti} 
             icon={UserPlus} 
-            variant="green"
-            trend={{ value: -1, isPositive: false }} 
+            variant="green" 
             className="w-48"
           />
           <MetricoolCard 
@@ -191,21 +199,21 @@ export default function InstagramDashboard() {
         </div>
 
         {/* Crescita Chart */}
-        <div className="h-[300px] w-full bg-card border rounded-xl p-4 shadow-sm">
+        <div className={`h-[300px] w-full ${box} p-4`}>
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={data.crescitaChart} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
-              <XAxis dataKey="date" tick={{fontSize: 12, fill: "hsl(var(--muted-foreground))"}} tickLine={false} axisLine={false} minTickGap={30} />
-              <YAxis yAxisId="left" tick={{fontSize: 12, fill: "hsl(var(--muted-foreground))"}} tickLine={false} axisLine={false} />
-              <YAxis yAxisId="right" orientation="right" tick={{fontSize: 12, fill: "hsl(var(--muted-foreground))"}} tickLine={false} axisLine={false} />
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={C.grid} />
+              <XAxis dataKey="date" tick={{fontSize: 12, fill: C.tick}} tickLine={false} axisLine={false} minTickGap={30} />
+              <YAxis yAxisId="left" tick={{fontSize: 12, fill: C.tick}} tickLine={false} axisLine={false} />
+              <YAxis yAxisId="right" orientation="right" tick={{fontSize: 12, fill: C.tick}} tickLine={false} axisLine={false} />
               <RechartsTooltip 
-                contentStyle={{ borderRadius: '8px', border: '1px solid hsl(var(--border))', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+                contentStyle={C.tooltip}
               />
               <Legend iconType="circle" wrapperStyle={{ fontSize: '12px' }}/>
-              <Bar yAxisId="right" dataKey="contenuti" name="Contenuti" fill="#f59e0b" barSize={8} radius={[4, 4, 0, 0]} />
+              <Bar yAxisId="right" dataKey="contenuti" name="Contenuti" fill={C.bars} barSize={8} radius={[4, 4, 0, 0]} />
               {/* Il totale dei follower non ha uno storico: le linee «Followers» e «Seguiti» non avevano dati e il grafico
                   sembrava vuoto. Qui i nuovi follower per giorno, che sono dati veri. */}
-              <Line yAxisId="left" type="monotone" dataKey="nuoviFollower" name="Nuovi follower" stroke="#60a5fa" strokeWidth={2} dot={{r: 3, strokeWidth: 2}} activeDot={{r: 5}} />
+              <Line yAxisId="left" type="monotone" dataKey="nuoviFollower" name="Nuovi follower" stroke={C.l1} strokeWidth={2} dot={{r: 3, strokeWidth: 2}} activeDot={{r: 5}} />
             </ComposedChart>
           </ResponsiveContainer>
         </div>
@@ -223,7 +231,7 @@ export default function InstagramDashboard() {
         {/* Saldo Follower */}
         <div className="mt-8">
           <div className="flex justify-between items-end mb-4">
-            <h3 className="text-lg font-semibold tracking-tight">Saldo dei follower</h3>
+            <h3 className={h3}>Saldo dei follower</h3>
             <MetricoolCard 
               title="Followers" 
               value={data.crescitaMedie.followers} 
@@ -232,16 +240,16 @@ export default function InstagramDashboard() {
               size="sm"
             />
           </div>
-          <div className="h-[200px] w-full bg-card border rounded-xl p-4 shadow-sm">
+          <div className={`h-[200px] w-full ${box} p-4`}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data.saldoFollower} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
-                <XAxis dataKey="date" tick={{fontSize: 12, fill: "hsl(var(--muted-foreground))"}} tickLine={false} axisLine={false} minTickGap={30} />
-                <YAxis tick={{fontSize: 12, fill: "hsl(var(--muted-foreground))"}} tickLine={false} axisLine={false} />
-                <RechartsTooltip cursor={{fill: 'hsl(var(--muted))', opacity: 0.4}} contentStyle={{ borderRadius: '8px', border: '1px solid hsl(var(--border))' }}/>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={C.grid} />
+                <XAxis dataKey="date" tick={{fontSize: 12, fill: C.tick}} tickLine={false} axisLine={false} minTickGap={30} />
+                <YAxis tick={{fontSize: 12, fill: C.tick}} tickLine={false} axisLine={false} />
+                <RechartsTooltip cursor={{fill: 'hsl(var(--muted))', opacity: 0.4}} contentStyle={C.tooltip}/>
                 <Bar dataKey="value" name="Saldo">
                   {data.saldoFollower.map((entry: any, index: number) => (
-                    <Cell key={`cell-${index}`} fill={entry.value >= 0 ? '#34d399' : '#f472b6'} />
+                    <Cell key={`cell-${index}`} fill={entry.value >= 0 ? C.pos : C.neg} />
                   ))}
                 </Bar>
               </BarChart>
@@ -253,13 +261,13 @@ export default function InstagramDashboard() {
       {/* -------------------------------------------------------------------------
           SEZIONE 2: DATI DEMOGRAFICI
           ------------------------------------------------------------------------- */}
-      <section className="space-y-4 pt-4 border-t">
-        <h2 className="text-xl font-semibold tracking-tight">Dati demografici</h2>
+      <section className={sectionCls}>
+        <h2 className={h2}>Dati demografici</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           
           {/* Genere - Donut */}
-          <div className="bg-card border rounded-xl p-4 shadow-sm flex flex-col h-[300px]">
-            <h3 className="text-sm font-medium text-muted-foreground mb-4">Genere</h3>
+          <div className={`${box} p-4 flex flex-col h-[300px]`}>
+            <h3 className={paper ? "mb-3 text-xs font-semibold text-[#5F626B]" : "text-sm font-medium text-muted-foreground mb-4"}>Genere</h3>
             <div className="flex-1 min-h-0 relative flex items-center">
               <ResponsiveContainer width="50%" height="100%">
                 <PieChart>
@@ -277,7 +285,7 @@ export default function InstagramDashboard() {
                       <Cell key={`cell-${index}`} fill={entry.color} />
                     ))}
                   </Pie>
-                  <RechartsTooltip contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
+                  <RechartsTooltip contentStyle={C.tooltip} />
                 </PieChart>
               </ResponsiveContainer>
               <div className="w-1/2 flex flex-col justify-center gap-2 px-4">
@@ -292,24 +300,24 @@ export default function InstagramDashboard() {
           </div>
 
           {/* Età - Bar */}
-          <div className="bg-card border rounded-xl p-4 shadow-sm flex flex-col h-[300px]">
-            <h3 className="text-sm font-medium text-muted-foreground mb-4">Età</h3>
+          <div className={`${box} p-4 flex flex-col h-[300px]`}>
+            <h3 className={paper ? "mb-3 text-xs font-semibold text-[#5F626B]" : "text-sm font-medium text-muted-foreground mb-4"}>Età</h3>
             <div className="flex-1 min-h-0">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={(data.demographics?.eta ?? [])} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
-                  <XAxis dataKey="name" tick={{fontSize: 12, fill: "hsl(var(--muted-foreground))"}} tickLine={false} axisLine={false} />
-                  <YAxis tick={{fontSize: 12, fill: "hsl(var(--muted-foreground))"}} tickLine={false} axisLine={false} />
-                  <RechartsTooltip cursor={{fill: 'hsl(var(--muted))', opacity: 0.4}} contentStyle={{ borderRadius: '8px', border: '1px solid hsl(var(--border))' }}/>
-                  <Bar dataKey="value" fill="#8b9af7" radius={[4, 4, 0, 0]} barSize={20} />
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={C.grid} />
+                  <XAxis dataKey="name" tick={{fontSize: 12, fill: C.tick}} tickLine={false} axisLine={false} />
+                  <YAxis tick={{fontSize: 12, fill: C.tick}} tickLine={false} axisLine={false} />
+                  <RechartsTooltip cursor={{fill: 'hsl(var(--muted))', opacity: 0.4}} contentStyle={C.tooltip}/>
+                  <Bar dataKey="value" fill={C.age} radius={[4, 4, 0, 0]} barSize={20} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
           </div>
 
           {/* Paese - Donut */}
-          <div className="bg-card border rounded-xl p-4 shadow-sm flex flex-col h-[350px]">
-            <h3 className="text-sm font-medium text-muted-foreground mb-4">Followers per paese</h3>
+          <div className={`${box} p-4 flex flex-col h-[350px]`}>
+            <h3 className={paper ? "mb-3 text-xs font-semibold text-[#5F626B]" : "text-sm font-medium text-muted-foreground mb-4"}>Followers per paese</h3>
             <div className="flex-1 min-h-0 relative flex items-center">
               <ResponsiveContainer width="50%" height="100%">
                 <PieChart>
@@ -327,7 +335,7 @@ export default function InstagramDashboard() {
                       <Cell key={`cell-${index}`} fill={entry.color} />
                     ))}
                   </Pie>
-                  <RechartsTooltip contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
+                  <RechartsTooltip contentStyle={C.tooltip} />
                 </PieChart>
               </ResponsiveContainer>
               <div className="w-1/2 flex flex-col justify-center gap-2 px-4 overflow-y-auto">
@@ -342,8 +350,8 @@ export default function InstagramDashboard() {
           </div>
 
           {/* Città - Table */}
-          <div className="bg-card border rounded-xl p-4 shadow-sm flex flex-col h-[350px] overflow-hidden">
-            <h3 className="text-sm font-medium text-muted-foreground mb-4">Followers per città</h3>
+          <div className={`${box} p-4 flex flex-col h-[350px] overflow-hidden`}>
+            <h3 className={paper ? "mb-3 text-xs font-semibold text-[#5F626B]" : "text-sm font-medium text-muted-foreground mb-4"}>Followers per città</h3>
             <div className="flex-1 overflow-auto -mx-4 px-4">
               <MetricoolTable 
                 data={data.demographics?.citta ?? []} 
@@ -359,34 +367,35 @@ export default function InstagramDashboard() {
       {/* -------------------------------------------------------------------------
           SEZIONE 3: POST PUBBLICATI (ORGANICO)
           ------------------------------------------------------------------------- */}
-      <section className="space-y-4 pt-4 border-t">
-        <h2 className="text-xl font-semibold tracking-tight mb-6">Post pubblicati nel periodo</h2>
+      <section className={sectionCls}>
+        <h2 className={h2}>Post pubblicati nel periodo</h2>
         
         {/* Riepilogo organico */}
         <div>
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 gap-4">
-            <h3 className="text-lg font-medium">Riepilogo organico</h3>
+            <h3 className={h3}>Riepilogo organico</h3>
             <div className="flex flex-wrap gap-2">
-              <MetricoolCard title="Engagement" value={data.organicoSummary.engagement} variant="blue" trend={{value: -0.05, isPositive: false}} size="sm"/>
-              <MetricoolCard title="Interazioni" value={data.organicoSummary.interazioni} variant="green" trend={{value: 12, isPositive: true}} size="sm"/>
-              <MetricoolCard title="Copertura media per reel" value={data.organicoSummary.coperturaMedia} variant="pink" trend={{value: 5, isPositive: true}} size="sm"/>
-              <MetricoolCard title="Visualizzazioni" value={`${(data.organicoSummary.visualizzazioni / 1000).toFixed(2)}k`} variant="purple" trend={{value: -1.2, isPositive: false}} size="sm"/>
-              <MetricoolCard title="Reels" value={data.organicoSummary.reels} variant="orange" trend={{value: 2, isPositive: true}} size="sm"/>
+              <MetricoolCard title="Engagement" value={data.organicoSummary.engagement} variant="blue" size="sm"/>
+              <MetricoolCard title="Interazioni" value={data.organicoSummary.interazioni} variant="green" size="sm"/>
+              <MetricoolCard title="Copertura media per reel" value={data.organicoSummary.coperturaMedia} variant="pink" size="sm"/>
+              <MetricoolCard title="Visualizzazioni" value={`${(data.organicoSummary.visualizzazioni / 1000).toFixed(2)}k`} variant="purple" size="sm"/>
+              <MetricoolCard title="Reels" value={data.organicoSummary.reels} variant="orange" size="sm"/>
             </div>
           </div>
-          <div className="h-[300px] w-full bg-card border rounded-xl p-4 shadow-sm">
+          <div className={`h-[300px] w-full ${box} p-4`}>
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={data.organicoChart} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
-                <XAxis dataKey="date" tick={{fontSize: 12, fill: "hsl(var(--muted-foreground))"}} tickLine={false} axisLine={false} minTickGap={30} />
-                <YAxis yAxisId="left" tick={{fontSize: 12, fill: "hsl(var(--muted-foreground))"}} tickLine={false} axisLine={false} />
-                <YAxis yAxisId="right" orientation="right" tick={{fontSize: 12, fill: "hsl(var(--muted-foreground))"}} tickLine={false} axisLine={false} />
-                <RechartsTooltip contentStyle={{ borderRadius: '8px', border: '1px solid hsl(var(--border))' }}/>
-                <Bar yAxisId="right" dataKey="contenuti" fill="#f59e0b" barSize={8} radius={[4, 4, 0, 0]} opacity={0.6}/>
-                <Line yAxisId="left" type="monotone" dataKey="visualizzazioni" stroke="#c084fc" strokeWidth={2} dot={{r: 3}} />
-                <Line yAxisId="left" type="monotone" dataKey="copertura" stroke="#f472b6" strokeWidth={2} dot={{r: 3}} />
-                <Line yAxisId="left" type="monotone" dataKey="interazioni" stroke="#34d399" strokeWidth={2} dot={{r: 3}} />
-                <Line yAxisId="left" type="monotone" dataKey="engagement" stroke="#60a5fa" strokeWidth={2} dot={{r: 3}} />
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={C.grid} />
+                <XAxis dataKey="date" tick={{fontSize: 12, fill: C.tick}} tickLine={false} axisLine={false} minTickGap={30} />
+                <YAxis yAxisId="left" tick={{fontSize: 12, fill: C.tick}} tickLine={false} axisLine={false} />
+                <YAxis yAxisId="right" orientation="right" tick={{fontSize: 12, fill: C.tick}} tickLine={false} axisLine={false} />
+                <RechartsTooltip contentStyle={C.tooltip}/>
+                <Bar yAxisId="right" dataKey="contenuti" name="Contenuti" fill={C.bars} barSize={8} radius={[4, 4, 0, 0]} opacity={0.6}/>
+                <Legend iconType="circle" wrapperStyle={{ fontSize: '12px' }}/>
+                <Line yAxisId="left" type="monotone" dataKey="visualizzazioni" name="Visualizzazioni" stroke={C.l2} strokeWidth={2} dot={{r: 3}} />
+                <Line yAxisId="left" type="monotone" dataKey="copertura" name="Copertura" stroke={C.l4} strokeWidth={2} dot={{r: 3}} />
+                <Line yAxisId="left" type="monotone" dataKey="interazioni" name="Interazioni" stroke={C.l3} strokeWidth={2} dot={{r: 3}} />
+                <Line yAxisId="left" type="monotone" dataKey="engagement" name="Engagement" stroke={C.l1} strokeWidth={2} dot={{r: 3}} />
               </ComposedChart>
             </ResponsiveContainer>
           </div>
@@ -395,28 +404,29 @@ export default function InstagramDashboard() {
         {/* Interazioni organiche */}
         <div className="pt-6">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 gap-4">
-            <h3 className="text-lg font-medium">Interazioni organiche</h3>
+            <h3 className={h3}>Interazioni organiche</h3>
             <div className="flex flex-wrap gap-2">
-              <MetricoolCard title="Mi piace" value={data.interazioniOrganicheSummary.miPiace} variant="green" trend={{value: 10, isPositive: true}} size="sm"/>
+              <MetricoolCard title="Mi piace" value={data.interazioniOrganicheSummary.miPiace} variant="green" size="sm"/>
               <MetricoolCard title="Commenti" value={data.interazioniOrganicheSummary.commenti} variant="pink" size="sm"/>
-              <MetricoolCard title="Salvati" value={data.interazioniOrganicheSummary.salvati} variant="purple" trend={{value: 5, isPositive: true}} size="sm"/>
-              <MetricoolCard title="Condivisi" value={data.interazioniOrganicheSummary.condivisi} variant="blue" trend={{value: 12, isPositive: true}} size="sm"/>
-              <MetricoolCard title="Reels" value={data.interazioniOrganicheSummary.reels} variant="orange" trend={{value: 2, isPositive: true}} size="sm"/>
+              <MetricoolCard title="Salvati" value={data.interazioniOrganicheSummary.salvati} variant="purple" size="sm"/>
+              <MetricoolCard title="Condivisi" value={data.interazioniOrganicheSummary.condivisi} variant="blue" size="sm"/>
+              <MetricoolCard title="Reels" value={data.interazioniOrganicheSummary.reels} variant="orange" size="sm"/>
             </div>
           </div>
-          <div className="h-[300px] w-full bg-card border rounded-xl p-4 shadow-sm">
+          <div className={`h-[300px] w-full ${box} p-4`}>
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={data.interazioniOrganicheChart} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
-                <XAxis dataKey="date" tick={{fontSize: 12, fill: "hsl(var(--muted-foreground))"}} tickLine={false} axisLine={false} minTickGap={30} />
-                <YAxis yAxisId="left" tick={{fontSize: 12, fill: "hsl(var(--muted-foreground))"}} tickLine={false} axisLine={false} />
-                <YAxis yAxisId="right" orientation="right" tick={{fontSize: 12, fill: "hsl(var(--muted-foreground))"}} tickLine={false} axisLine={false} />
-                <RechartsTooltip contentStyle={{ borderRadius: '8px', border: '1px solid hsl(var(--border))' }}/>
-                <Bar yAxisId="right" dataKey="contenuti" fill="#f59e0b" barSize={8} radius={[4, 4, 0, 0]} opacity={0.6}/>
-                <Line yAxisId="left" type="monotone" dataKey="condivisi" stroke="#60a5fa" strokeWidth={2} dot={{r: 3}} />
-                <Line yAxisId="left" type="monotone" dataKey="salvati" stroke="#c084fc" strokeWidth={2} dot={{r: 3}} />
-                <Line yAxisId="left" type="monotone" dataKey="commenti" stroke="#f472b6" strokeWidth={2} dot={{r: 3}} />
-                <Line yAxisId="left" type="monotone" dataKey="miPiace" stroke="#34d399" strokeWidth={2} dot={{r: 3}} />
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={C.grid} />
+                <XAxis dataKey="date" tick={{fontSize: 12, fill: C.tick}} tickLine={false} axisLine={false} minTickGap={30} />
+                <YAxis yAxisId="left" tick={{fontSize: 12, fill: C.tick}} tickLine={false} axisLine={false} />
+                <YAxis yAxisId="right" orientation="right" tick={{fontSize: 12, fill: C.tick}} tickLine={false} axisLine={false} />
+                <RechartsTooltip contentStyle={C.tooltip}/>
+                <Bar yAxisId="right" dataKey="contenuti" name="Contenuti" fill={C.bars} barSize={8} radius={[4, 4, 0, 0]} opacity={0.6}/>
+                <Legend iconType="circle" wrapperStyle={{ fontSize: '12px' }}/>
+                <Line yAxisId="left" type="monotone" dataKey="condivisi" name="Condivisi" stroke={C.l1} strokeWidth={2} dot={{r: 3}} />
+                <Line yAxisId="left" type="monotone" dataKey="salvati" name="Salvati" stroke={C.l2} strokeWidth={2} dot={{r: 3}} />
+                <Line yAxisId="left" type="monotone" dataKey="commenti" name="Commenti" stroke={C.l4} strokeWidth={2} dot={{r: 3}} />
+                <Line yAxisId="left" type="monotone" dataKey="miPiace" name="Mi piace" stroke={C.l3} strokeWidth={2} dot={{r: 3}} />
               </ComposedChart>
             </ResponsiveContainer>
           </div>
@@ -435,11 +445,11 @@ export default function InstagramDashboard() {
       {/* -------------------------------------------------------------------------
           SEZIONE 4: LISTE DATI (POST, REELS, HASHTAG)
           ------------------------------------------------------------------------- */}
-      <section className="space-y-8 pt-4 border-t">
+      <section className={paper ? "space-y-8" : "space-y-8 pt-4 border-t"}>
         
         {/* Lista dei post */}
         <div>
-          <h2 className="text-xl font-semibold tracking-tight mb-4">Lista dei post</h2>
+          <h2 className={`${h2} mb-3`}>Lista dei post</h2>
           <MetricoolTable 
             data={data.posts} 
             columns={postColumns} 
@@ -450,7 +460,7 @@ export default function InstagramDashboard() {
 
         {/* Lista dei reels */}
         <div>
-          <h2 className="text-xl font-semibold tracking-tight mb-4">Lista dei reels</h2>
+          <h2 className={`${h2} mb-3`}>Lista dei reels</h2>
           <MetricoolTable 
             data={data.reels} 
             columns={reelColumns} 
@@ -461,7 +471,7 @@ export default function InstagramDashboard() {
 
         {/* Lista degli hashtag */}
         <div>
-          <h2 className="text-xl font-semibold tracking-tight mb-4">Lista degli hashtag</h2>
+          <h2 className={`${h2} mb-3`}>Lista degli hashtag</h2>
           <MetricoolTable 
             data={data.hashtags} 
             columns={hashtagColumns} 
