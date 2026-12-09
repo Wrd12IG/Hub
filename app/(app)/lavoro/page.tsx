@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Play, Square } from 'lucide-react';
 import { useLayoutData } from '@/app/(app)/layout-context';
-import { boardHeadline, buildBoard, COLUMN_LABEL, dropPlan, isLate, type ColumnId, fmtMin } from '@/lib/lavoro';
+import { boardHeadline, buildBoard, COLUMN_LABEL, dropPlan, isLate, type ColumnId, fmtMin, waitLabel, waitTone } from '@/lib/lavoro';
 import { updateTask } from '@/lib/actions';
 import { toast } from 'sonner';
 import { dueLabel, waitingDays } from '@/lib/oggi';
@@ -119,6 +119,7 @@ export default function LavoroPage() {
         const late = isLate(t, now);
         const running = isTimerRunning(t.id);
         const days = col === 'client' ? waitingDays(t, now) : null;
+        const wait = col === 'client' ? waitTone(days) : null;
         // Riga a sinistra = colore del cliente (non del tipo di attività): a colpo d'occhio si vede di chi è il lavoro
         const color = clientColor(client);
         const tColor = t.activityType ? typeColor[t.activityType] : undefined;
@@ -140,7 +141,7 @@ export default function LavoroPage() {
                 draggable={col !== 'done'}
                 onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', t.id); setDragging({ id: t.id, from: col }); }}
                 onDragEnd={() => { setDragging(null); setOverCol(null); }}
-                className={cn('flex cursor-grab flex-col gap-3 rounded-xl border bg-white p-4 pl-[18px] transition-shadow hover:shadow-[0_2px_12px_rgba(20,21,24,0.08)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#F5C518] active:cursor-grabbing', late ? 'border-[#E8B4A6]' : 'border-[#ECE9E1]', running && 'ring-2 ring-[#F5C518]', dragging?.id === t.id && 'opacity-40')}
+                className={cn('flex cursor-grab flex-col gap-3 rounded-xl border bg-white p-4 pl-[18px] transition-shadow hover:shadow-[0_2px_12px_rgba(20,21,24,0.08)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#F5C518] active:cursor-grabbing', late || wait === 'long' ? 'border-[#E8B4A6]' : 'border-[#ECE9E1]', running && 'ring-2 ring-[#F5C518]', dragging?.id === t.id && 'opacity-40')}
                 style={{ borderLeft: `5px solid ${color ?? '#DCD8CE'}` }}
             >
                 {/* chi: cliente e progetto */}
@@ -154,6 +155,15 @@ export default function LavoroPage() {
                     </span>
                     {urgent && <span className={cn('shrink-0 rounded-md px-2 py-0.5 text-[11px] font-bold', t.priority === 'Critica' ? 'bg-[#FBEFEC] text-[#C4442A]' : 'bg-[#FFF6D1] text-[#8A6A00]')}>{t.priority}</span>}
                 </div>
+
+                {/* dal cliente: da quanto aspetta, in evidenza quando va sollecitato */}
+                {wait && (
+                    <div className={cn('flex items-center gap-2 rounded-lg px-3 py-2 text-[13px] font-bold leading-snug',
+                        wait === 'long' ? 'bg-[#FBEFEC] text-[#C4442A]' : wait === 'stale' ? 'bg-[#FFF6D1] text-[#8A6A00]' : 'bg-[#F1ECFD] text-[#7B4FE0]')}>
+                        <span aria-hidden="true">⏳</span>
+                        <span>{waitLabel(days)}</span>
+                    </div>
+                )}
 
                 {/* cosa */}
                 <div className="flex flex-col gap-1.5">
@@ -193,8 +203,8 @@ export default function LavoroPage() {
                 {/* quando, chi, timer */}
                 <div className="flex items-center justify-between gap-2 border-t border-[#ECE9E1] pt-3">
                     <span className="flex min-w-0 flex-col gap-0.5">
-                        <span className={cn('text-[13px] font-semibold', late ? 'text-[#C4442A]' : col === 'client' ? 'text-[#7B4FE0]' : 'text-[#141518]')}>
-                            {col === 'client' ? (days === null ? 'in attesa del cliente' : `fermo da ${days} g`) : col === 'done' ? 'chiuso' : (dueLabel(t.dueDate, now) || 'senza scadenza')}
+                        <span className={cn('text-[13px] font-semibold', late ? 'text-[#C4442A]' : col === 'client' ? 'text-[#5F626B]' : 'text-[#141518]')}>
+                            {col === 'client' ? (t.dueDate ? `scadenza ${dueLabel(t.dueDate, now)}` : 'senza scadenza') : col === 'done' ? 'chiuso' : (dueLabel(t.dueDate, now) || 'senza scadenza')}
                         </span>
                         {creator && creator.id !== assignee?.id && <span className="truncate text-xs text-[#5F626B]">assegnato da {creator.name.split(' ')[0]}</span>}
                     </span>

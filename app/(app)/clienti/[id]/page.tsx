@@ -14,6 +14,7 @@ import { formatDelta, formatValue, type KpiResult, type VerdictState } from '@/l
 import { type SchedaPayload } from '@/lib/cruscotto';
 import { PROFILE_LABEL } from '@/lib/clienti';
 import { groupTasks, dueLabel, waitingDays } from '@/lib/oggi';
+import { waitTone } from '@/lib/lavoro';
 import { agoLabel } from '@/lib/clienti';
 import { isAdminUser } from '@/lib/roles';
 import { hidesReports } from '@/lib/report-access';
@@ -277,12 +278,18 @@ export default function SchedaClientePage() {
                                 </button>
                             );
                         })}
-                        {groups && groups.waitingClient.map((t) => (
-                            <button key={t.id} type="button" onClick={() => setOpenTaskId(t.id)} className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-1 text-left hover:underline">
-                                <span className="flex min-w-0 flex-col"><span className="truncate text-sm font-semibold">{t.title}</span><span className="text-xs text-[#5F626B]">dal cliente</span></span>
-                                <span className="text-xs font-semibold text-[#8A6A00]">fermo da {waitingDays(t, now)} g</span>
-                            </button>
-                        ))}
+                        {groups && groups.waitingClient.map((t) => {
+                            const d = waitingDays(t, now);
+                            const tone = waitTone(d);
+                            return (
+                                <button key={t.id} type="button" onClick={() => setOpenTaskId(t.id)} className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-1 text-left hover:underline">
+                                    <span className="flex min-w-0 flex-col"><span className="truncate text-sm font-semibold">{t.title}</span><span className="text-xs text-[#5F626B]">dal cliente</span></span>
+                                    <span className={cn('rounded-md px-2 py-0.5 text-xs font-bold', tone === 'long' ? 'bg-[#FBEFEC] text-[#C4442A]' : tone === 'stale' ? 'bg-[#FFF6D1] text-[#8A6A00]' : 'bg-[#F1ECFD] text-[#7B4FE0]')}>
+                                        {d === null ? 'in attesa' : `⏳ fermo da ${d} ${d === 1 ? 'giorno' : 'giorni'}`}
+                                    </span>
+                                </button>
+                            );
+                        })}
                     </section>
 
                     {/* ───── Contatti e registro ───── */}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Task } from '@/lib/data';
-import { boardHeadline, buildBoard, dropPlan, isLate } from '@/lib/lavoro';
+import { boardHeadline, buildBoard, dropPlan, isLate, waitLabel, waitTone } from '@/lib/lavoro';
 
 const now = new Date(2026, 11, 2, 9, 0);
 const task = (p: Partial<Task>): Task => ({ id: Math.random().toString(36).slice(2), title: 't', status: 'Da Fare', priority: 'Media', clientId: 'c', assignedUserId: 'g', ...p } as Task);
@@ -61,5 +61,30 @@ describe('dropPlan', () => {
         expect(dropPlan('review', 'doing', { canApprove: false }).kind).toBe('none');
         expect(dropPlan('review', 'doing', { canApprove: true })).toEqual({ kind: 'status', status: 'In Lavorazione' });
         expect(dropPlan('client', 'review', { canApprove: true })).toEqual({ kind: 'ask', decision: 'send-approval' });
+    });
+});
+
+describe('attesa dal cliente', () => {
+    it('il tono cresce con i giorni', () => {
+        expect(waitTone(null)).toBe('fresh');
+        expect(waitTone(2)).toBe('fresh');
+        expect(waitTone(3)).toBe('stale');
+        expect(waitTone(13)).toBe('stale');
+        expect(waitTone(14)).toBe('long');
+    });
+    it('la frase dice da quanto e se va sollecitato', () => {
+        expect(waitLabel(null)).toBe('In attesa del cliente');
+        expect(waitLabel(0)).toBe('Mandato al cliente oggi');
+        expect(waitLabel(1)).toBe('In attesa del cliente da ieri');
+        expect(waitLabel(2)).toBe('In attesa del cliente da 2 giorni');
+        expect(waitLabel(48)).toBe('Fermo dal cliente da 48 giorni · da sollecitare');
+    });
+    it('nella colonna del cliente viene prima chi aspetta da più tempo', () => {
+        const now = new Date('2026-12-09T10:00:00');
+        const b = buildBoard([
+            task({ title: 'recente', status: 'In Approvazione Cliente', statusChangedAt: '2026-12-08T10:00:00Z' }),
+            task({ title: 'vecchio', status: 'In Approvazione Cliente', statusChangedAt: '2026-10-22T10:00:00Z' }),
+        ], null, now);
+        expect(b.client.map((t) => t.title)).toEqual(['vecchio', 'recente']);
     });
 });
