@@ -17,8 +17,9 @@ export function approvalWaitLabel(days: number): string {
 }
 
 /**
- * Chi deve approvare un task «In Approvazione»: il primo responsabile del cliente,
- * se c'è, altrimenti il PM di backup. Per «In Approvazione Cliente» tocca al cliente.
+ * Chi deve approvare un task «In Approvazione»: il primo responsabile del cliente.
+ * Il PM di backup non si nomina: se il cliente non ha un responsabile non si scrive nessuno.
+ * Per «In Approvazione Cliente» tocca al cliente.
  */
 export function approverName(
     status: string,
@@ -27,7 +28,7 @@ export function approverName(
 ): string | null {
     if (status === 'In Approvazione Cliente') return client?.name ? `cliente ${client.name}` : 'il cliente';
     if (status !== 'In Approvazione' || !client) return null;
-    const id = client.managedBy?.find(u => usersById[u]) ?? (client.backupManagerId && usersById[client.backupManagerId] ? client.backupManagerId : undefined);
+    const id = client.managedBy?.find(u => usersById[u]);
     const full = id ? usersById[id]?.name : undefined;
     return full ? full.split(' ')[0] : null;
 }

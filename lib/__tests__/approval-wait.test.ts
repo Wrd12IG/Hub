@@ -17,8 +17,8 @@ describe('approval-wait', () => {
     it('approvatore interno: primo responsabile del cliente', () => {
         expect(approverName('In Approvazione', { managedBy: ['u1'], backupManagerId: 'u2' }, users)).toBe('Rebecca');
     });
-    it('senza responsabile valido usa il backup', () => {
-        expect(approverName('In Approvazione', { managedBy: ['sparito'], backupManagerId: 'u2' }, users)).toBe('Giulia');
+    it('senza responsabile valido non nomina il backup', () => {
+        expect(approverName('In Approvazione', { managedBy: ['sparito'], backupManagerId: 'u2' }, users)).toBeNull();
     });
     it('attesa cliente indica il cliente', () => {
         expect(approverName('In Approvazione Cliente', { name: 'BREVI' }, users)).toBe('cliente BREVI');
