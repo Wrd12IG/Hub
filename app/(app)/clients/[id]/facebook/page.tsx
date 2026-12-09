@@ -189,9 +189,9 @@ export default function FacebookDashboard() {
         </div>
         
         <div className="flex justify-end gap-2 mb-4">
-          <MetricoolCard title="Followers" value={data.crescitaSummary.followers} icon={Users} variant="green" trend={{ value: 2, isPositive: true }} className="w-48"/>
+          <MetricoolCard title="Followers" value={data.crescitaSummary.followers} icon={Users} variant="green" className="w-48"/>
           <MetricoolCard title="Visualizzazioni" value={data.crescitaSummary.visualizzazioni} icon={Eye} variant="pink" className="w-48"/>
-          <MetricoolCard title="Visite alla pagina" value={data.crescitaSummary.visitePagina} icon={Activity} variant="purple" trend={{ value: -1, isPositive: false }} className="w-48"/>
+          <MetricoolCard title="Visite alla pagina" value={data.crescitaSummary.visitePagina} icon={Activity} variant="purple" className="w-48"/>
           <MetricoolCard title="Contenuti Totali" value={data.crescitaSummary.contenutiTotali} icon={ImageIcon} variant="orange" className="w-48"/>
         </div>
 
@@ -222,8 +222,8 @@ export default function FacebookDashboard() {
           <div className="flex justify-between items-end mb-4">
             <h3 className="text-lg font-semibold tracking-tight">Saldo dei follower</h3>
             <div className="flex gap-2">
-              <MetricoolCard title="Acquisiti" value={data.saldoFollowerSummary.acquisiti} variant="blue" className="w-32" size="sm" trend={{value: 5, isPositive: true}}/>
-              <MetricoolCard title="Persi" value={data.saldoFollowerSummary.persi} variant="pink" className="w-32" size="sm" trend={{value: -1, isPositive: false}}/>
+              <MetricoolCard title="Acquisiti" value={data.saldoFollowerSummary.acquisiti} variant="blue" className="w-32" size="sm"/>
+              <MetricoolCard title="Persi" value={data.saldoFollowerSummary.persi} variant="pink" className="w-32" size="sm"/>
               <MetricoolCard title="Contenuti totali" value={data.saldoFollowerSummary.contenutiTotali} variant="orange" className="w-32" size="sm"/>
             </div>
           </div>
@@ -246,8 +246,8 @@ export default function FacebookDashboard() {
           <div className="flex justify-between items-end mb-4">
             <h3 className="text-lg font-semibold tracking-tight">Post visualizzati nel periodo</h3>
             <div className="flex gap-2">
-              <MetricoolCard title="Visualizzazioni" value={data.postVisualizzatiSummary.visualizzazioni} variant="blue" className="w-36" size="sm" trend={{value: 2, isPositive: true}}/>
-              <MetricoolCard title="Reazioni" value={data.postVisualizzatiSummary.reazioni} variant="green" className="w-32" size="sm" trend={{value: 1, isPositive: true}}/>
+              <MetricoolCard title="Visualizzazioni" value={data.postVisualizzatiSummary.visualizzazioni} variant="blue" className="w-36" size="sm"/>
+              <MetricoolCard title="Reazioni" value={data.postVisualizzatiSummary.reazioni} variant="green" className="w-32" size="sm"/>
             </div>
           </div>
           <div className="h-[250px] w-full bg-card border rounded-xl p-4 shadow-sm">
@@ -349,7 +349,7 @@ export default function FacebookDashboard() {
           <h2 className="text-xl font-semibold tracking-tight">Clic</h2>
           <div className="flex gap-2">
             <MetricoolCard title="Clic totali" value={data.clicSummary.clicTotali} variant="green" className="w-32" size="sm"/>
-            <MetricoolCard title="Visite alla pagina" value={data.clicSummary.visitePagina} variant="purple" className="w-36" size="sm" trend={{value: 12, isPositive: true}}/>
+            <MetricoolCard title="Visite alla pagina" value={data.clicSummary.visitePagina} variant="purple" className="w-36" size="sm"/>
             <MetricoolCard title="Contenuti totali" value={data.clicSummary.contenutiTotali} variant="orange" className="w-36" size="sm"/>
           </div>
         </div>
@@ -377,11 +377,11 @@ export default function FacebookDashboard() {
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 gap-4">
             <h3 className="text-lg font-medium">Panoramica</h3>
             <div className="flex flex-wrap gap-2">
-              <MetricoolCard title="Engagement" value={data.organicoSummary.engagement} variant="blue" trend={{value: -0.05, isPositive: false}} size="sm"/>
-              <MetricoolCard title="Interazioni" value={data.organicoSummary.interazioni} variant="green" trend={{value: 12, isPositive: true}} size="sm"/>
-              <MetricoolCard title="Copertura media per post" value={data.organicoSummary.coperturaMedia} variant="pink" trend={{value: 5, isPositive: true}} size="sm"/>
-              <MetricoolCard title="Visualizzazioni" value={data.organicoSummary.visualizzazioni} variant="purple" trend={{value: -1.2, isPositive: false}} size="sm"/>
-              <MetricoolCard title="Post" value={data.organicoSummary.post} variant="orange" trend={{value: 2, isPositive: true}} size="sm"/>
+              <MetricoolCard title="Engagement" value={data.organicoSummary.engagement} variant="blue" size="sm"/>
+              <MetricoolCard title="Interazioni" value={data.organicoSummary.interazioni} variant="green" size="sm"/>
+              <MetricoolCard title="Copertura media per post" value={data.organicoSummary.coperturaMedia} variant="pink" size="sm"/>
+              <MetricoolCard title="Visualizzazioni" value={data.organicoSummary.visualizzazioni} variant="purple" size="sm"/>
+              <MetricoolCard title="Post" value={data.organicoSummary.post} variant="orange" size="sm"/>
             </div>
           </div>
           <div className="h-[250px] w-full bg-card border rounded-xl p-4 shadow-sm">
@@ -406,11 +406,11 @@ export default function FacebookDashboard() {
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 gap-4">
             <h3 className="text-lg font-medium">Interazioni</h3>
             <div className="flex flex-wrap gap-2">
-              <MetricoolCard title="Reazioni" value={data.interazioniOrganicheSummary.reazioni} variant="blue" trend={{value: 10, isPositive: true}} size="sm"/>
+              <MetricoolCard title="Reazioni" value={data.interazioniOrganicheSummary.reazioni} variant="blue" size="sm"/>
               <MetricoolCard title="Commenti" value={data.interazioniOrganicheSummary.commenti || '-'} variant="green" size="sm"/>
               <MetricoolCard title="Condivisi" value={data.interazioniOrganicheSummary.condivisi || '-'} variant="pink" size="sm"/>
-              <MetricoolCard title="Clic" value={data.interazioniOrganicheSummary.clic} variant="purple" trend={{value: 12, isPositive: true}} size="sm"/>
-              <MetricoolCard title="Post" value={data.interazioniOrganicheSummary.post} variant="orange" trend={{value: 2, isPositive: true}} size="sm"/>
+              <MetricoolCard title="Clic" value={data.interazioniOrganicheSummary.clic} variant="purple" size="sm"/>
+              <MetricoolCard title="Post" value={data.interazioniOrganicheSummary.post} variant="orange" size="sm"/>
             </div>
           </div>
           <div className="h-[250px] w-full bg-card border rounded-xl p-4 shadow-sm">
@@ -503,11 +503,11 @@ export default function FacebookDashboard() {
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 gap-4">
             <h3 className="text-lg font-medium">Riepilogo</h3>
             <div className="flex flex-wrap gap-2">
-              <MetricoolCard title="Engagement" value={data.reelsSummary.engagement} variant="blue" trend={{value: -0.05, isPositive: false}} size="sm"/>
-              <MetricoolCard title="Interazioni" value={data.reelsSummary.interazioni} variant="green" trend={{value: 12, isPositive: true}} size="sm"/>
-              <MetricoolCard title="Copertura media per reel" value={data.reelsSummary.coperturaMedia} variant="pink" trend={{value: 5, isPositive: true}} size="sm"/>
-              <MetricoolCard title="Visualizzazioni video" value={data.reelsSummary.visualizzazioniVideo} variant="purple" trend={{value: -1.2, isPositive: false}} size="sm"/>
-              <MetricoolCard title="Reels" value={data.reelsSummary.reels} variant="orange" trend={{value: 2, isPositive: true}} size="sm"/>
+              <MetricoolCard title="Engagement" value={data.reelsSummary.engagement} variant="blue" size="sm"/>
+              <MetricoolCard title="Interazioni" value={data.reelsSummary.interazioni} variant="green" size="sm"/>
+              <MetricoolCard title="Copertura media per reel" value={data.reelsSummary.coperturaMedia} variant="pink" size="sm"/>
+              <MetricoolCard title="Visualizzazioni video" value={data.reelsSummary.visualizzazioniVideo} variant="purple" size="sm"/>
+              <MetricoolCard title="Reels" value={data.reelsSummary.reels} variant="orange" size="sm"/>
             </div>
           </div>
           <div className="h-[250px] w-full bg-card border rounded-xl p-4 shadow-sm">
@@ -532,9 +532,9 @@ export default function FacebookDashboard() {
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 gap-4">
             <h3 className="text-lg font-medium">Interazioni</h3>
             <div className="flex flex-wrap gap-2">
-              <MetricoolCard title="Mi piace" value={data.reelsInterazioniSummary.miPiace} variant="green" trend={{value: 10, isPositive: true}} size="sm"/>
+              <MetricoolCard title="Mi piace" value={data.reelsInterazioniSummary.miPiace} variant="green" size="sm"/>
               <MetricoolCard title="Azioni" value={data.reelsInterazioniSummary.azioni} variant="pink" size="sm"/>
-              <MetricoolCard title="Reels" value={data.reelsInterazioniSummary.reels} variant="orange" trend={{value: 2, isPositive: true}} size="sm"/>
+              <MetricoolCard title="Reels" value={data.reelsInterazioniSummary.reels} variant="orange" size="sm"/>
             </div>
           </div>
           <div className="h-[250px] w-full bg-card border rounded-xl p-4 shadow-sm">
