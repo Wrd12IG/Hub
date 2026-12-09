@@ -14,10 +14,8 @@ describe('sezioni della scheda cliente', () => {
         const parts = SEZIONI.flatMap((s) => s.classic);
         for (const p of ['overview', 'intelligence', 'campaigns', 'mediaplan', 'settings']) expect(parts).toContain(p);
     });
-    it('collegato: Instagram da Windsor', () => {
-        const ig = SEZIONI.find((s) => s.id === 'social')!.strumenti.find((t) => t.label === 'Instagram')!;
-        expect(ig.connected!({ windsorAccounts: { instagram: '1' } })).toBe(true);
-        expect(ig.connected!({})).toBe(false);
+    it('nessuno strumento porta alle pagine vecchie (/clients/…)', () => {
+        for (const sz of SEZIONI) for (const t of sz.strumenti) expect(t.href('X', {})).not.toMatch(/^\/clients\//);
     });
     it('Clarity: apre il progetto se c\'è, altrimenti il Setup', () => {
         const cl = SEZIONI.find((s) => s.id === 'sito')!.strumenti.find((t) => t.label === 'Clarity')!;

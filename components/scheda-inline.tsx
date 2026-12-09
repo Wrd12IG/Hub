@@ -64,7 +64,7 @@ export function LavoroInline({ clientId, onOpenTask }: { clientId: string; onOpe
                 <span className="text-sm"><b className="text-2xl font-semibold text-[#1F8A5B]">{done30}</b> <span className="text-[#5F626B]">chiusi negli ultimi 30 giorni</span></span>
                 <span className="flex-1" />
                 <NewTaskButton defaultClientId={clientId} className="h-9 rounded-[10px] text-[13px]">+ Nuovo task</NewTaskButton>
-                <Link href={`/clients/${clientId}/tasks`} className={link}>Elenco completo</Link>
+                <Link href={`/lavoro?cliente=${clientId}`} className={link}>Apri nella Lavagna</Link>
             </div>
 
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-4">
@@ -94,7 +94,7 @@ export function LavoroInline({ clientId, onOpenTask }: { clientId: string; onOpe
                                     </button>
                                 );
                             })}
-                            {list.length > 8 && <Link href={`/clients/${clientId}/tasks`} className="px-4 py-2.5 text-xs font-semibold text-[#8A6A00] hover:underline">e altri {list.length - 8}</Link>}
+                            {list.length > 8 && <Link href={`/lavoro?cliente=${clientId}`} className="px-4 py-2.5 text-xs font-semibold text-[#8A6A00] hover:underline">e altri {list.length - 8}</Link>}
                         </section>
                     );
                 })}
@@ -102,14 +102,14 @@ export function LavoroInline({ clientId, onOpenTask }: { clientId: string; onOpe
 
             <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
                 <section aria-label="Progetti" className={cn(card, 'overflow-hidden')}>
-                    <Head title="Progetti" hint={`${clientProjects.length}`} right={<Link href={`/clients/${clientId}/projects`} className={link}>Apri</Link>} />
+                    <Head title="Progetti" hint={`${clientProjects.length}`} right={<Link href={`/projects`} className={link}>Progetti</Link>} />
                     {clientProjects.length === 0 && <p className="px-5 py-4 text-sm text-[#7E818A]">Nessun progetto.</p>}
                     {clientProjects.sort((a, b) => Number(a.status === 'Completato') - Number(b.status === 'Completato')).slice(0, 6).map((p) => {
                         const pt = tasks.filter((t) => t.projectId === p.id);
                         const closed = pt.filter((t) => t.status === 'Approvato').length;
                         const pct = pt.length ? Math.round((closed / pt.length) * 100) : 0;
                         return (
-                            <Link key={p.id} href={`/clients/${clientId}/projects`} className="grid grid-cols-[minmax(0,1fr)_120px] items-center gap-4 border-b border-[#ECE9E1] px-5 py-3 last:border-b-0 hover:bg-[#FAF9F5]">
+                            <Link key={p.id} href={`/projects?projectId=${p.id}`} className="grid grid-cols-[minmax(0,1fr)_120px] items-center gap-4 border-b border-[#ECE9E1] px-5 py-3 last:border-b-0 hover:bg-[#FAF9F5]">
                                 <span className="flex min-w-0 flex-col"><span className="truncate text-sm font-semibold">{p.name}</span><span className="text-xs text-[#7E818A]">{p.status}{p.endDate ? ` · fine ${new Date(p.endDate).toLocaleDateString('it-IT')}` : ''}</span></span>
                                 <span className="flex flex-col gap-1"><span className="h-1.5 overflow-hidden rounded-full bg-[#F3F1EB]"><span className="block h-full rounded-full bg-[#1F8A5B]" style={{ width: `${pct}%` }} /></span><span className="text-right text-[11px] text-[#7E818A]">{closed}/{pt.length} task</span></span>
                             </Link>
@@ -168,10 +168,6 @@ export function ContenutiInline({ clientId }: { clientId: string }) {
     const byDay: { day: string; list: EditorialContent[] }[] = [];
     for (const c of inMonth) { const d = (c.publicationDate ?? '').slice(0, 10); const g = byDay.find((x) => x.day === d); if (g) g.list.push(c); else byDay.push({ day: d, list: [c] }); }
 
-    const tools = [
-        ['Piano dei contenuti (AI)', `/clients/${clientId}/ped-plan`], ['Creative Lab', `/clients/${clientId}/creative`],
-        ['Creative Board', `/documents?tab=media&client=${clientId}`], ['Brief', `/clients/${clientId}/briefs`],
-    ];
 
     return (
         <div className="flex flex-col gap-5">
@@ -187,14 +183,14 @@ export function ContenutiInline({ clientId }: { clientId: string }) {
                 <span className="text-sm"><b className={cn('text-2xl font-semibold', changes > 0 && 'text-[#C4442A]')}>{changes}</b> <span className="text-[#5F626B]">con modifiche</span></span>
                 <span className="text-sm"><b className={cn('text-2xl font-semibold', noMedia > 0 && 'text-[#8A6A00]')}>{noMedia}</b> <span className="text-[#5F626B]">senza grafica</span></span>
                 <span className="flex-1" />
-                <Link href={`/clients/${clientId}/editorial-plan`} className="inline-flex h-9 items-center rounded-[10px] bg-[#F5C518] px-3.5 text-[13px] font-semibold text-[#141518] hover:bg-[#E9BA12]">Apri il piano editoriale</Link>
+                <Link href={`/editorial-plan`} className="inline-flex h-9 items-center rounded-[10px] bg-[#F5C518] px-3.5 text-[13px] font-semibold text-[#141518] hover:bg-[#E9BA12]">Apri il piano editoriale</Link>
             </div>
 
-            <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
+            <div className="grid grid-cols-1 items-start gap-5">
                 <section aria-label="Contenuti del mese" className={cn(card, 'overflow-hidden')}>
                     {error && <p className="px-5 py-4 text-sm text-[#C4442A]">{error}</p>}
                     {!items && !error && <p className="px-5 py-4 text-sm text-[#5F626B]">Sto leggendo il piano…</p>}
-                    {items && inMonth.length === 0 && <p className="px-5 py-6 text-sm text-[#5F626B]">Nessun contenuto a {label}. <Link href={`/clients/${clientId}/editorial-plan`} className={link}>Aggiungili nel piano editoriale</Link></p>}
+                    {items && inMonth.length === 0 && <p className="px-5 py-6 text-sm text-[#5F626B]">Nessun contenuto a {label}. <Link href={`/editorial-plan`} className={link}>Aggiungili nel piano editoriale</Link></p>}
                     {byDay.map((g) => (
                         <div key={g.day}>
                             <div className="border-b border-[#ECE9E1] bg-[#FAF9F5] px-5 py-2 text-xs font-semibold capitalize text-[#7E818A]">{g.day ? new Intl.DateTimeFormat('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${g.day}T12:00:00`)) : 'Senza data'}</div>
@@ -202,7 +198,7 @@ export function ContenutiInline({ clientId }: { clientId: string }) {
                                 const ap = approvalChip(c);
                                 const img = c.imageUrls?.[0];
                                 return (
-                                    <Link key={c.id} href={`/clients/${clientId}/editorial-plan`} className="grid grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-3.5 border-b border-[#ECE9E1] px-5 py-2.5 last:border-b-0 hover:bg-[#FAF9F5]">
+                                    <Link key={c.id} href={`/editorial-plan`} className="grid grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-3.5 border-b border-[#ECE9E1] px-5 py-2.5 last:border-b-0 hover:bg-[#FAF9F5]">
                                         {img ? <img src={img} alt="" className="h-12 w-12 rounded-lg object-cover" loading="lazy" /> : <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-[#F3F1EB] text-[10px] font-semibold text-[#7E818A]">senza grafica</span>}
                                         <span className="flex min-w-0 flex-col gap-0.5">
                                             <span className="truncate text-sm font-semibold">{c.topic || 'Senza titolo'}</span>
@@ -216,10 +212,6 @@ export function ContenutiInline({ clientId }: { clientId: string }) {
                     ))}
                 </section>
 
-                <aside className={cn(card, 'flex flex-col gap-1 p-4')}>
-                    <h2 className="mb-1 text-base font-semibold">Strumenti</h2>
-                    {tools.map(([l, h]) => <Link key={l} href={h} className="rounded-lg px-2 py-2 text-sm font-semibold hover:bg-[#FAF9F5]">{l}</Link>)}
-                </aside>
             </div>
         </div>
     );

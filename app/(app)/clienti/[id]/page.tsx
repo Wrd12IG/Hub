@@ -25,6 +25,7 @@ import { ClientMark } from '@/components/client-mark';
 import { TaskDetailDrawer } from '@/components/task-detail-drawer';
 import { sezioneDa, sezioniPer, type Sezione } from '@/lib/scheda-sezioni';
 import { ContenutiInline, LavoroInline } from '@/components/scheda-inline';
+import { PlatformPanels } from '@/components/platform-panels';
 
 // Le parti della scheda classica (periodo, audit, campagne, AI, setup…) si caricano solo quando apri la loro sezione
 const ClientDetailView = dynamic(() => import('@/app/(app)/clients/[id]/client-detail-view').then((m) => m.ClientDetailView), {
@@ -223,7 +224,7 @@ export default function SchedaClientePage() {
                     <section aria-label="Contenuti" className={cn(card, 'flex flex-col gap-3 p-5')}>
                         <div className="flex items-baseline justify-between">
                             <h2 className="text-base font-semibold">Contenuti</h2>
-                            <Link href={`/clients/${id}/editorial-plan`} className={link}>Apri il piano</Link>
+                            <button type="button" onClick={() => goSezione('contenuti')} className={link}>Il piano del mese</button>
                         </div>
                         <div className="flex flex-wrap gap-6 text-sm">
                             <span><b className="text-xl font-semibold">{data?.published ?? '…'}</b> <span className="text-[#5F626B]">pubblicati {data ? `a ${data.monthLabel.toLowerCase()}` : ''}</span></span>
@@ -253,7 +254,7 @@ export default function SchedaClientePage() {
                     <section aria-label="Lavoro aperto" className={cn(card, 'flex flex-col gap-2 px-5 py-4')}>
                         <div className="flex items-baseline justify-between">
                             <h2 className="text-base font-semibold">Lavoro aperto</h2>
-                            <Link href={`/clients/${id}/tasks`} className={link}>Tutti</Link>
+                            <button type="button" onClick={() => goSezione('lavoro')} className={link}>Tutti</button>
                         </div>
                         {groups && groups.overdue.length + groups.today.length + groups.week.length + groups.waitingClient.length === 0 && <p className="text-sm text-[#5F626B]">Niente in scadenza né fermo.</p>}
                         {groups && [...groups.overdue, ...groups.today, ...groups.week].slice(0, 6).map((t) => {
@@ -334,6 +335,7 @@ function SezioneView({ sezione, clientId, client, onOpenTask }: { sezione: Sezio
                     })}
                 </div>
             )}
+            {sezione.platforms && <PlatformPanels clientId={clientId} platforms={sezione.platforms} notConnectedHint={<a href={`/clienti/${clientId}?sezione=setup`} className="font-semibold text-[#8A6A00] hover:underline">Collegali in Setup</a>} />}
             {sezione.id === 'lavoro' && <LavoroInline clientId={clientId} onOpenTask={onOpenTask} />}
             {sezione.id === 'contenuti' && <ContenutiInline clientId={clientId} />}
             {sezione.classic.length > 0 && <ClientDetailView embed={sezione.classic} />}
