@@ -61,12 +61,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (isMounted && !isLoadingLayout && currentUser?.role === 'Cliente' && currentUser.clientId && !isClientAreaPath(pathname, currentUser.clientId)) {
-      router.replace(`/clients/${currentUser.clientId}`);
+      // Gli avvisi della chat portano a /chat: per il cliente la chat è nella sua area.
+      router.replace(pathname === '/chat' ? `/clients/${currentUser.clientId}/chat` : `/clients/${currentUser.clientId}`);
     }
   }, [currentUser, isLoadingLayout, router, isMounted, pathname]);
 
 
-  // Accesso «Cliente»: tre pagine del proprio cliente (risultati, PED, brief). Qualunque altro indirizzo riporta ai risultati
+  // Accesso «Cliente»: le pagine del proprio cliente (home, risultati, PED, brief, chat). Qualunque altro indirizzo riporta alla home
   // (e intanto non si mostra niente). Le API fanno comunque il loro controllo: questa è la parte di navigazione.
   // Lo spinner va solo mentre si reindirizza: prima valeva per ogni pagina diversa dai risultati, anche per PED e Brief.
   const redirectingClient = currentUser?.role === 'Cliente' && !!currentUser.clientId && !isClientAreaPath(pathname, currentUser.clientId);

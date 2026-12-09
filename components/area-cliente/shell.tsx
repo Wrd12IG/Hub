@@ -25,6 +25,7 @@ export function AreaClienteShell({ children }: { children: React.ReactNode }) {
         { href: `${home}/risultati`, label: 'Risultati' },
         { href: `${home}/editorial-plan`, label: 'Contenuti', badge: toApprove },
         { href: `${home}/briefs`, label: 'Richieste' },
+        { href: `${home}/chat`, label: 'Chat' },
     ];
     const attiva = (v: { href: string; exact?: boolean }) => (v.exact ? pathname === v.href : pathname === v.href || pathname.startsWith(`${v.href}/`));
     const nome = clientsById[clientId]?.name;

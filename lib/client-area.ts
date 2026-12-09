@@ -6,8 +6,8 @@
  * consentite (prima lo spinner compariva ovunque tranne che sui risultati, e PED e Brief restavano bloccati).
  */
 
-/** Sezioni del cliente oltre alla home: risultati, piano editoriale (PED) e brief. */
-export const CLIENT_AREA_SECTIONS = ['/risultati', '/editorial-plan', '/briefs'] as const;
+/** Sezioni del cliente oltre alla home: risultati, piano editoriale (PED), brief e chat con il team. */
+export const CLIENT_AREA_SECTIONS = ['/risultati', '/editorial-plan', '/briefs', '/chat'] as const;
 
 export function isClientAreaPath(pathname: string, clientId: string): boolean {
     const home = `/clients/${clientId}`;
