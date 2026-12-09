@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { Download, Columns, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, ArrowDown } from 'lucide-react';
 import { useInScheda } from '@/components/scheda-embed';
+import { Spiega } from '@/components/spiega';
 import { filterRows, sortRows, toCsv, paginate, type TableColumn } from '@/lib/table-utils';
 
 const PAGE_SIZES = [5, 10, 20, 50];
@@ -170,6 +171,7 @@ export const MetricoolTable = ({
                     className={st.th}
                     aria-sort={sortKey === col.key ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}
                   >
+                    <div className="flex items-center gap-1">
                     {isSortable(col) ? (
                       <button type="button" onClick={() => sortBy(col.key)} className={st.thBtn}>
                         {col.label}
@@ -179,8 +181,10 @@ export const MetricoolTable = ({
                         />
                       </button>
                     ) : (
-                      <div className="flex items-center gap-1">{col.label}</div>
+                      <span>{col.label}</span>
                     )}
+                    <Spiega label={col.label} />
+                    </div>
                   </th>
                 ))}
               </tr>

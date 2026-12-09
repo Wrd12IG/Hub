@@ -1,6 +1,7 @@
 "use client"
 
 import React from 'react'
+import { Spiega } from '@/components/spiega';
 import { Coins, MessageSquareText, Target, Wallet } from 'lucide-react'
 import { ReportTrendChart } from '@/components/ReportTrendChart'
 import { formatEuro } from '@/lib/format'
@@ -24,7 +25,7 @@ function Delta({ current, previous, inverse = false }: { current: number; previo
 function Tile({ icon: Icon, label, hint, children }: { icon: any; label: string; hint?: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-1 px-5 py-4">
-      <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><Icon size={13} /> {label}</p>
+      <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><Icon size={13} /> {label}<Spiega label={label} /></p>
       <div className="flex items-baseline gap-2 text-2xl font-bold tabular-nums text-foreground">{children}</div>
       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
     </div>

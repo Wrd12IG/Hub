@@ -1,6 +1,7 @@
 "use client"
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Spiega } from '@/components/spiega';
 import Link from 'next/link'
 import { Download, Loader2 } from 'lucide-react'
 import { ReportSectionNav } from '@/components/report-section-nav'
@@ -133,6 +134,7 @@ export default function KpiPerProfiloPage() {
                       <button type="button" onClick={() => setSortBy(sortBy === c.id ? null : c.id)} className={cn('inline-flex items-center gap-1 text-right hover:text-[#141518]', sortBy === c.id && 'font-semibold text-[#141518]')} title="Metti in cima chi cresce di più">
                         {c.label}{i === 0 && <span className="rounded bg-[#FFF6D1] px-1 text-[10px] font-bold text-[#8A6A00]">principale</span>}{sortBy === c.id ? ' ↓' : ''}
                       </button>
+                      <Spiega label={c.label} className="ml-1" />
                     </th>
                   ))}
                 </tr>

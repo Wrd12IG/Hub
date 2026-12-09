@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { Spiega } from '@/components/spiega';
 import { formatDelta, formatValue, type ClientMonthly, type KpiResult } from '@/lib/kpi-compute';
 import type { WeekResult } from '@/lib/kpi-weekly';
 import { cn } from '@/lib/utils';
@@ -48,7 +49,7 @@ export function KpiWeeklyCard({ k, weeks }: { k: KpiResult; weeks?: WeekResult[]
     const title = series ? series.map((s) => `${s.label}: ${s.cur === null ? '—' : formatValue(s.cur, k.unit)} (mese prima ${s.prev === null ? '—' : formatValue(s.prev, k.unit)})`).join('\n') : undefined;
     return (
         <div className="flex min-w-0 flex-col rounded-xl border border-[#DCD8CE] bg-white p-3.5" title={title}>
-            <span className="truncate text-[12.5px] text-[#5F626B]">{k.label}{k.kind === 'proxy' ? ' (stima)' : ''}</span>
+            <span className="flex min-w-0 items-center gap-1 text-[12.5px] text-[#5F626B]"><span className="truncate">{k.label}{k.kind === 'proxy' ? ' (stima)' : ''}</span><Spiega label={k.label} /></span>
             <span className="mt-1 text-[22px] font-semibold leading-none tracking-tight">{k.value === null ? '—' : formatValue(k.value, k.unit)}{k.kind === 'proxy' && <sup className="text-[#8A6A00]">*</sup>}</span>
             {label ? <span className="mt-1.5 text-xs text-[#7E818A]">{label}</span> : (
                 <span className="mt-1.5 flex flex-wrap gap-x-2 text-xs">
