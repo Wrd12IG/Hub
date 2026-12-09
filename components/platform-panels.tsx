@@ -3,7 +3,7 @@
 import React from 'react';
 import { Spiega } from '@/components/spiega';
 import { Loader2, RefreshCw } from 'lucide-react';
-import { useMarketingReport } from '@/hooks/use-marketing-report';
+import { useMarketingReport, type MarketingReportState } from '@/hooks/use-marketing-report';
 import { COST_KEYS, hasEnoughBase, PLATFORM_DEFS, type PlatformKey } from '@/lib/report-metrics';
 import type { PlatformReport } from '@/lib/reporting';
 import { cn } from '@/lib/utils';
@@ -25,14 +25,14 @@ function fmt(v: unknown, label: string, key: string): string {
 }
 const cleanLabel = (l: string) => l.replace(/ ?[€%]$/, '');
 
-function Delta({ cur, prev, k }: { cur: unknown; prev: Record<string, unknown> | undefined; k: string }) {
+function Delta({ cur, prev, k, days = 30 }: { cur: unknown; prev: Record<string, unknown> | undefined; k: string; days?: number }) {
     const p = prev?.[k];
     if (typeof cur !== 'number' || typeof p !== 'number' || p === 0) return <span className="text-xs text-[#7E818A]">—</span>;
     const d = ((cur - p) / p) * 100;
     const solid = hasEnoughBase(k, prev as any);
     const good = COST_KEYS.has(k) ? d < 0 : d > 0;
     const txt = `${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d).toLocaleString('it-IT', { maximumFractionDigits: Math.abs(d) < 10 ? 1 : 0 })}%`;
-    return <span className={cn('text-xs font-semibold', !solid || Math.abs(d) < 2 ? 'text-[#7E818A]' : good ? 'text-[#1F8A5B]' : 'text-[#C4442A]')} title={solid ? 'sui 30 giorni prima' : 'base troppo piccola per un giudizio'}>{txt}</span>;
+    return <span className={cn('text-xs font-semibold', !solid || Math.abs(d) < 2 ? 'text-[#7E818A]' : good ? 'text-[#1F8A5B]' : 'text-[#C4442A]')} title={solid ? `rispetto ai ${days} giorni prima (erano ${typeof p === 'number' ? p.toLocaleString('it-IT', { maximumFractionDigits: 2 }) : '—'})` : 'base troppo piccola per un giudizio'}>{txt}</span>;
 }
 
 function Bars({ p, k }: { p: PlatformReport; k: string }) {
@@ -46,7 +46,7 @@ function Bars({ p, k }: { p: PlatformReport; k: string }) {
     );
 }
 
-function Panel({ p }: { p: PlatformReport }) {
+function Panel({ p, days, forClient }: { p: PlatformReport; days: number; forClient?: boolean }) {
     const def = PLATFORM_DEFS[p.platform];
     const cur = p.rows?.[0] ?? {};
     const prev = p.previousRows?.[0];
@@ -57,15 +57,15 @@ function Panel({ p }: { p: PlatformReport }) {
         <section aria-label={def.label} className={cn(card, 'flex flex-col p-5')}>
             <div className="flex items-baseline justify-between gap-3">
                 <h3 className="text-[15px] font-semibold">{def.label.replace(/ \(.*\)$/, '')}{p.accountLabel && <span className="ml-2 text-xs font-medium text-[#7E818A]">{p.accountLabel}</span>}</h3>
-                <span className="text-xs text-[#7E818A]">ultimi 30 giorni</span>
+                <span className="text-xs text-[#7E818A]">ultimi {days} giorni</span>
             </div>
-            {p.error && !metrics.length ? <p className="mt-3 text-sm text-[#C4442A]">Non risponde: {p.error.slice(0, 120)}</p> : (
+            {p.error && !metrics.length ? <p className={cn('mt-3 text-sm', forClient ? 'text-[#5F626B]' : 'text-[#C4442A]')}>{forClient ? 'Dati non disponibili al momento: riprova più tardi.' : `Non risponde: ${p.error.slice(0, 120)}`}</p> : (
                 <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
                     {metrics.map((m) => (
                         <div key={m.key} className="flex min-w-0 flex-col">
                             <span className="flex min-w-0 items-center gap-1 text-xs text-[#7E818A]"><span className="truncate">{cleanLabel(m.label)}</span><Spiega label={m.label} /></span>
                             <span className="text-[20px] font-semibold leading-tight tracking-tight">{fmt(cur[m.key], m.label, m.key)}</span>
-                            <Delta cur={cur[m.key]} prev={prev as any} k={m.key} />
+                            <Delta cur={cur[m.key]} prev={prev as any} k={m.key} days={days} />
                         </div>
                     ))}
                     {metrics.length === 0 && <p className="col-span-full text-sm text-[#7E818A]">Nessun dato nel periodo.</p>}
@@ -76,8 +76,13 @@ function Panel({ p }: { p: PlatformReport }) {
     );
 }
 
-export function PlatformPanels({ clientId, platforms, notConnectedHint }: { clientId: string; platforms: PlatformKey[]; notConnectedHint?: React.ReactNode }) {
-    const report = useMarketingReport(clientId, 30, 'prev_period', true);
+/**
+ * `report` e `days` servono quando il report è già caricato fuori (area cliente, con il suo periodo): allora qui non si
+ * rilegge. `forClient`: niente elenco «Non collegati» e niente messaggi tecnici di errore.
+ */
+export function PlatformPanels({ clientId, platforms, notConnectedHint, report: given, days = 30, forClient }: { clientId: string; platforms: PlatformKey[]; notConnectedHint?: React.ReactNode; report?: MarketingReportState; days?: number; forClient?: boolean }) {
+    const own = useMarketingReport(clientId, 30, 'prev_period', !given);
+    const report = given ?? own;
     const list = (report.platforms ?? []).filter((p) => platforms.includes(p.platform));
     const shown = list.filter((p) => p.connected || (p.rows?.length ?? 0) > 0 || p.error);
     const missing = platforms.filter((k) => !list.some((p) => p.platform === k && (p.connected || p.rows?.length)));
@@ -88,14 +93,14 @@ export function PlatformPanels({ clientId, platforms, notConnectedHint }: { clie
             <div className="flex flex-wrap items-center gap-3 text-xs text-[#7E818A]">
                 {report.loading ? <span className="flex items-center gap-2"><Loader2 className="h-3.5 w-3.5 animate-spin" />{report.progress ? `Leggo ${report.progress.label || 'le piattaforme'} (${report.progress.done}/${report.progress.total})…` : 'Leggo le piattaforme…'}</span>
                     : report.computedAt && <span>Dati aggiornati {new Date(report.computedAt).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>}
-                {!report.loading && <button type="button" onClick={() => report.reload(true)} className="inline-flex items-center gap-1 font-semibold text-[#8A6A00] hover:underline"><RefreshCw className="h-3 w-3" />Aggiorna</button>}
-                {report.error && <span className="text-[#C4442A]">{report.error}</span>}
+                {!report.loading && !forClient && <button type="button" onClick={() => report.reload(true)} className="inline-flex items-center gap-1 font-semibold text-[#8A6A00] hover:underline"><RefreshCw className="h-3 w-3" />Aggiorna</button>}
+                {report.error && <span className={forClient ? 'text-[#5F626B]' : 'text-[#C4442A]'}>{forClient ? 'Alcuni dati non sono disponibili al momento.' : report.error}</span>}
             </div>
-            {!report.loading && ordered.length === 0 && <p className={cn(card, 'p-5 text-sm text-[#5F626B]')}>Nessuna di queste piattaforme è collegata.</p>}
+            {!report.loading && ordered.length === 0 && <p className={cn(card, 'p-5 text-sm text-[#5F626B]')}>{forClient ? 'Nessun dato da mostrare per questo periodo.' : 'Nessuna di queste piattaforme è collegata.'}</p>}
             <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-                {ordered.map((p, i) => <Panel key={`${p.platform}-${p.accountLabel ?? i}`} p={p} />)}
+                {ordered.map((p, i) => <Panel key={`${p.platform}-${p.accountLabel ?? i}`} p={p} days={days} forClient={forClient} />)}
             </div>
-            {!report.loading && missing.length > 0 && (
+            {!report.loading && !forClient && missing.length > 0 && (
                 <p className="text-[13px] text-[#7E818A]">Non collegati: {missing.map((k) => PLATFORM_DEFS[k].label.replace(/ \(.*\)$/, '')).join(', ')}.{notConnectedHint ? <> {notConnectedHint}</> : null}</p>
             )}
         </div>

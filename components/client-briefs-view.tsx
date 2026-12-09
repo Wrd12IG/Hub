@@ -55,14 +55,13 @@ export function ClientBriefsView({ clientId }: { clientId: string }) {
     };
 
     return (
-        <div className="mx-auto max-w-3xl space-y-8">
+        <div className="mx-auto max-w-3xl space-y-8 px-4 py-6 sm:px-8 sm:py-8">
             <header>
-                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Brief</p>
-                <h1 className="text-3xl font-extrabold tracking-tight text-foreground">Richiedi una lavorazione</h1>
-                <p className="mt-1 text-sm text-muted-foreground">Descrivi cosa ti serve: il team valuta la richiesta e la prende in carico.</p>
+                <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-[#141518]">Chiedi una lavorazione</h1>
+                <p className="mt-1 text-sm text-[#5F626B]">Descrivi cosa ti serve: il team valuta la richiesta e la prende in carico.</p>
             </header>
 
-            <form onSubmit={submit} className="space-y-4 rounded-xl border bg-card p-4">
+            <form onSubmit={submit} className="space-y-4 rounded-2xl border border-[#DCD8CE] bg-white p-5">
                 <div className="space-y-1.5">
                     <Label htmlFor="brief-title">Titolo</Label>
                     <Input id="brief-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} required placeholder="Es. Video di presentazione nuova gamma" />

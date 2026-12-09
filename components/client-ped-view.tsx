@@ -97,20 +97,19 @@ export function ClientPedView({ clientId }: { clientId: string }) {
     if (!items) return <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
 
     return (
-        <div className="mx-auto max-w-4xl space-y-6">
+        <div className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-8 sm:py-8">
             <header>
-                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Piano editoriale</p>
-                <h1 className="text-3xl font-extrabold tracking-tight text-foreground">I tuoi contenuti</h1>
-                <p className="mt-1 text-sm text-muted-foreground">Approva i contenuti che il team ti propone, oppure chiedi di modificarli.</p>
+                <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-[#141518]">I tuoi contenuti</h1>
+                <p className="mt-1 text-sm text-[#5F626B]">I post e i video che il team prepara per te: approvali, oppure chiedi di modificarli.</p>
             </header>
 
-            <div role="tablist" className="flex flex-wrap gap-2">
+            <div role="tablist" className="inline-flex flex-wrap gap-1 rounded-full border border-[#DCD8CE] bg-white p-[3px]">
                 {TABS.map((t) => (
                     <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)}
-                        className={cn('rounded-full border px-3 py-1.5 text-sm font-medium transition-colors',
-                            tab === t.key ? 'border-primary bg-primary text-primary-foreground' : 'bg-card text-muted-foreground hover:bg-muted')}>
+                        className={cn('rounded-full px-3 py-1 text-[13px] font-semibold transition-colors',
+                            tab === t.key ? 'bg-[#141518] text-white' : 'text-[#5F626B] hover:text-[#141518]')}>
                         {t.label}
-                        <span className={cn('ml-2 rounded-full px-1.5 text-xs', tab === t.key ? 'bg-primary-foreground/20' : 'bg-muted')}>{counts[t.key]}</span>
+                        <span className={cn('ml-1.5 rounded-full px-1.5 text-[11px]', tab === t.key ? 'bg-white/20' : 'bg-[#F3F1EB]')}>{counts[t.key]}</span>
                     </button>
                 ))}
             </div>
@@ -118,14 +117,15 @@ export function ClientPedView({ clientId }: { clientId: string }) {
             {message && <p role="status" className="rounded-xl border bg-card p-3 text-sm text-foreground">{message}</p>}
 
             {visible.length === 0 && (
-                <div className="flex flex-col items-center gap-2 rounded-xl border bg-card p-10 text-center">
-                    <CheckCircle2 className="h-8 w-8 text-green-500" />
-                    <p className="text-foreground">{tab === 'approve' ? 'Non c’è nulla da approvare al momento.' : 'Nessun contenuto in questa sezione.'}</p>
+                <div className="flex flex-col items-center gap-2 rounded-2xl border border-[#DCD8CE] bg-white p-10 text-center">
+                    <CheckCircle2 className="h-8 w-8 text-[#1F8A5B]" />
+                    <p className="text-[#141518]">{tab === 'approve' ? 'Non c’è nulla da approvare al momento.' : counts.all === 0 ? 'Il team non ha ancora caricato contenuti da mostrarti.' : 'Nessun contenuto in questa sezione.'}</p>
+                    {counts.all === 0 && <p className="max-w-md text-sm text-[#5F626B]">Quando ci saranno post o video da vedere li troverai qui, e ti avviseremo quando serve la tua approvazione.</p>}
                 </div>
             )}
 
             {visible.map((c) => (
-                <article key={c.id} className={cn('space-y-3 rounded-xl border bg-card p-4', c.awaitingClient && 'border-primary/50 shadow-sm')}>
+                <article key={c.id} className={cn('space-y-3 rounded-2xl border border-[#DCD8CE] bg-white p-4', c.awaitingClient && 'border-[#F5C518] ring-1 ring-[#F5C518]')}>
                     <div className="flex flex-wrap items-start justify-between gap-2">
                         <div>
                             <h2 className="text-lg font-bold text-foreground">{c.topic}</h2>

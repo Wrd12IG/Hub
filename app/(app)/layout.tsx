@@ -31,6 +31,7 @@ import { isClientAreaPath } from '@/lib/client-area';
 import { StaffShell, useNuovaInterfacciaSwitch } from '@/components/staff-shell';
 import { inPilota, paginaClassicaPer, usaNuovaInterfaccia } from '@/lib/nuova-interfaccia';
 import { AnteprimaClienteBanner } from '@/components/anteprima-cliente-banner';
+import { AreaClienteShell } from '@/components/area-cliente/shell';
 
 
 /** Pagine che riempiono lo schermo da sole: uno spazio in fondo le farebbe scorrere senza motivo. */
@@ -99,7 +100,19 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (usaNuovaInterfaccia(pathname, { switchOn: nuovaOn, isClientUser: currentUser.role === 'Cliente', inPilota: pilota })) {
+  // Accesso «Cliente» (e anteprima «Vedi come il cliente»): la sua area, nello stile nuovo.
+  if (currentUser.role === 'Cliente') {
+    return (
+      <TranslationProvider>
+        <AreaClienteShell>
+          <PageTransition key={pathname}>{children}</PageTransition>
+        </AreaClienteShell>
+        <Toaster richColors position="top-right" />
+      </TranslationProvider>
+    );
+  }
+
+  if (usaNuovaInterfaccia(pathname, { switchOn: nuovaOn, isClientUser: false, inPilota: pilota })) {
     return (
       <TranslationProvider>
         <CommandMenuProvider>
@@ -145,16 +158,16 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 )}
               </PageTransition>
             </main>
-            {currentUser.role !== 'Cliente' && <CommandMenu />}
+            <CommandMenu />
             <FloatingCommandDock />
           </SidebarInset>
           <Toaster richColors position="top-right" />
           {/* Cronometri in corso: più task possono essere cronometrati insieme */}
           <TimersPanel tasks={timerTasks} onStop={stopTimer} />
           <DynamicIcons />
-          {/* Le frasi motivazionali, il Konami, i cuori e i compleanni dei colleghi sono del team: il cliente vede solo i suoi
-              risultati e non deve ricevere popup pensati per chi lavora nell'agenzia. */}
-          {currentUser.role !== 'Cliente' && (
+          {/* Le frasi motivazionali, il Konami, i cuori e i compleanni dei colleghi sono del team: il cliente ha la sua
+              area (AreaClienteShell, sopra) e non arriva mai qui. */}
+          {(
             <>
               <MotivationalQuote />
               <LoveHeartAnimation />
