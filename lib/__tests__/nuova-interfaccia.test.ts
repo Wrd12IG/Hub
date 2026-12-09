@@ -44,7 +44,10 @@ describe('areaOf', () => {
         expect(areaOf('/dashboard')).toBe('oggi');
         expect(areaOf('/clienti')).toBe('clienti');
         expect(areaOf('/clients/abc/meta-ads')).toBe('clienti');
-        expect(areaOf('/andamento-clienti')).toBe('clienti');
+        expect(areaOf('/andamento-clienti')).toBe('report');
+        expect(areaOf('/analytics')).toBe('report');
+        expect(areaOf('/admin/report-mensile/anteprima')).toBe('report');
+        expect(areaOf('/admin/utenti')).toBe('admin');
         expect(areaOf('/lavoro')).toBe('lavoro');
         expect(areaOf('/projects/123')).toBe('lavoro');
         expect(areaOf('/calendario')).toBe('lavoro');

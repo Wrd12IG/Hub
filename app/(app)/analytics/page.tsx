@@ -357,7 +357,7 @@ export default function AnalyticsPage() {
   const trendPct = lastMonth > 0 ? Math.round((forecastEnd - lastMonth) / lastMonth * 100) : 0
 
   return (
-    <div style={{ padding: '2rem', maxWidth: '1400px', margin: '0 auto' }}>
+    <div>
       {/* shimmer animation */}
       <style>{`
         @keyframes shimmer {

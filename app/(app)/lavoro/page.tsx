@@ -67,7 +67,9 @@ export default function LavoroPage() {
     useEffect(() => {
         if (!isLoadingLayout && currentUser?.role === 'Cliente') router.replace(`/clients/${currentUser.clientId ?? ''}`);
     }, [currentUser, isLoadingLayout, router]);
-    useEffect(() => { if (currentUser && who === null) setWho(currentUser.id); }, [currentUser, who]);
+    useEffect(() => { if (currentUser && who === null) setWho(searchParams.get('cliente') ? 'team' : currentUser.id); }, [currentUser, who, searchParams]);
+    // Dalla scheda cliente: ?cliente=ID apre la lavagna di tutta la squadra filtrata su quel cliente
+    useEffect(() => { const c = searchParams.get('cliente'); if (c) setClientFilter(c); }, [searchParams]);
 
     const staff = useMemo(() => users.filter((u) => u.role !== 'Cliente' && u.status !== 'Inattivo' && u.id !== currentUser?.id), [users, currentUser]);
     const usersById = useMemo(() => Object.fromEntries(users.map((u) => [u.id, u])), [users]);

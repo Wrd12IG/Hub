@@ -112,20 +112,25 @@ export interface Area {
 export const AREAS: Area[] = [
     { id: 'cruscotto', label: 'Cruscotto', href: '/cruscotto', also: [], tone: 'amber' }, // per tutto lo staff
     { id: 'oggi', label: 'Oggi', href: '/oggi', also: ['/dashboard', '/focus'], tone: 'amber' }, // per tutto lo staff
-    { id: 'clienti', label: 'Clienti', href: '/clienti', also: ['/clients', '/briefs', '/andamento-clienti', '/kpi-concessionari'], tone: 'neutral', permission: '/clienti' },
+    { id: 'clienti', label: 'Clienti', href: '/clienti', also: ['/clients', '/briefs'], tone: 'neutral', permission: '/clienti' },
     { id: 'lavoro', label: 'Lavoro', href: '/lavoro', also: ['/tasks', '/projects', '/calendar', '/calendario', '/calendari', '/absences'], tone: 'amber', permission: '/lavoro' },
     { id: 'contenuti', label: 'Contenuti', href: '/editorial-plan', also: ['/import-editorial', '/social-strategies', '/documents', '/assets'], tone: 'blue', permission: '/editorial-plan' },
-    { id: 'report', label: 'Report', href: '/reports', also: ['/site-monitor', '/outreach'], tone: 'violet', permission: '/reports' },
+    { id: 'report', label: 'Report', href: '/reports', also: ['/site-monitor', '/outreach', '/analytics', '/andamento-clienti', '/kpi-profili', '/kpi-concessionari', '/admin/report-mensile'], tone: 'violet', permission: '/reports' }, // tutte le pagine della barra dei Report (lib/report-nav.ts)
     { id: 'admin', label: 'Admin', href: '/admin', also: ['/admin/'], tone: 'neutral', permission: '/admin' },
 ];
 
-/** L'area in cui si trova la pagina, per evidenziarla nella sidebar. */
+/** L'area in cui si trova la pagina, per evidenziarla nella sidebar: vince l'indirizzo più specifico (/admin/report-mensile è Report, /admin/utenti è Admin). */
 export function areaOf(pathname: string): Area['id'] | null {
-    // Le voci più specifiche prima: /admin/recurring-tasks è Admin anche se «/admin» compare in fondo
-    for (const a of AREAS) if (pathname === a.href) return a.id;
-    for (const a of AREAS) if (pathname.startsWith(`${a.href}/`)) return a.id;
-    for (const a of AREAS) if (a.also.some((p) => pathname === p || pathname.startsWith(p.endsWith('/') ? p : `${p}/`))) return a.id;
-    return null;
+    let best: { id: Area['id']; len: number } | null = null;
+    for (const a of AREAS) {
+        for (const p of [a.href, ...a.also]) {
+            const base = p.endsWith('/') ? p.slice(0, -1) : p;
+            if (pathname === base || pathname.startsWith(`${base}/`)) {
+                if (!best || base.length > best.len) best = { id: a.id, len: base.length };
+            }
+        }
+    }
+    return best?.id ?? null;
 }
 
 /** Le aree visibili a chi ha questi permessi (un amministratore le vede tutte). */
