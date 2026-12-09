@@ -422,8 +422,8 @@ export async function createNotification(
             shouldSendNotification(settings, template.category, 'email');
 
         if (shouldSendEmail) {
-            await sendEmailNotification(userId, notification, settings);
-            await updateDoc(doc(db, 'users', userId, 'notifications', docRef.id), { emailSent: true });
+            const sent = await sendEmailNotification(userId, notification, settings);
+            if (sent) await updateDoc(doc(db, 'users', userId, 'notifications', docRef.id), { emailSent: true });
         }
 
         // Check if chat notification should be sent
@@ -462,6 +462,11 @@ export async function createNotificationForUsers(
 
 // ============ EMAIL SERVICE (BREVO) ============
 
+/** Una notifica di questa categoria può arrivare per mail a questa persona? Ai clienti mai quelle dei task. */
+export function shouldEmailUser(user: Pick<User, 'role'>, category: string | undefined): boolean {
+    return !(user.role === 'Cliente' && category === 'task');
+}
+
 /**
  * Send email notification via Brevo API
  */
@@ -469,21 +474,25 @@ async function sendEmailNotification(
     userId: string,
     notification: Omit<Notification, 'id'>,
     settings: GlobalNotificationSettings
-): Promise<void> {
+): Promise<boolean> {
     // Get user email
     const userRef = doc(db, 'users', userId);
     const userSnap = await getDoc(userRef);
 
     if (!userSnap.exists()) {
         console.error('User not found for email notification:', userId);
-        return;
+        return false;
     }
 
     const user = userSnap.data() as User;
     if (!user.email) {
         console.error('User has no email:', userId);
-        return;
+        return false;
     }
+
+    // I clienti (utenti con il ruolo «Cliente») non ricevono mail sui task: le richieste di approvazione restano
+    // nelle notifiche del loro portale. Le mail che l'agenzia manda ai clienti partono a mano, non da qui.
+    if (!shouldEmailUser(user, notification.category)) return false;
 
     // Use server action for secure sending
     // Dynamic import to avoid build issues if mixed with client code
@@ -507,6 +516,7 @@ async function sendEmailNotification(
         }
 
         console.log('[EMAIL] Sent successfully via server action to:', user.email);
+        return true;
     } catch (error) {
         console.error('Error sending email:', error);
 
@@ -523,6 +533,7 @@ async function sendEmailNotification(
             createdAt: Timestamp.now()
         });
     }
+    return false;
 }
 
 /**
