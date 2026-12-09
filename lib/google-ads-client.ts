@@ -109,10 +109,9 @@ function normalizeCustomerId(raw: string): string {
   return String(raw).replace(/[^0-9]/g, '');
 }
 
-/** Esegue una query GAQL su un account. */
-async function query(customerId: string, gaql: string): Promise<any[]> {
+/** Una chiamata GAQL, con o senza account manager («login-customer-id»). */
+async function rawQuery(customerId: string, gaql: string, loginId: string | null): Promise<{ ok: boolean; status: number; json: any }> {
   const token = await getAccessToken();
-
   const res = await fetch(
     `https://googleads.googleapis.com/${API_VERSION}/customers/${normalizeCustomerId(customerId)}/googleAds:search`,
     {
@@ -127,30 +126,78 @@ async function query(customerId: string, gaql: string): Promise<any[]> {
         // click), quindi qui non cambia nulla se non una dipendenza in meno.
         'content-type': 'application/json',
         // Serve solo quando si legge attraverso un account manager.
-        ...(process.env.GOOGLE_ADS_LOGIN_CUSTOMER_ID
-          ? { 'login-customer-id': normalizeCustomerId(process.env.GOOGLE_ADS_LOGIN_CUSTOMER_ID) }
-          : {}),
+        ...(loginId ? { 'login-customer-id': normalizeCustomerId(loginId) } : {}),
       },
       body: JSON.stringify({ query: gaql }),
     }
   );
-  const json = await res.json();
-  if (!res.ok) {
+  const json = await res.json().catch(() => ({}));
+  return { ok: res.ok, status: res.status, json };
+}
+
+const isPermission = (status: number, detail: string) => status === 403 || /PERMISSION|not permitted|USER_PERMISSION_DENIED/i.test(detail);
+const detailOf = (json: any, status: number) => json?.error?.details?.[0]?.errors?.[0]?.message || json?.error?.message || `HTTP ${status}`;
+
+/** Per ogni account, l'amministratore con cui è stato letto l'ultima volta (o null = senza amministratore). */
+const loginFor = new Map<string, string | null>();
+let managersPromise: Promise<string[]> | null = null;
+
+/**
+ * Gli account manager (MCC) a cui le credenziali del Hub hanno accesso diretto. Un account che sta solo sotto uno di
+ * questi (es. Overing e City Motors sotto Wrdigital_Agency) si legge passando il suo id come login-customer-id:
+ * con il solo GOOGLE_ADS_LOGIN_CUSTOMER_ID risultava «non accessibile».
+ */
+function managerIds(): Promise<string[]> {
+  if (!managersPromise) {
+    managersPromise = (async () => {
+      const token = await getAccessToken();
+      const res = await fetch(`https://googleads.googleapis.com/${API_VERSION}/customers:listAccessibleCustomers`, { headers: { Authorization: `Bearer ${token}` } });
+      const json = await res.json().catch(() => ({}));
+      const ids: string[] = (json.resourceNames || []).map((r: string) => r.split('/')[1]).filter(Boolean);
+      const flags = await Promise.all(ids.map(async (id) => {
+        const r = await rawQuery(id, 'SELECT customer.manager FROM customer LIMIT 1', null).catch(() => null);
+        return r?.ok && r.json?.results?.[0]?.customer?.manager ? id : null;
+      }));
+      return flags.filter((x): x is string => !!x);
+    })().catch(() => { managersPromise = null; return []; });
+  }
+  return managersPromise;
+}
+
+/** Esegue una query GAQL su un account, provando se serve gli account manager raggiungibili. */
+async function query(customerId: string, gaql: string): Promise<any[]> {
+  const cid = normalizeCustomerId(customerId);
+  const envLogin = process.env.GOOGLE_ADS_LOGIN_CUSTOMER_ID ? normalizeCustomerId(process.env.GOOGLE_ADS_LOGIN_CUSTOMER_ID) : null;
+  const first = loginFor.has(cid) ? loginFor.get(cid)! : envLogin;
+
+  let r = await rawQuery(cid, gaql, first);
+  if (!r.ok && isPermission(r.status, detailOf(r.json, r.status))) {
+    // Si prova senza amministratore e con ciascun amministratore raggiungibile, e si ricorda quello che funziona.
+    const tried = new Set([first ?? '']);
+    for (const login of [null, envLogin, ...(await managerIds())]) {
+      if (tried.has(login ?? '')) continue;
+      tried.add(login ?? '');
+      const again = await rawQuery(cid, gaql, login);
+      if (again.ok) { loginFor.set(cid, login); r = again; break; }
+    }
+  } else if (r.ok) {
+    loginFor.set(cid, first);
+  }
+
+  if (!r.ok) {
     // Il messaggio di primo livello è sempre lo stesso inutile "Request
     // contains an invalid argument": quello che serve — *quale* campo è
-    // sbagliato — sta annidato nei details. Senza estrarlo, un refuso in una
-    // GAQL costa tre tentativi alla cieca (ed è costato esattamente quello).
-    const nested = json?.error?.details?.[0]?.errors?.[0]?.message;
-    const detail = nested || json?.error?.message || `HTTP ${res.status}`;
-    if (res.status === 403 || /PERMISSION|not permitted/i.test(detail)) {
+    // sbagliato — sta annidato nei details.
+    const detail = detailOf(r.json, r.status);
+    if (isPermission(r.status, detail)) {
       throw new Error(
         `L'account Google Ads ${customerId} non è accessibile con le credenziali del Hub. `
-        + 'Controlla l\'id in Setup API e che l\'account sia sotto lo stesso amministratore.'
+        + 'Controlla l\'id in Setup API e che l\'account sia sotto un amministratore a cui il Hub ha accesso.'
       );
     }
     throw new Error(`Google Ads ha risposto: ${detail}`);
   }
-  return json.results || [];
+  return r.json.results || [];
 }
 
 /** yyyy-MM-dd di N giorni fa, per le date esplicite nelle GAQL. */
