@@ -9,6 +9,7 @@ import { useLayoutData } from '@/app/(app)/layout-context';
 import { useCommandMenu } from '@/components/command-menu';
 import { hidesReports, isReportPath } from '@/lib/report-access';
 import { QuickActions } from '@/components/quick-actions';
+import { mansioneOf } from '@/lib/mansioni';
 import { AREAS, NUOVA_INTERFACCIA_KEY, switchOnFromStorage, areaOf, visibleAreas, type Area } from '@/lib/nuova-interfaccia';
 import { isAdminUser } from '@/lib/roles';
 import type { RolePermissions } from '@/lib/data';
@@ -118,7 +119,12 @@ export function StaffShell({ children, switchOn, onSwitch }: { children: React.R
 
     const areas = useMemo(
         () => visibleAreas({ isAdmin: isAdminUser(currentUser), permissions: rolePermissions(currentUser?.role, permissions) })
-            .filter((a) => !(a.id === 'report' && hidesReports(currentUser))),
+            .filter((a) => !(a.id === 'report' && hidesReports(currentUser)))
+            // Le account vedono Andamento clienti (solo i loro): l'area Report c'è anche senza il permesso dei report completi
+            .concat(mansioneOf(currentUser) === 'Account' && !isAdminUser(currentUser) && !visibleAreas({ isAdmin: false, permissions: rolePermissions(currentUser?.role, permissions) }).some((a) => a.id === 'report')
+                ? AREAS.filter((a) => a.id === 'report').map((a) => ({ ...a, href: '/andamento-clienti' }))
+                : [])
+            .sort((x, y) => AREAS.findIndex((a) => a.id === x.id) - AREAS.findIndex((a) => a.id === y.id)),
         [currentUser, permissions],
     );
     const active = areaOf(pathname);
