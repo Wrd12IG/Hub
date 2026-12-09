@@ -25,13 +25,14 @@ function fmt(v: unknown, label: string, key: string): string {
 }
 const cleanLabel = (l: string) => l.replace(/ ?[€%]$/, '');
 
-function Delta({ cur, prev, k, days = 30 }: { cur: unknown; prev: Record<string, unknown> | undefined; k: string; days?: number }) {
+function Delta({ cur, prev, k, days = 30, neutral }: { cur: unknown; prev: Record<string, unknown> | undefined; k: string; days?: number; neutral?: boolean }) {
     const p = prev?.[k];
     if (typeof cur !== 'number' || typeof p !== 'number' || p === 0) return <span className="text-xs text-[#7E818A]">—</span>;
     const d = ((cur - p) / p) * 100;
     const solid = hasEnoughBase(k, prev as any);
     const good = COST_KEYS.has(k) ? d < 0 : d > 0;
     const txt = `${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d).toLocaleString('it-IT', { maximumFractionDigits: Math.abs(d) < 10 ? 1 : 0 })}%`;
+    if (neutral) return <span className="text-xs text-[#7E818A]" title={`rispetto ai ${days} giorni prima`}>{Math.abs(d) < 2 ? 'come prima' : txt} · prima {p.toLocaleString('it-IT', { maximumFractionDigits: p >= 100 ? 0 : 2 })}</span>;
     return <span className={cn('text-xs font-semibold', !solid || Math.abs(d) < 2 ? 'text-[#7E818A]' : good ? 'text-[#1F8A5B]' : 'text-[#C4442A]')} title={solid ? `rispetto ai ${days} giorni prima (erano ${typeof p === 'number' ? p.toLocaleString('it-IT', { maximumFractionDigits: 2 }) : '—'})` : 'base troppo piccola per un giudizio'}>{txt}</span>;
 }
 
@@ -50,7 +51,8 @@ function Panel({ p, days, forClient }: { p: PlatformReport; days: number; forCli
     const def = PLATFORM_DEFS[p.platform];
     const cur = p.rows?.[0] ?? {};
     const prev = p.previousRows?.[0];
-    const metrics = def.metrics.filter((m) => typeof cur[m.key] === 'number').slice(0, 4);
+    // Al cliente non si mostrano voci sempre a zero (es. «Revenue 0 €» per chi non vende online).
+    const metrics = def.metrics.filter((m) => typeof cur[m.key] === 'number' && !(forClient && cur[m.key] === 0 && !prev?.[m.key])).slice(0, 4);
     const chartKey = def.chart?.find((c) => !c.stock && (p.daily ?? []).some((r) => Number(r[c.key]) > 0))?.key;
     const chartLabel = def.chart?.find((c) => c.key === chartKey)?.label;
     return (
@@ -65,7 +67,7 @@ function Panel({ p, days, forClient }: { p: PlatformReport; days: number; forCli
                         <div key={m.key} className="flex min-w-0 flex-col">
                             <span className="flex min-w-0 items-center gap-1 text-xs text-[#7E818A]"><span className="truncate">{cleanLabel(m.label)}</span><Spiega label={m.label} /></span>
                             <span className="text-[20px] font-semibold leading-tight tracking-tight">{fmt(cur[m.key], m.label, m.key)}</span>
-                            <Delta cur={cur[m.key]} prev={prev as any} k={m.key} days={days} />
+                            <Delta cur={cur[m.key]} prev={prev as any} k={m.key} days={days} neutral={forClient} />
                         </div>
                     ))}
                     {metrics.length === 0 && <p className="col-span-full text-sm text-[#7E818A]">Nessun dato nel periodo.</p>}

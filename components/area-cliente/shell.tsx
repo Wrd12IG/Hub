@@ -30,8 +30,10 @@ export function AreaClienteShell({ children }: { children: React.ReactNode }) {
 
     return (
         <div className="min-h-screen bg-[#F3F1EB] text-[#141518]">
+            {/* Striscia dell'anteprima e barra stanno nello stesso blocco fisso: separati, scorrendo la barra spariva. */}
+            <div className="sticky top-0 z-40">
             <AnteprimaClienteBanner />
-            <header className="sticky top-0 z-40 border-b border-[#DCD8CE] bg-white">
+            <header className="border-b border-[#DCD8CE] bg-white">
                 <div className="mx-auto flex max-w-[1200px] items-center gap-4 px-4 py-3 sm:px-8">
                     <Link href={home} className="flex min-w-0 items-center gap-3">
                         <BrandWordmark className="shrink-0 text-[15px] text-[#141518]" />
@@ -60,6 +62,7 @@ export function AreaClienteShell({ children }: { children: React.ReactNode }) {
                     ))}
                 </nav>
             </header>
+            </div>
             <main>{children}</main>
         </div>
     );
