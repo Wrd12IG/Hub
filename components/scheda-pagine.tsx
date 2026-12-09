@@ -11,28 +11,27 @@ import { Loader2 } from 'lucide-react';
  */
 
 const loading = () => <p className="flex items-center gap-2 py-6 text-sm text-[#5F626B]"><Loader2 className="h-4 w-4 animate-spin" />Carico…</p>;
-const opt = { ssr: false, loading };
 
 const PAGES = {
-    'meta-ads': dynamic(() => import('@/app/(app)/clients/[id]/meta-ads/page'), opt),
-    'google-ads': dynamic(() => import('@/app/(app)/clients/[id]/google-ads/page'), opt),
-    'ads-automation': dynamic(() => import('@/app/(app)/clients/[id]/ads-automation/page'), opt),
-    instagram: dynamic(() => import('@/app/(app)/clients/[id]/instagram/page'), opt),
-    facebook: dynamic(() => import('@/app/(app)/clients/[id]/facebook/page'), opt),
-    linkedin: dynamic(() => import('@/app/(app)/clients/[id]/linkedin/page'), opt),
-    tiktok: dynamic(() => import('@/app/(app)/clients/[id]/tiktok/page'), opt),
-    youtube: dynamic(() => import('@/app/(app)/clients/[id]/youtube/page'), opt),
-    gbp: dynamic(() => import('@/app/(app)/clients/[id]/gbp/page'), opt),
-    ga4: dynamic(() => import('@/app/(app)/clients/[id]/ga4/page'), opt),
-    'search-console': dynamic(() => import('@/app/(app)/clients/[id]/search-console/page'), opt),
-    'site-monitor': dynamic(() => import('@/app/(app)/clients/[id]/site-monitor/page'), opt),
-    klaviyo: dynamic(() => import('@/app/(app)/clients/[id]/klaviyo/page'), opt),
-    awin: dynamic(() => import('@/app/(app)/clients/[id]/awin/page'), opt),
-    'ped-plan': dynamic(() => import('@/app/(app)/clients/[id]/ped-plan/page'), opt),
-    creative: dynamic(() => import('@/app/(app)/clients/[id]/creative/page'), opt),
-    briefs: dynamic(() => import('@/app/(app)/clients/[id]/briefs/page'), opt),
-    'dealer-kpi': dynamic(() => import('@/app/(app)/clients/[id]/dealer-kpi/page'), opt),
-    scheda: dynamic(() => import('@/app/(app)/clients/[id]/scheda/page'), opt),
+    'meta-ads': dynamic(() => import('@/app/(app)/clients/[id]/meta-ads/page'), { ssr: false, loading }),
+    'google-ads': dynamic(() => import('@/app/(app)/clients/[id]/google-ads/page'), { ssr: false, loading }),
+    'ads-automation': dynamic(() => import('@/app/(app)/clients/[id]/ads-automation/page'), { ssr: false, loading }),
+    instagram: dynamic(() => import('@/app/(app)/clients/[id]/instagram/page'), { ssr: false, loading }),
+    facebook: dynamic(() => import('@/app/(app)/clients/[id]/facebook/page'), { ssr: false, loading }),
+    linkedin: dynamic(() => import('@/app/(app)/clients/[id]/linkedin/page'), { ssr: false, loading }),
+    tiktok: dynamic(() => import('@/app/(app)/clients/[id]/tiktok/page'), { ssr: false, loading }),
+    youtube: dynamic(() => import('@/app/(app)/clients/[id]/youtube/page'), { ssr: false, loading }),
+    gbp: dynamic(() => import('@/app/(app)/clients/[id]/gbp/page'), { ssr: false, loading }),
+    ga4: dynamic(() => import('@/app/(app)/clients/[id]/ga4/page'), { ssr: false, loading }),
+    'search-console': dynamic(() => import('@/app/(app)/clients/[id]/search-console/page'), { ssr: false, loading }),
+    'site-monitor': dynamic(() => import('@/app/(app)/clients/[id]/site-monitor/page'), { ssr: false, loading }),
+    klaviyo: dynamic(() => import('@/app/(app)/clients/[id]/klaviyo/page'), { ssr: false, loading }),
+    awin: dynamic(() => import('@/app/(app)/clients/[id]/awin/page'), { ssr: false, loading }),
+    'ped-plan': dynamic(() => import('@/app/(app)/clients/[id]/ped-plan/page'), { ssr: false, loading }),
+    creative: dynamic(() => import('@/app/(app)/clients/[id]/creative/page'), { ssr: false, loading }),
+    briefs: dynamic(() => import('@/app/(app)/clients/[id]/briefs/page'), { ssr: false, loading }),
+    'dealer-kpi': dynamic(() => import('@/app/(app)/clients/[id]/dealer-kpi/page'), { ssr: false, loading }),
+    scheda: dynamic(() => import('@/app/(app)/clients/[id]/scheda/page'), { ssr: false, loading }),
 } as const;
 
 export type SchedaPagina = keyof typeof PAGES;
