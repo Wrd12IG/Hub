@@ -102,3 +102,45 @@ export function mesiCommento(oggi: Date = new Date()): [string, string] {
     const fmt = (yy: number, mm: number) => `${yy}-${String(mm + 1).padStart(2, '0')}`;
     return [fmt(y, m), m === 0 ? fmt(y - 1, 11) : fmt(y, m - 1)];
 }
+
+// ── Home dell'area cliente ──
+
+export interface NumeroChiave {
+    canale: Canale['id'];
+    titolo: string;
+    numero: Numero;
+    /** Il costo per risultato del canale, sotto il numero (solo pubblicità). */
+    costo: Numero | null;
+}
+
+/** Un numero per canale: il risultato (lead, conversioni, visite), con il suo costo se è pubblicità. Massimo tre. */
+export function numeriChiave(canali: Canale[]): NumeroChiave[] {
+    return canali.slice(0, 3).map((c) => {
+        if (c.id === 'sito') return { canale: c.id, titolo: 'Visite al sito', numero: c.numeri[0], costo: null };
+        return {
+            canale: c.id,
+            titolo: c.id === 'meta' ? 'Lead da Facebook e Instagram' : 'Conversioni da Google',
+            numero: c.numeri[1],
+            costo: c.numeri[2],
+        };
+    });
+}
+
+/** I contenuti in uscita nei prossimi giorni (da oggi compreso), dal più vicino. Esclusi quelli già pubblicati. */
+export function prossimiContenuti<T extends { publicationDate: string | null; status: string }>(items: T[], oggi: Date = new Date(), giorni = 14, max = 5): T[] {
+    const from = new Date(oggi.getFullYear(), oggi.getMonth(), oggi.getDate()).getTime();
+    const to = from + giorni * 86_400_000;
+    return items
+        .filter((i) => {
+            if (!i.publicationDate || i.status === 'Pubblicato') return false;
+            const t = new Date(i.publicationDate.slice(0, 10) + 'T12:00:00').getTime();
+            return t >= from && t < to;
+        })
+        .sort((a, b) => (a.publicationDate as string).localeCompare(b.publicationDate as string))
+        .slice(0, max);
+}
+
+/** «Buongiorno», «Buon pomeriggio» o «Buonasera» secondo l'ora. */
+export function saluto(ora: number = new Date().getHours()): string {
+    return ora < 13 ? 'Buongiorno' : ora < 18 ? 'Buon pomeriggio' : 'Buonasera';
+}

@@ -30,3 +30,36 @@ describe('area cliente: numeri per canale', () => {
         expect(mesiCommento(new Date(2027, 0, 5))).toEqual(['2027-01', '2026-12']);
     });
 });
+
+import { numeriChiave, prossimiContenuti, saluto } from '@/lib/area-cliente';
+
+describe('home dell\'area cliente', () => {
+    it('un numero per canale, con il costo per la pubblicità', () => {
+        const c = canaliCliente([
+            p('facebook', { spend: 2756.64, leads: 69 }, { spend: 2765.62, leads: 324 }),
+            p('ga4', { sessions: 23041, active_users: 18012, conversions: 5374 }, { sessions: 19679, active_users: 14852, conversions: 5454 }),
+        ]);
+        const n = numeriChiave(c);
+        expect(n.map((x) => x.titolo)).toEqual(['Lead da Facebook e Instagram', 'Visite al sito']);
+        expect(n[0].numero.value).toBe(69);
+        expect(n[0].costo?.value).toBe(39.95);
+        expect(n[1].costo).toBeNull();
+    });
+    it('prossimi contenuti: da oggi a 14 giorni, senza i pubblicati', () => {
+        const oggi = new Date(2026, 11, 9, 15);
+        const items = [
+            { publicationDate: '2026-12-08', status: 'Programmato' },
+            { publicationDate: '2026-12-12T10:00:00', status: 'Programmato' },
+            { publicationDate: '2026-12-09', status: 'In Approvazione' },
+            { publicationDate: '2026-12-10', status: 'Pubblicato' },
+            { publicationDate: '2026-12-30', status: 'Programmato' },
+            { publicationDate: null, status: 'Programmato' },
+        ];
+        expect(prossimiContenuti(items, oggi).map((i) => i.publicationDate)).toEqual(['2026-12-09', '2026-12-12T10:00:00']);
+    });
+    it('saluto secondo l\'ora', () => {
+        expect(saluto(9)).toBe('Buongiorno');
+        expect(saluto(15)).toBe('Buon pomeriggio');
+        expect(saluto(20)).toBe('Buonasera');
+    });
+});
