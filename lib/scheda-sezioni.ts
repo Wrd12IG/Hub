@@ -14,7 +14,8 @@ export interface Strumento {
     label: string;
     /** Una riga: che cosa ci trovi. */
     desc: string;
-    href: (id: string) => string;
+    /** Dove porta. `c` è il cliente, per i collegamenti che dipendono da un suo dato (es. il progetto Clarity). */
+    href: (id: string, c?: ClientLike) => string;
     /** true/false se si sa se la fonte è collegata; undefined se non c'entra. */
     connected?: (c: ClientLike) => boolean;
 }
@@ -84,37 +85,28 @@ export const SEZIONI: Sezione[] = [
     },
     {
         id: 'sito', label: 'Sito', report: true,
-        hint: 'traffico, ricerca su Google, salute del sito, heatmap',
+        hint: 'traffico, ricerca su Google, salute del sito, mappe di calore',
         strumenti: [
             { label: 'Google Analytics 4', desc: 'sessioni, canali, conversioni', href: (id) => `/clients/${id}/ga4`, connected: (c) => !!c.ga4PropertyId },
             { label: 'Search Console', desc: 'ricerche, clic e posizioni su Google', href: (id) => `/clients/${id}/search-console`, connected: (c) => !!w(c).searchconsole },
+            { label: 'Clarity', desc: 'mappe di calore e registrazioni delle visite (si aprono su Clarity)', href: (id, c) => (c?.clarityProjectId ? `https://clarity.microsoft.com/projects/view/${c.clarityProjectId}/dashboard?date=Last%2030%20days` : `/clienti/${id}?sezione=setup`), connected: (c) => !!c.clarityProjectId },
             { label: 'Monitor sito', desc: 'il sito risponde? pagine rotte e velocità', href: (id) => `/clients/${id}/site-monitor` },
             { label: 'Klaviyo', desc: 'mail e automazioni', href: (id) => `/clients/${id}/klaviyo` },
             { label: 'Awin', desc: 'affiliazione', href: (id) => `/clients/${id}/awin` },
         ],
-        classic: ['heatmaps'],
+        // Le heatmap di Clarity non si possono mostrare dentro l'Hub (Microsoft lo blocca): basta il collegamento sopra
+        classic: [],
     },
     {
         id: 'contenuti', label: 'Contenuti',
         hint: 'piano editoriale, idee, grafiche e brief',
-        strumenti: [
-            { label: 'Piano editoriale', desc: 'i post del mese e le approvazioni', href: (id) => `/clients/${id}/editorial-plan` },
-            { label: 'Piano dei contenuti', desc: 'il PED generato con l\'AI', href: (id) => `/clients/${id}/ped-plan` },
-            { label: 'Creative Lab', desc: 'genera grafiche e testi', href: (id) => `/clients/${id}/creative` },
-            { label: 'Creative Board', desc: 'le grafiche e i file del cliente', href: (id) => `/documents?tab=media&client=${id}` },
-            { label: 'Brief', desc: 'i brief raccolti', href: (id) => `/clients/${id}/briefs` },
-        ],
+        strumenti: [], // disegnati nella scheda: components/scheda-inline.tsx
         classic: [],
     },
     {
         id: 'lavoro', label: 'Lavoro',
         hint: 'task, progetti e calendario del cliente',
-        strumenti: [
-            { label: 'Task', desc: 'tutti i task del cliente', href: (id) => `/clients/${id}/tasks` },
-            { label: 'Progetti', desc: 'i progetti aperti e chiusi', href: (id) => `/clients/${id}/projects` },
-            { label: 'Calendario', desc: 'scadenze e attività', href: (id) => `/clients/${id}/calendar` },
-            { label: 'Contatti e registro', desc: 'email, telefono, note dei contatti', href: (id) => `/clients/${id}/scheda` },
-        ],
+        strumenti: [], // disegnati nella scheda: components/scheda-inline.tsx
         classic: [],
     },
     { id: 'ai', label: 'AI', hint: 'cosa sappiamo del cliente: pubblico, concorrenti, idee', strumenti: [], classic: ['intelligence'] },

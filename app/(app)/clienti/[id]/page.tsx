@@ -24,6 +24,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ClientMark } from '@/components/client-mark';
 import { TaskDetailDrawer } from '@/components/task-detail-drawer';
 import { sezioneDa, sezioniPer, type Sezione } from '@/lib/scheda-sezioni';
+import { ContenutiInline, LavoroInline } from '@/components/scheda-inline';
 
 // Le parti della scheda classica (periodo, audit, campagne, AI, setup…) si caricano solo quando apri la loro sezione
 const ClientDetailView = dynamic(() => import('@/app/(app)/clients/[id]/client-detail-view').then((m) => m.ClientDetailView), {
@@ -161,7 +162,7 @@ export default function SchedaClientePage() {
                 </nav>
             </header>
 
-            {sezione.id !== 'risultati' && <SezioneView sezione={sezione} clientId={id} client={client} />}
+            {sezione.id !== 'risultati' && <SezioneView sezione={sezione} clientId={id} client={client} onOpenTask={setOpenTaskId} />}
 
             {sezione.id === 'risultati' && <>
             {/* ───── Verdetto ───── */}
@@ -309,7 +310,7 @@ export default function SchedaClientePage() {
 }
 
 /** Una sezione diversa da Risultati: gli strumenti del cliente in schede, poi le parti della scheda classica. */
-function SezioneView({ sezione, clientId, client }: { sezione: Sezione; clientId: string; client: any }) {
+function SezioneView({ sezione, clientId, client, onOpenTask }: { sezione: Sezione; clientId: string; client: any; onOpenTask: (id: string) => void }) {
     return (
         <div className="flex flex-col gap-5 px-8 pt-6">
             <p className="text-sm text-[#5F626B]">{sezione.hint.charAt(0).toUpperCase() + sezione.hint.slice(1)}.</p>
@@ -317,8 +318,8 @@ function SezioneView({ sezione, clientId, client }: { sezione: Sezione; clientId
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
                     {sezione.strumenti.map((t) => {
                         const on = t.connected && client ? t.connected(client) : undefined;
-                        const href = t.href(clientId);
-                        const external = href.startsWith('/report-pdf');
+                        const href = t.href(clientId, client ?? undefined);
+                        const external = href.startsWith('/report-pdf') || href.startsWith('http');
                         return (
                             <Link key={t.label} href={href} target={external ? '_blank' : undefined}
                                 className={cn(card, 'group flex flex-col gap-1 p-4 hover:border-[#B9BBC2] hover:bg-[#FAF9F5]', on === false && 'opacity-70')}>
@@ -327,12 +328,14 @@ function SezioneView({ sezione, clientId, client }: { sezione: Sezione; clientId
                                     {on !== undefined && <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-bold', on ? 'bg-[#E3F3EA] text-[#1F8A5B]' : 'bg-[#F3F1EB] text-[#7E818A]')}>{on ? 'collegato' : 'non collegato'}</span>}
                                 </span>
                                 <span className="text-[13px] text-[#5F626B]">{t.desc}</span>
-                                <span className="mt-1 text-[13px] font-semibold text-[#8A6A00] group-hover:underline">Apri{external ? ' ↗' : ''}</span>
+                                <span className="mt-1 text-[13px] font-semibold text-[#8A6A00] group-hover:underline">{on === false && href.includes('sezione=setup') ? 'Collega in Setup' : `Apri${external ? ' ↗' : ''}`}</span>
                             </Link>
                         );
                     })}
                 </div>
             )}
+            {sezione.id === 'lavoro' && <LavoroInline clientId={clientId} onOpenTask={onOpenTask} />}
+            {sezione.id === 'contenuti' && <ContenutiInline clientId={clientId} />}
             {sezione.classic.length > 0 && <ClientDetailView embed={sezione.classic} />}
         </div>
     );
