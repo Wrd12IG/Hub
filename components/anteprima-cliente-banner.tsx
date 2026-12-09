@@ -17,7 +17,7 @@ export function AnteprimaClienteBanner() {
         router.push(`/clienti/${anteprimaCliente}`);
     };
     return (
-        <div role="status" className="sticky top-0 z-50 flex flex-wrap items-center gap-x-3 gap-y-1 bg-[#141518] px-4 py-2.5 text-sm text-white">
+        <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 bg-[#141518] px-4 py-2.5 text-sm text-white">
             <Eye className="h-4 w-4 shrink-0 text-[#F5C518]" aria-hidden />
             <p className="min-w-0 flex-1">
                 <strong className="font-semibold">Anteprima: stai vedendo l'Hub come lo vede {nome}.</strong>{' '}
