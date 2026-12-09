@@ -5,6 +5,7 @@ import { X, Loader2, Gauge, Search, TrendingUp, AlertTriangle, CheckCircle2, Ref
 import { cn } from '@/lib/utils'
 import { lighthouseDetailIt, lighthouseTitleIt, lighthouseValueIt } from '@/lib/lighthouse-it'
 import { Button } from '@/components/ui/button'
+import { Portal } from '@/components/ui/portal'
 
 interface SeoFactor { id: string; label: string; detail: string; weight: number; ratio: number; applicable: boolean }
 interface SeoVital { id: string; label: string; value: string; status: 'good' | 'warn' | 'bad' }
@@ -77,6 +78,7 @@ export function SeoAuditModal({
   if (!isOpen) return null
 
   return (
+    <Portal>
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
       <div className="bg-background border border-border rounded-2xl w-full max-w-3xl max-h-[85vh] overflow-y-auto shadow-2xl">
         <div className="sticky top-0 bg-background/95 backdrop-blur border-b border-border p-5 flex items-start justify-between gap-4">
@@ -244,5 +246,6 @@ export function SeoAuditModal({
         </div>
       </div>
     </div>
+    </Portal>
   )
 }
