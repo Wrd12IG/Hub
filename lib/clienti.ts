@@ -100,3 +100,41 @@ function daysSince(iso: string | undefined, now: Date): number | null {
     const ms = now.getTime() - Date.parse(iso);
     return Number.isFinite(ms) ? Math.floor(ms / 86_400_000) : null;
 }
+
+// ── Ordinamento per colonna (clic sull'intestazione) ──
+
+export type SortKey = 'name' | 'sources' | 'state' | 'need' | 'referente' | 'last';
+export type SortDir = 'asc' | 'desc';
+
+/** Al primo clic su una colonna: per i numeri prima i più alti, per l'andamento prima chi cala, per il resto A→Z. */
+export const FIRST_DIR: Record<SortKey, SortDir> = { name: 'asc', sources: 'desc', state: 'asc', need: 'asc', referente: 'asc', last: 'desc' };
+
+/** Andamento dal peggio al meglio; chi non ha la fotografia sempre in fondo. */
+const STATE_RANK: Record<string, number> = { down: 0, flat: 1, up: 2, unknown: 3 };
+
+/**
+ * Ordina le righe per la colonna scelta. A parità, per nome. Le righe senza valore (niente fotografia, nessun
+ * referente, nessun task) restano in fondo in entrambe le direzioni: in cima non dicono niente.
+ */
+export function sortList(entries: ListEntry[], key: SortKey, dir: SortDir, referenteOf: (clientId: string) => string | null): ListEntry[] {
+    const byName = (a: ListEntry, b: ListEntry) => a.row.name.localeCompare(b.row.name, 'it', { sensitivity: 'base' });
+    const value = (e: ListEntry): string | number | null => {
+        switch (key) {
+            case 'name': return e.row.name.toLowerCase();
+            case 'sources': return e.sources;
+            case 'state': return e.row.state ? STATE_RANK[e.row.state] ?? 3 : null;
+            case 'need': return e.need.rank;
+            case 'referente': return referenteOf(e.row.id)?.toLowerCase() ?? null;
+            case 'last': return e.last ? Date.parse(e.last.at) || 0 : null;
+        }
+    };
+    const sign = dir === 'asc' ? 1 : -1;
+    return [...entries].sort((a, b) => {
+        const va = value(a), vb = value(b);
+        if (va === null && vb === null) return byName(a, b);
+        if (va === null) return 1;
+        if (vb === null) return -1;
+        const c = typeof va === 'string' ? va.localeCompare(vb as string, 'it', { sensitivity: 'base' }) : va - (vb as number);
+        return c !== 0 ? c * sign : byName(a, b);
+    });
+}
