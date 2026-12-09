@@ -6,7 +6,8 @@
  */
 import type { Task } from './data';
 import { isAssignedTo } from './task-people';
-import { isArchivedTask, isWaitingOnClient } from './task-model';
+import { CLIENT_WAIT_REMINDER_DAYS, isArchivedTask, isWaitingOnClient } from './task-model';
+import { taskSince } from './staff-todo';
 import { byDueThenPriority } from './oggi';
 import { dueDay, localDay } from './cruscotto';
 
@@ -47,7 +48,9 @@ export function buildBoard(tasks: Task[], userId: string | null, now: Date): Boa
         if (due && due < today) b.overdue++;
         if (t.status === 'Da Fare') b.todo.push(t); else if (t.status === 'In Approvazione') b.review.push(t); else b.doing.push(t);
     }
-    b.todo.sort(byDueThenPriority); b.doing.sort(byDueThenPriority); b.review.sort(byDueThenPriority); b.client.sort(byDueThenPriority);
+    b.todo.sort(byDueThenPriority); b.doing.sort(byDueThenPriority); b.review.sort(byDueThenPriority);
+    // Dal cliente: prima chi aspetta da più tempo, è quello da sollecitare
+    b.client.sort((a, c) => String(taskSince(a) ?? '9').localeCompare(String(taskSince(c) ?? '9')));
     b.done.sort((a, c) => String(c.statusChangedAt ?? c.updatedAt).localeCompare(String(a.statusChangedAt ?? a.updatedAt)));
     return b;
 }
@@ -98,4 +101,22 @@ export function fmtMin(min: number): string {
     const h = Math.floor(min / 60), m = Math.round(min % 60);
     if (h === 0) return `${m} min`;
     return m ? `${h} h ${m} min` : `${h} h`;
+}
+
+/** Quanto pesa l'attesa dal cliente: «fresh» appena mandato, «stale» da sollecitare, «long» fermo da due settimane o più. */
+export type WaitTone = 'fresh' | 'stale' | 'long';
+export const LONG_WAIT_DAYS = 14;
+
+export function waitTone(days: number | null): WaitTone {
+    if (days === null || days < CLIENT_WAIT_REMINDER_DAYS) return 'fresh';
+    return days >= LONG_WAIT_DAYS ? 'long' : 'stale';
+}
+
+/** La riga dell'attesa sulla card: «In attesa del cliente da ieri», «Fermo dal cliente da 48 giorni · da sollecitare». */
+export function waitLabel(days: number | null): string {
+    if (days === null) return 'In attesa del cliente';
+    if (days === 0) return 'Mandato al cliente oggi';
+    if (days === 1) return 'In attesa del cliente da ieri';
+    const base = `${waitTone(days) === 'fresh' ? 'In attesa del cliente' : 'Fermo dal cliente'} da ${days} giorni`;
+    return waitTone(days) === 'fresh' ? base : `${base} · da sollecitare`;
 }
