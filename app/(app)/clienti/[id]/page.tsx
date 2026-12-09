@@ -326,7 +326,7 @@ function SezioneView({ sezione, vista, onVista, clientId, client, onOpenTask }: 
         return (
             <div className="flex flex-col gap-5 px-8 pt-6">
                 {tabs}
-                <SchedaPaginaView page={vista.page as SchedaPagina} clientId={clientId} />
+                <SchedaPaginaView page={vista.page as SchedaPagina} clientId={clientId} label={vista.label} />
             </div>
         );
     }
