@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { Download, Columns, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, ArrowDown } from 'lucide-react';
+import { useInScheda } from '@/components/scheda-embed';
 import { filterRows, sortRows, toCsv, paginate, type TableColumn } from '@/lib/table-utils';
 
 const PAGE_SIZES = [5, 10, 20, 50];
@@ -26,6 +27,45 @@ export const MetricoolTable = ({
   filename?: string;
 }) => {
   const safeData = Array.isArray(data) ? data : [];
+  // Nella scheda cliente nuova: bordi caldi, intestazione color carta, pulsanti a pillola.
+  const p = useInScheda();
+  const st = p
+    ? {
+        title: 'text-base font-semibold mb-3 text-[#141518]',
+        input: 'w-full px-4 py-2 rounded-full border border-[#DCD8CE] outline-none text-sm bg-white text-[#141518] placeholder:text-[#7E818A] focus:border-[#141518]',
+        btn: 'flex items-center gap-2 px-3.5 py-2 bg-white border border-[#DCD8CE] rounded-full text-xs font-semibold text-[#141518] hover:bg-[#F3F1EB] transition-colors disabled:opacity-50 cursor-pointer',
+        menu: 'absolute right-0 z-20 mt-2 w-56 rounded-xl border border-[#DCD8CE] bg-white p-2 shadow-lg',
+        menuItem: 'flex items-center gap-2 rounded px-2 py-1.5 text-sm text-[#141518] hover:bg-[#F3F1EB] cursor-pointer',
+        box: 'border border-[#DCD8CE] rounded-xl overflow-hidden bg-white',
+        headRow: 'border-b border-[#DCD8CE] bg-[#F3F1EB]',
+        th: 'px-4 py-3 text-xs text-[#5F626B] font-semibold whitespace-nowrap',
+        thBtn: 'flex items-center gap-1 font-semibold hover:text-[#141518] cursor-pointer',
+        row: (_i: number) => 'border-b border-[#ECE9E1] last:border-b-0 hover:bg-[#FAF9F5] transition-colors',
+        td: (primary?: boolean) => `px-4 py-3 tabular-nums ${primary ? 'text-[#141518] font-medium' : 'text-[#5F626B]'}`,
+        empty: 'p-8 text-center text-[#5F626B]',
+        foot: 'flex flex-wrap items-center justify-end px-4 py-3 gap-6 border-t border-[#DCD8CE] text-[#5F626B] text-xs',
+        select: 'border border-[#DCD8CE] rounded-md px-2 py-1 outline-none bg-white',
+        nav: 'p-1 rounded-full hover:bg-[#F3F1EB] disabled:opacity-30 cursor-pointer',
+        arrowOn: 'text-[#141518]', arrowOff: 'text-[#DCD8CE]',
+      }
+    : {
+        title: 'text-xl font-semibold mb-6 text-foreground',
+        input: 'w-full px-4 py-2 rounded-lg border outline-none text-sm bg-background text-foreground',
+        btn: 'flex items-center gap-2 px-4 py-2 bg-background border rounded-lg text-sm font-medium text-foreground hover:bg-muted transition-colors disabled:opacity-50 cursor-pointer',
+        menu: 'absolute right-0 z-20 mt-2 w-56 rounded-lg border bg-card p-2 shadow-lg',
+        menuItem: 'flex items-center gap-2 rounded px-2 py-1.5 text-sm text-foreground hover:bg-muted cursor-pointer',
+        box: 'border rounded-xl overflow-hidden bg-background',
+        headRow: 'border-b bg-muted/50',
+        th: 'p-4 text-muted-foreground font-semibold whitespace-nowrap',
+        thBtn: 'flex items-center gap-1 font-semibold hover:text-foreground cursor-pointer',
+        row: (i: number) => `border-b transition-colors ${i % 2 === 0 ? 'bg-background' : 'bg-muted/20'} hover:bg-muted/50`,
+        td: (primary?: boolean) => `p-4 ${primary ? 'text-foreground font-medium' : 'text-muted-foreground'}`,
+        empty: 'p-8 text-center text-muted-foreground',
+        foot: 'flex items-center justify-end p-4 gap-6 border-t text-muted-foreground text-sm',
+        select: 'border rounded-md px-2 py-1 outline-none bg-background',
+        nav: 'p-1 rounded-full hover:bg-muted disabled:opacity-30 cursor-pointer',
+        arrowOn: 'text-foreground', arrowOff: 'text-muted-foreground/50',
+      };
   const [query, setQuery] = useState('');
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
@@ -68,11 +108,11 @@ export const MetricoolTable = ({
     });
 
   return (
-    <div className="mb-8">
-      {title && <h2 className="text-xl font-semibold mb-6 text-foreground">{title}</h2>}
+    <div className={p ? 'mb-2' : 'mb-8'}>
+      {title && <h2 className={st.title}>{title}</h2>}
 
       {!hideToolbar && (
-        <div className="flex gap-4 mb-4">
+        <div className={p ? 'flex flex-wrap gap-2 mb-3' : 'flex gap-4 mb-4'}>
           <div className="flex-1 relative">
             <input
               type="search"
@@ -80,14 +120,14 @@ export const MetricoolTable = ({
               onChange={(e) => { setQuery(e.target.value); setPage(1); }}
               placeholder={searchPlaceholder}
               aria-label={searchPlaceholder}
-              className="w-full px-4 py-2 rounded-lg border outline-none text-sm bg-background text-foreground"
+              className={st.input}
             />
           </div>
           <button
             type="button"
             onClick={downloadCsv}
             disabled={rows.length === 0}
-            className="flex items-center gap-2 px-4 py-2 bg-background border rounded-lg text-sm font-medium text-foreground hover:bg-muted transition-colors disabled:opacity-50 cursor-pointer"
+            className={st.btn}
           >
             <Download size={14} /> Scarica CSV
           </button>
@@ -96,14 +136,14 @@ export const MetricoolTable = ({
               type="button"
               onClick={() => setShowColumns((v) => !v)}
               aria-expanded={showColumns}
-              className="flex items-center gap-2 px-4 py-2 bg-background border rounded-lg text-sm font-medium text-foreground hover:bg-muted transition-colors cursor-pointer"
+              className={st.btn}
             >
               <Columns size={14} /> Colonne{hidden.size > 0 ? ` (${columns.length - hidden.size}/${columns.length})` : ''}
             </button>
             {showColumns && (
-              <div className="absolute right-0 z-20 mt-2 w-56 rounded-lg border bg-card p-2 shadow-lg">
+              <div className={st.menu}>
                 {columns.map((c) => (
-                  <label key={c.key} className="flex items-center gap-2 rounded px-2 py-1.5 text-sm text-foreground hover:bg-muted cursor-pointer">
+                  <label key={c.key} className={st.menuItem}>
                     <input
                       type="checkbox"
                       checked={!hidden.has(c.key)}
@@ -119,23 +159,23 @@ export const MetricoolTable = ({
         </div>
       )}
 
-      <div className="border rounded-xl overflow-hidden bg-background">
+      <div className={st.box}>
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-sm">
             <thead>
-              <tr className="border-b bg-muted/50">
+              <tr className={st.headRow}>
                 {visibleColumns.map((col) => (
                   <th
                     key={col.key}
-                    className="p-4 text-muted-foreground font-semibold whitespace-nowrap"
+                    className={st.th}
                     aria-sort={sortKey === col.key ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}
                   >
                     {isSortable(col) ? (
-                      <button type="button" onClick={() => sortBy(col.key)} className="flex items-center gap-1 font-semibold hover:text-foreground cursor-pointer">
+                      <button type="button" onClick={() => sortBy(col.key)} className={st.thBtn}>
                         {col.label}
                         <ArrowDown
                           size={14}
-                          className={sortKey === col.key ? `text-foreground transition-transform ${sortDir === 'asc' ? 'rotate-180' : ''}` : 'text-muted-foreground/50'}
+                          className={sortKey === col.key ? `${st.arrowOn} transition-transform ${sortDir === 'asc' ? 'rotate-180' : ''}` : st.arrowOff}
                         />
                       </button>
                     ) : (
@@ -147,9 +187,9 @@ export const MetricoolTable = ({
             </thead>
             <tbody>
               {view.items.map((row, rowIdx) => (
-                <tr key={rowIdx} className={`border-b transition-colors ${rowIdx % 2 === 0 ? 'bg-background' : 'bg-muted/20'} hover:bg-muted/50`}>
+                <tr key={rowIdx} className={st.row(rowIdx)}>
                   {visibleColumns.map((col) => (
-                    <td key={col.key} className={`p-4 ${col.isPrimary ? 'text-foreground font-medium' : 'text-muted-foreground'}`}>
+                    <td key={col.key} className={st.td(col.isPrimary)}>
                       {col.render ? col.render(row) : row[col.key]}
                     </td>
                   ))}
@@ -157,7 +197,7 @@ export const MetricoolTable = ({
               ))}
               {rows.length === 0 && (
                 <tr>
-                  <td colSpan={visibleColumns.length} className="p-8 text-center text-muted-foreground">
+                  <td colSpan={visibleColumns.length} className={st.empty}>
                     {query ? `Nessun risultato per «${query}»` : 'Nessun dato disponibile'}
                   </td>
                 </tr>
@@ -166,23 +206,23 @@ export const MetricoolTable = ({
           </table>
         </div>
 
-        <div className="flex items-center justify-end p-4 gap-6 border-t text-muted-foreground text-sm">
+        <div className={st.foot}>
           <label className="flex items-center gap-2">
             Elementi per pagina:
             <select
               value={size}
               onChange={(e) => { setSize(Number(e.target.value)); setPage(1); }}
-              className="border rounded-md px-2 py-1 outline-none bg-background"
+              className={st.select}
             >
               {PAGE_SIZES.map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
           </label>
           <div>{view.from}-{view.to} di {rows.length}</div>
           <div className="flex gap-1">
-            <button type="button" aria-label="Prima pagina" onClick={() => setPage(1)} disabled={view.page === 1} className="p-1 rounded-full hover:bg-muted disabled:opacity-30 cursor-pointer"><ChevronsLeft size={16} /></button>
-            <button type="button" aria-label="Pagina precedente" onClick={() => setPage(view.page - 1)} disabled={view.page === 1} className="p-1 rounded-full hover:bg-muted disabled:opacity-30 cursor-pointer"><ChevronLeft size={16} /></button>
-            <button type="button" aria-label="Pagina successiva" onClick={() => setPage(view.page + 1)} disabled={view.page === view.pages} className="p-1 rounded-full hover:bg-muted disabled:opacity-30 cursor-pointer"><ChevronRight size={16} /></button>
-            <button type="button" aria-label="Ultima pagina" onClick={() => setPage(view.pages)} disabled={view.page === view.pages} className="p-1 rounded-full hover:bg-muted disabled:opacity-30 cursor-pointer"><ChevronsRight size={16} /></button>
+            <button type="button" aria-label="Prima pagina" onClick={() => setPage(1)} disabled={view.page === 1} className={st.nav}><ChevronsLeft size={16} /></button>
+            <button type="button" aria-label="Pagina precedente" onClick={() => setPage(view.page - 1)} disabled={view.page === 1} className={st.nav}><ChevronLeft size={16} /></button>
+            <button type="button" aria-label="Pagina successiva" onClick={() => setPage(view.page + 1)} disabled={view.page === view.pages} className={st.nav}><ChevronRight size={16} /></button>
+            <button type="button" aria-label="Ultima pagina" onClick={() => setPage(view.pages)} disabled={view.page === view.pages} className={st.nav}><ChevronsRight size={16} /></button>
           </div>
         </div>
       </div>

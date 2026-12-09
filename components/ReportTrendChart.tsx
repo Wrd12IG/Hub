@@ -4,6 +4,7 @@ import React, { useState } from 'react'
 import { Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip as RTooltip, XAxis, YAxis } from 'recharts'
 import { formatEuro } from '@/lib/format'
 import type { TrendPoint } from '@/lib/report-series'
+import { useInScheda, PAPER_CHART } from '@/components/scheda-embed'
 
 const dayLabel = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' })
 const axisTick = { fontSize: 12, fill: 'hsl(var(--muted-foreground))' }
@@ -30,11 +31,16 @@ export function ReportTrendChart({ points, resultLabel, height = 260 }: { points
   const [view, setView] = useState<'spesa' | 'costo'>('spesa')
   const hasResults = points.some((p) => p.results !== null)
   const noun = resultLabel.toLowerCase()
+  // Nella scheda cliente nuova: barre oro e linea nera, come gli altri grafici della scheda.
+  const paper = useInScheda()
+  const col = paper
+    ? { grid: PAPER_CHART.grid, tick: { fontSize: 12, fill: PAPER_CHART.tick }, bar: PAPER_CHART.bar, line: PAPER_CHART.series[0], lineSoft: '#B8B3A7' }
+    : { grid: 'hsl(var(--border))', tick: axisTick, bar: 'hsl(var(--primary) / 0.35)', line: 'hsl(var(--primary))', lineSoft: 'hsl(var(--primary) / 0.45)' }
 
   return (
     <div>
       {hasResults && (
-        <div className="mb-3 inline-flex rounded-lg border border-border p-0.5 text-xs font-semibold" role="tablist">
+        <div className={paper ? 'mb-3 inline-flex gap-1 rounded-full border border-[#DCD8CE] bg-white p-[3px] text-xs font-semibold' : 'mb-3 inline-flex rounded-lg border border-border p-0.5 text-xs font-semibold'} role="tablist">
           {([['spesa', `Spesa e ${noun}`], ['costo', `Costo per ${noun}`]] as const).map(([key, label]) => (
             <button
               key={key}
@@ -42,7 +48,9 @@ export function ReportTrendChart({ points, resultLabel, height = 260 }: { points
               role="tab"
               aria-selected={view === key}
               onClick={() => setView(key)}
-              className={`rounded-md px-3 py-1.5 transition-colors cursor-pointer ${view === key ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+              className={paper
+                ? `rounded-full px-3 py-1 transition-colors cursor-pointer ${view === key ? 'bg-[#141518] text-white' : 'text-[#5F626B] hover:text-[#141518]'}`
+                : `rounded-md px-3 py-1.5 transition-colors cursor-pointer ${view === key ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}
             >
               {label}
             </button>
@@ -52,24 +60,24 @@ export function ReportTrendChart({ points, resultLabel, height = 260 }: { points
       <div style={{ height }} className="w-full">
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={points} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
-            <XAxis dataKey="date" tickFormatter={dayLabel} tick={axisTick} tickLine={false} axisLine={false} minTickGap={28} />
+            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={col.grid} />
+            <XAxis dataKey="date" tickFormatter={dayLabel} tick={col.tick} tickLine={false} axisLine={false} minTickGap={28} />
             {view === 'spesa' ? (
               <>
-                <YAxis yAxisId="left" tick={axisTick} tickLine={false} axisLine={false} tickFormatter={(v) => `€${v}`} />
-                {hasResults && <YAxis yAxisId="right" orientation="right" allowDecimals={false} tick={axisTick} tickLine={false} axisLine={false} />}
+                <YAxis yAxisId="left" tick={col.tick} tickLine={false} axisLine={false} tickFormatter={(v) => `€${v}`} />
+                {hasResults && <YAxis yAxisId="right" orientation="right" allowDecimals={false} tick={col.tick} tickLine={false} axisLine={false} />}
                 <RTooltip content={<TrendTooltip resultLabel={resultLabel} />} />
                 <Legend iconType="circle" wrapperStyle={{ fontSize: '12px' }} />
-                <Bar yAxisId="left" dataKey="spend" name="Spesa €" fill="hsl(var(--primary) / 0.35)" radius={[3, 3, 0, 0]} isAnimationActive={false} />
-                {hasResults && <Line yAxisId="right" type="monotone" dataKey="results" name={resultLabel} stroke="hsl(var(--primary))" strokeWidth={2} dot={{ r: 2 }} isAnimationActive={false} />}
+                <Bar yAxisId="left" dataKey="spend" name="Spesa €" fill={col.bar} radius={[3, 3, 0, 0]} isAnimationActive={false} />
+                {hasResults && <Line yAxisId="right" type="monotone" dataKey="results" name={resultLabel} stroke={col.line} strokeWidth={2} dot={{ r: 2 }} isAnimationActive={false} />}
               </>
             ) : (
               <>
-                <YAxis yAxisId="left" tick={axisTick} tickLine={false} axisLine={false} tickFormatter={(v) => `€${v}`} />
+                <YAxis yAxisId="left" tick={col.tick} tickLine={false} axisLine={false} tickFormatter={(v) => `€${v}`} />
                 <RTooltip content={<TrendTooltip resultLabel={resultLabel} />} />
                 <Legend iconType="circle" wrapperStyle={{ fontSize: '12px' }} />
-                <Line yAxisId="left" type="monotone" dataKey="costPerResult" name="Costo del giorno" stroke="hsl(var(--primary) / 0.45)" strokeWidth={1.5} dot={{ r: 2 }} connectNulls={false} isAnimationActive={false} />
-                <Line yAxisId="left" type="monotone" dataKey="costPerResult7d" name="Media 7 giorni" stroke="hsl(var(--primary))" strokeWidth={3} dot={false} connectNulls isAnimationActive={false} />
+                <Line yAxisId="left" type="monotone" dataKey="costPerResult" name="Costo del giorno" stroke={col.lineSoft} strokeWidth={1.5} dot={{ r: 2 }} connectNulls={false} isAnimationActive={false} />
+                <Line yAxisId="left" type="monotone" dataKey="costPerResult7d" name="Media 7 giorni" stroke={col.line} strokeWidth={3} dot={false} connectNulls isAnimationActive={false} />
               </>
             )}
           </ComposedChart>

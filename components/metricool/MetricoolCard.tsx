@@ -1,4 +1,5 @@
 import React from 'react';
+import { useInScheda } from '@/components/scheda-embed';
 
 export const MetricoolCard = ({ 
   title, 
@@ -27,6 +28,7 @@ export const MetricoolCard = ({
   };
   
   const colors = colorMap[variant] || colorMap.blue;
+  const inScheda = useInScheda();
 
   const formatNumber = (num: number | string) => {
     if (typeof num === 'string') return num;
@@ -35,6 +37,26 @@ export const MetricoolCard = ({
     if (num >= 1000) return (num / 1000).toFixed(2) + 'k';
     return num.toLocaleString('it-IT', { maximumFractionDigits: 2 });
   };
+
+  // Nella scheda cliente nuova: carta bianca e numeri neri, senza i colori pastello per tipo.
+  if (inScheda) {
+    return (
+      <div className={`flex flex-col justify-center rounded-xl border border-[#DCD8CE] bg-white ${size === 'sm' ? 'px-3.5 py-3' : 'p-4'} ${className}`}>
+        <div className="mb-1 flex items-center justify-between gap-2">
+          <span className="truncate text-xs font-medium text-[#5F626B]">{title}</span>
+          {Icon && <Icon size={14} className="shrink-0 text-[#7E818A]" aria-hidden />}
+        </div>
+        <div className="flex items-baseline gap-2">
+          <span className={`${size === 'sm' ? 'text-lg' : 'text-2xl'} font-semibold tabular-nums tracking-tight text-[#141518]`}>{formatNumber(value)}</span>
+          {trend && (
+            <span className={`text-xs font-semibold ${trend.isPositive ? 'text-[#1F8A5B]' : 'text-[#C4442A]'}`}>
+              {trend.isPositive ? '+' : ''}{trend.value}%
+            </span>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={`flex flex-col justify-center border rounded-xl p-4 ${className}`} style={{ backgroundColor: colors.bg, borderColor: colors.border }}>

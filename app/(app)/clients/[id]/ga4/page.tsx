@@ -8,6 +8,7 @@ import { MetricoolTable } from '@/components/metricool/MetricoolTable'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/badge'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { useInScheda, PAPER } from '@/components/scheda-embed'
 
 interface Row { key: string; sessions: number; users: number; conversions: number; revenue: number }
 interface EventRow { event: string; count: number; per_session: number }
@@ -27,6 +28,9 @@ export default function Ga4DetailPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [days, setDays] = useState<'7' | '30' | '90'>('30')
+  // Dentro la scheda cliente nuova: niente titolo proprio (c'è la sotto-scheda) e stile carta.
+  const inScheda = useInScheda()
+  const [reload, setReload] = useState(0)
 
   useEffect(() => {
     let cancelled = false
@@ -50,7 +54,7 @@ export default function Ga4DetailPage() {
     }
     load()
     return () => { cancelled = true }
-  }, [id, days])
+  }, [id, days, reload])
 
   const columns = (label: string, render?: (r: Row) => React.ReactNode) => [
     { key: 'key', label, isPrimary: true, render: (r: Row) => render ? render(r) : (r.key || '(non impostato)') },
@@ -72,12 +76,90 @@ export default function Ga4DetailPage() {
     )
   }
 
+  if ((error || !data) && inScheda) {
+    return (
+      <div className="flex items-start gap-3 rounded-xl border border-[#C4442A]/30 bg-[#FBEFEC] px-4 py-3 text-sm text-[#141518]">
+        <AlertCircle size={16} className="mt-0.5 shrink-0 text-[#C4442A]" />
+        <div>
+          <p className="font-semibold">Non riesco a leggere Google Analytics</p>
+          <p className="text-[#5F626B]">{error || 'Nessun dato disponibile.'}</p>
+          <button onClick={() => setReload((k) => k + 1)} className={`${PAPER.button} mt-2`}>Riprova</button>
+        </div>
+      </div>
+    )
+  }
+
   if (error || !data) {
     return (
       <div className="flex-1 p-4 md:p-8 pt-6 max-w-[1600px] mx-auto">
         <div className="flex items-start gap-3 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm">
           <AlertCircle size={16} className="shrink-0 mt-0.5" />
           <span>{error || 'Nessun dato disponibile.'}</span>
+        </div>
+      </div>
+    )
+  }
+
+  if (inScheda) {
+    const plain = (r: Row) => r.key || '(non impostato)'
+    return (
+      <div className="space-y-6 pb-8">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-[#5F626B]">Proprietà {data.propertyId} · ultimi {days} giorni</p>
+          <div className={PAPER.pillGroup} role="group" aria-label="Periodo">
+            {(['7', '30', '90'] as const).map((d) => (
+              <button key={d} type="button" onClick={() => setDays(d)} aria-pressed={days === d} className={PAPER.pill(days === d)}>{d} giorni</button>
+            ))}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <MetricoolCard title="Sessioni" value={data.totals.sessions} icon={Activity} />
+          <MetricoolCard title="Utenti attivi" value={data.totals.active_users} icon={Users} />
+          <MetricoolCard title="Conversioni" value={data.totals.conversions} icon={Target} />
+          <MetricoolCard title="Ricavi" value={eur(data.totals.purchase_revenue)} icon={Euro} />
+        </div>
+
+        <section className={PAPER.section}>
+          <h2 className={PAPER.h2}>Da dove arrivano</h2>
+          <MetricoolTable columns={columns('Canale', plain)} data={data.channels} filename="ga4_canali.csv" searchPlaceholder="Cerca canale…" />
+        </section>
+
+        <section className={PAPER.section}>
+          <h2 className={PAPER.h2}>Sorgente / mezzo</h2>
+          <MetricoolTable columns={columns('Sorgente / mezzo')} data={data.sources} filename="ga4_sorgenti.csv" searchPlaceholder="Cerca sorgente…" />
+        </section>
+
+        <section className={PAPER.section}>
+          <h2 className={PAPER.h2}>Pagine più visitate</h2>
+          <MetricoolTable columns={columns('Pagina')} data={data.pages} filename="ga4_pagine.csv" searchPlaceholder="Cerca pagina…" />
+        </section>
+
+        {data.events.length > 0 && (
+          <section className={PAPER.section}>
+            <h2 className={PAPER.h2}>Eventi e-commerce</h2>
+            <p className={PAPER.muted}>Conteggi per evento, non una sequenza: si può acquistare anche senza passare dal carrello.</p>
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
+              {data.events.map((e) => (
+                <div key={e.event} className={`${PAPER.card} space-y-0.5 px-3.5 py-3`}>
+                  <p className="truncate text-xs text-[#5F626B]">{e.event}</p>
+                  <p className="text-lg font-semibold tabular-nums text-[#141518]">{n(e.count)}</p>
+                  <p className="text-[11px] text-[#7E818A]">{e.per_session}% delle sessioni</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <div className="grid gap-6 md:grid-cols-2">
+          <section className={PAPER.section}>
+            <h2 className={PAPER.h2}>Dispositivi</h2>
+            <MetricoolTable columns={columns('Dispositivo', plain)} data={data.devices} filename="ga4_dispositivi.csv" searchPlaceholder="Cerca…" />
+          </section>
+          <section className={PAPER.section}>
+            <h2 className={PAPER.h2}>Paesi</h2>
+            <MetricoolTable columns={columns('Paese')} data={data.countries} filename="ga4_paesi.csv" searchPlaceholder="Cerca…" />
+          </section>
         </div>
       </div>
     )

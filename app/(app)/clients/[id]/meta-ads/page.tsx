@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge'
 import { MetaBreakdownSection } from '@/components/meta/MetaBreakdownSection'
 import { ReportTrendChart } from '@/components/ReportTrendChart'
 import { buildTrend, type DailyPoint } from '@/lib/report-series'
+import { useInScheda, PAPER } from '@/components/scheda-embed'
 
 // --- Types ---
 interface Campaign {
@@ -57,6 +58,8 @@ export default function MetaAdsPage({ params: propsParams }: { params?: { id: st
   const [conversionLabel, setConversionLabel] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Dentro la scheda cliente nuova: niente titolo proprio (c'è la sotto-scheda) e stile carta.
+  const inScheda = useInScheda();
 
   useEffect(() => {
     const fetchCampaigns = async (refresh = false) => {
@@ -130,6 +133,19 @@ export default function MetaAdsPage({ params: propsParams }: { params?: { id: st
     );
   }
 
+  if (error && inScheda) {
+    return (
+      <div className="flex items-start gap-3 rounded-xl border border-[#C4442A]/30 bg-[#FBEFEC] px-4 py-3 text-sm text-[#141518]">
+        <AlertCircle size={16} className="mt-0.5 shrink-0 text-[#C4442A]" />
+        <div>
+          <p className="font-semibold">Non riesco a leggere Meta Ads</p>
+          <p className="text-[#5F626B]">{error}</p>
+          <button onClick={() => { setLoading(true); setReloadKey((k) => k + 1); }} className={`${PAPER.button} mt-2`}>Riprova</button>
+        </div>
+      </div>
+    );
+  }
+
   if (error) {
     return (
       <div className="flex flex-col items-center justify-center h-[500px] text-destructive">
@@ -146,14 +162,18 @@ export default function MetaAdsPage({ params: propsParams }: { params?: { id: st
       isPrimary: true,
       sortable: true,
       render: (row: Campaign) => (
-        <span className="font-medium text-foreground">{row.name}</span>
+        <span className={inScheda ? 'font-medium text-[#141518]' : 'font-medium text-foreground'}>{row.name}</span>
       )
     },
     { 
       key: 'status', 
       label: 'Stato', 
       sortable: true,
-      render: (row: Campaign) => (
+      render: (row: Campaign) => inScheda ? (
+        <span className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${row.status === 'ACTIVE' ? 'bg-[#E3F3EA] text-[#1F8A5B]' : 'bg-[#F3F1EB] text-[#5F626B]'}`}>
+          {row.status === 'ACTIVE' ? 'Attiva' : row.status === 'PAUSED' ? 'In pausa' : row.status}
+        </span>
+      ) : (
         <Badge 
           variant={row.status === 'ACTIVE' ? 'default' : 'destructive'} 
           className={row.status === 'ACTIVE' ? 'bg-green-100 text-green-800 hover:bg-green-100/80 border-transparent' : 'bg-red-100 text-red-800 hover:bg-red-100/80 border-transparent'}
@@ -196,6 +216,66 @@ export default function MetaAdsPage({ params: propsParams }: { params?: { id: st
       render: (row: Campaign) => row.roas === null ? '—' : `${row.roas.toFixed(2)}x`
     }
   ];
+
+  if (inScheda) {
+    return (
+      <div className="space-y-6 pb-8">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-[#5F626B]">
+            Campagne Facebook e Instagram, ultimi {days} giorni
+            {conversionLabel && <> · conversioni misurate su <strong className="font-semibold text-[#141518]">{conversionLabel.toLowerCase()}</strong></>}
+          </p>
+          <div className="flex items-center gap-2">
+            <div className={PAPER.pillGroup} role="group" aria-label="Periodo">
+              {PERIODS.map((d) => (
+                <button key={d} type="button" onClick={() => setDays(d)} disabled={refreshing} aria-pressed={days === d} className={PAPER.pill(days === d)}>{d} giorni</button>
+              ))}
+            </div>
+            <button type="button" onClick={() => { forceRefresh.current = true; setReloadKey((k) => k + 1); }} disabled={refreshing} className={PAPER.button}>
+              {refreshing ? 'Aggiorno…' : 'Aggiorna'}
+            </button>
+          </div>
+        </div>
+
+        <div className={`space-y-3 transition-opacity ${refreshing ? 'opacity-50' : ''}`}>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <MetricoolCard title="Spesa" value={euro(summary.spend)} icon={DollarSign} />
+            <MetricoolCard title={conversionLabel || 'Lead'} value={int(totalConversions)} icon={Target} />
+            <MetricoolCard title={`Costo per ${unit}`} value={summary.cpa > 0 ? euro(summary.cpa) : '—'} icon={Target} />
+            <MetricoolCard title="Da click a lead" value={pct(summary.leadRate)} icon={Activity} />
+          </div>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
+            <MetricoolCard title="Click" value={int(summary.clicks)} size="sm" />
+            <MetricoolCard title="CTR" value={pct(summary.ctr)} size="sm" />
+            <MetricoolCard title="CPC" value={euro(summary.cpc)} size="sm" />
+            <MetricoolCard title="CPM" value={euro(summary.cpm)} size="sm" />
+            <MetricoolCard title="Impression" value={int(summary.impressions)} size="sm" />
+            <MetricoolCard title="Campagne attive" value={String(summary.active)} size="sm" />
+            <MetricoolCard title="ROAS" value={summary.roas === null ? '—' : `${summary.roas.toFixed(2)}x`} size="sm" />
+          </div>
+        </div>
+
+        {daily.length > 0 && (
+          <section className={`${PAPER.card} p-5 transition-opacity ${refreshing ? 'opacity-50' : ''}`}>
+            <h2 className={PAPER.h2}>Giorno per giorno</h2>
+            <p className={`${PAPER.muted} mb-3`}>Spesa e {unit} di ogni giorno</p>
+            <ReportTrendChart points={buildTrend(daily, [], daily.some((d) => d.results !== undefined))} resultLabel={conversionLabel || 'Conversioni'} />
+          </section>
+        )}
+
+        <section className={PAPER.section}>
+          <h2 className={PAPER.h2}>Campagne <span className="font-normal text-[#7E818A]">· {campaigns.length}</span></h2>
+          {campaigns.length === 0 ? (
+            <p className={`${PAPER.card} p-6 text-sm text-[#5F626B]`}>Nessuna campagna Meta in questo periodo.</p>
+          ) : (
+            <MetricoolTable columns={columns} data={campaigns} filename="campagne_meta_ads.csv" searchPlaceholder="Cerca campagna…" />
+          )}
+        </section>
+
+        <MetaBreakdownSection clientId={id} days={days} reloadKey={reloadKey} />
+      </div>
+    );
+  }
 
   return (
     <div className="flex-1 space-y-8 p-4 md:p-8 pt-6 max-w-[1600px] mx-auto animate-in fade-in duration-500">
