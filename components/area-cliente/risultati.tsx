@@ -57,7 +57,7 @@ function CanaleCard({ c, days }: { c: Canale; days: number }) {
     );
 }
 
-function Commento({ clientId }: { clientId: string }) {
+export function Commento({ clientId }: { clientId: string }) {
     const { authFetch } = useAuthFetch();
     const [c, setC] = useState<{ month: string; text: string } | null>(null);
     useEffect(() => {
@@ -82,7 +82,7 @@ function Commento({ clientId }: { clientId: string }) {
     );
 }
 
-function DaFare({ clientId }: { clientId: string }) {
+export function DaFare({ clientId }: { clientId: string }) {
     const { toApprove } = useClientTodo(clientId);
     if (!toApprove) return null;
     return (
@@ -121,9 +121,6 @@ export function AreaClienteRisultati({ clientId, clientName }: { clientId: strin
                     </Link>
                 </div>
             </header>
-
-            <DaFare clientId={clientId} />
-            <Commento clientId={clientId} />
 
             <section className="flex flex-col gap-3">
                 <h2 className="text-base font-semibold text-[#141518]">In sintesi</h2>

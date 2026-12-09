@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils';
 
 /*
  * La cornice dell'area cliente nello stile nuovo: barra in alto con il marchio, il nome del cliente e le tre pagine
- * (risultati, contenuti da approvare, richieste). Niente menu dello staff, niente barra flottante.
+ * (home, risultati, contenuti da approvare, richieste). Niente menu dello staff, niente barra flottante.
  */
 export function AreaClienteShell({ children }: { children: React.ReactNode }) {
     const { currentUser, clientsById, handleLogout, anteprimaCliente } = useLayoutData();
@@ -21,7 +21,8 @@ export function AreaClienteShell({ children }: { children: React.ReactNode }) {
     const home = `/clients/${clientId}`;
     const { toApprove } = useClientTodo(clientId || null, pathname);
     const voci = [
-        { href: home, label: 'I tuoi risultati', exact: true },
+        { href: home, label: 'Home', exact: true },
+        { href: `${home}/risultati`, label: 'Risultati' },
         { href: `${home}/editorial-plan`, label: 'Contenuti', badge: toApprove },
         { href: `${home}/briefs`, label: 'Richieste' },
     ];
