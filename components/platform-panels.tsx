@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { Spiega } from '@/components/spiega';
 import { Loader2, RefreshCw } from 'lucide-react';
 import { useMarketingReport } from '@/hooks/use-marketing-report';
 import { COST_KEYS, hasEnoughBase, PLATFORM_DEFS, type PlatformKey } from '@/lib/report-metrics';
@@ -62,7 +63,7 @@ function Panel({ p }: { p: PlatformReport }) {
                 <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
                     {metrics.map((m) => (
                         <div key={m.key} className="flex min-w-0 flex-col">
-                            <span className="truncate text-xs text-[#7E818A]">{cleanLabel(m.label)}</span>
+                            <span className="flex min-w-0 items-center gap-1 text-xs text-[#7E818A]"><span className="truncate">{cleanLabel(m.label)}</span><Spiega label={m.label} /></span>
                             <span className="text-[20px] font-semibold leading-tight tracking-tight">{fmt(cur[m.key], m.label, m.key)}</span>
                             <Delta cur={cur[m.key]} prev={prev as any} k={m.key} />
                         </div>

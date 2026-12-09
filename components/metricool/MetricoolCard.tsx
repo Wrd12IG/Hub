@@ -1,5 +1,6 @@
 import React from 'react';
 import { useInScheda } from '@/components/scheda-embed';
+import { Spiega } from '@/components/spiega';
 
 export const MetricoolCard = ({ 
   title, 
@@ -43,7 +44,7 @@ export const MetricoolCard = ({
     return (
       <div className={`flex flex-col justify-center rounded-xl border border-[#DCD8CE] bg-white ${size === 'sm' ? 'px-3.5 py-3' : 'p-4'} ${className}`}>
         <div className="mb-1 flex items-center justify-between gap-2">
-          <span className="truncate text-xs font-medium text-[#5F626B]">{title}</span>
+          <span className="flex min-w-0 items-center gap-1 text-xs font-medium text-[#5F626B]"><span className="truncate">{title}</span><Spiega label={title} /></span>
           {Icon && <Icon size={14} className="shrink-0 text-[#7E818A]" aria-hidden />}
         </div>
         <div className="flex items-baseline gap-2">
@@ -61,8 +62,8 @@ export const MetricoolCard = ({
   return (
     <div className={`flex flex-col justify-center border rounded-xl p-4 ${className}`} style={{ backgroundColor: colors.bg, borderColor: colors.border }}>
       <div className="flex items-center justify-between mb-1">
-        <div className="flex items-center gap-2 text-sm font-medium" style={{ color: colors.text }}>
-          {title}
+        <div className="flex items-center gap-1.5 text-sm font-medium" style={{ color: colors.text }}>
+          {title}<Spiega label={title} />
         </div>
         {Icon && <Icon size={16} style={{ color: colors.icon }} />}
       </div>
