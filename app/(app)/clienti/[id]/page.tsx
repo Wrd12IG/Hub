@@ -2,7 +2,8 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import dynamic from 'next/dynamic';
 import { ExternalLink, Loader2, RefreshCw, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { useLayoutData } from '@/app/(app)/layout-context';
@@ -22,11 +23,19 @@ import { cn, getInitials, getUserAvatar } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ClientMark } from '@/components/client-mark';
 import { TaskDetailDrawer } from '@/components/task-detail-drawer';
+import { sezioneDa, sezioniPer, type Sezione } from '@/lib/scheda-sezioni';
+
+// Le parti della scheda classica (periodo, audit, campagne, AI, setup…) si caricano solo quando apri la loro sezione
+const ClientDetailView = dynamic(() => import('@/app/(app)/clients/[id]/client-detail-view').then((m) => m.ClientDetailView), {
+    ssr: false,
+    loading: () => <p className="flex items-center gap-2 py-6 text-sm text-[#5F626B]"><Loader2 className="h-4 w-4 animate-spin" />Carico la sezione…</p>,
+});
 
 /*
- * La scheda del cliente nella nuova interfaccia (mockup «Area staff · Scheda cliente»): testata con logo e referenti,
- * sezioni (Risultati qui; Campagne, Contenuti, Sito, Lavoro, Setup aprono le pagine esistenti), e in Risultati il
- * verdetto del mese, i KPI del profilo, le fonti, il lavoro aperto, i post fermi, il registro dei contatti.
+ * La scheda del cliente nella nuova interfaccia: testata con logo e referenti e le sezioni di lib/scheda-sezioni.ts.
+ * Risultati è disegnata qui (verdetto del mese, KPI, fonti, lavoro aperto, post fermi, registro dei contatti); le altre
+ * sezioni mostrano gli strumenti del cliente (Meta, Google Ads, social, sito…) con lo stato del collegamento e, sotto,
+ * le parti della scheda classica che le riguardano (client-detail-view.tsx), senza doverla aprire.
  */
 
 const card = 'rounded-2xl border border-[#DCD8CE] bg-white';
@@ -43,6 +52,7 @@ export default function SchedaClientePage() {
     const { currentUser, isLoadingLayout, users, allTasks, clientsById, projectsById, refetchData } = useLayoutData();
     const { authFetch } = useAuthFetch();
     const router = useRouter();
+    const search = useSearchParams();
     const [now, setNow] = useState<Date | null>(null);
     const [data, setData] = useState<SchedaPayload | null>(null);
     const [scheda, setScheda] = useState<{ client: SchedaClient; entries: LogEntry[] } | null>(null);
@@ -114,15 +124,9 @@ export default function SchedaClientePage() {
     const sources = data?.client.sources;
     const profile = PROFILE_LABEL[data?.client.kpiProfile ?? client?.kpiProfile ?? ''] ?? 'Senza profilo KPI';
 
-    const tabs = [
-        { label: 'Risultati', href: `/clienti/${id}`, active: true },
-        { label: 'Campagne', href: `/clients/${id}/meta-ads` },
-        { label: 'Google Ads', href: `/clients/${id}/google-ads` },
-        { label: 'Contenuti', href: `/clients/${id}/editorial-plan` },
-        { label: 'Sito', href: `/clients/${id}/ga4` },
-        { label: 'Lavoro', href: `/clients/${id}/tasks` },
-        { label: 'Setup', href: `/clients/${id}` },
-    ];
+    const visibili = sezioniPer({ noReports });
+    const sezione = sezioneDa(search.get('sezione'), visibili);
+    const goSezione = (sid: string) => router.replace(sid === 'risultati' ? `/clienti/${id}` : `/clienti/${id}?sezione=${sid}`, { scroll: false });
 
     return (
         <div className="flex flex-col pb-16">
@@ -151,12 +155,15 @@ export default function SchedaClientePage() {
                     </div>
                 </div>
                 <nav aria-label="Sezioni del cliente" className="mt-5 flex gap-1 overflow-x-auto">
-                    {tabs.map((t) => (
-                        <Link key={t.label} href={t.href} aria-current={t.active ? 'page' : undefined} className={cn('whitespace-nowrap border-b-2 px-3 pb-3 text-sm font-semibold', t.active ? 'border-[#F5C518] text-[#141518]' : 'border-transparent text-[#5F626B] hover:text-[#141518]')}>{t.label}</Link>
+                    {visibili.map((t) => (
+                        <button key={t.id} type="button" onClick={() => goSezione(t.id)} aria-current={t.id === sezione.id ? 'page' : undefined} className={cn('whitespace-nowrap border-b-2 px-3 pb-3 text-sm font-semibold', t.id === sezione.id ? 'border-[#F5C518] text-[#141518]' : 'border-transparent text-[#5F626B] hover:text-[#141518]')}>{t.label}</button>
                     ))}
                 </nav>
             </header>
 
+            {sezione.id !== 'risultati' && <SezioneView sezione={sezione} clientId={id} client={client} />}
+
+            {sezione.id === 'risultati' && <>
             {/* ───── Verdetto ───── */}
             {!noReports && <section data-paper-keep aria-label="Come va" className="bg-[#141518] px-8 py-6 text-[#F3F1EB]">
                 <div className="flex flex-wrap items-start justify-between gap-4">
@@ -196,7 +203,7 @@ export default function SchedaClientePage() {
                     <section aria-label="Fonti dati" className="flex flex-col gap-3">
                         <div className="flex items-baseline justify-between">
                             <h2 className="text-lg font-semibold tracking-tight">Fonti dati</h2>
-                            <Link href={`/clients/${id}`} className={link}>Setup</Link>
+                            <button type="button" onClick={() => goSezione('setup')} className={link}>Setup</button>
                         </div>
                         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                             {([['meta', 'Meta', '#2E63E8'], ['google_ads', 'Google Ads', '#0E8A7E'], ['ga4', 'GA4', '#7B4FE0'], ['gbp', 'Schede Google', '#0E8A7E']] as const).map(([key, label, color]) => {
@@ -295,8 +302,38 @@ export default function SchedaClientePage() {
                     </section>
                 </aside>
             </div>
+            </>}
             <TaskDetailDrawer taskId={openTaskId} onClose={() => setOpenTaskId(null)} />
         </div>
     );
 }
 
+/** Una sezione diversa da Risultati: gli strumenti del cliente in schede, poi le parti della scheda classica. */
+function SezioneView({ sezione, clientId, client }: { sezione: Sezione; clientId: string; client: any }) {
+    return (
+        <div className="flex flex-col gap-5 px-8 pt-6">
+            <p className="text-sm text-[#5F626B]">{sezione.hint.charAt(0).toUpperCase() + sezione.hint.slice(1)}.</p>
+            {sezione.strumenti.length > 0 && (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+                    {sezione.strumenti.map((t) => {
+                        const on = t.connected && client ? t.connected(client) : undefined;
+                        const href = t.href(clientId);
+                        const external = href.startsWith('/report-pdf');
+                        return (
+                            <Link key={t.label} href={href} target={external ? '_blank' : undefined}
+                                className={cn(card, 'group flex flex-col gap-1 p-4 hover:border-[#B9BBC2] hover:bg-[#FAF9F5]', on === false && 'opacity-70')}>
+                                <span className="flex items-center justify-between gap-2">
+                                    <span className="text-[15px] font-semibold">{t.label}</span>
+                                    {on !== undefined && <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-bold', on ? 'bg-[#E3F3EA] text-[#1F8A5B]' : 'bg-[#F3F1EB] text-[#7E818A]')}>{on ? 'collegato' : 'non collegato'}</span>}
+                                </span>
+                                <span className="text-[13px] text-[#5F626B]">{t.desc}</span>
+                                <span className="mt-1 text-[13px] font-semibold text-[#8A6A00] group-hover:underline">Apri{external ? ' ↗' : ''}</span>
+                            </Link>
+                        );
+                    })}
+                </div>
+            )}
+            {sezione.classic.length > 0 && <ClientDetailView embed={sezione.classic} />}
+        </div>
+    );
+}
