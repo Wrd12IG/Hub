@@ -85,3 +85,13 @@ describe('home: serie e frase', () => {
         expect(fraseRiepilogo([])).toBeNull();
     });
 });
+
+describe('home: canali senza risultato', () => {
+    it('Meta senza lead non compare fra i numeri chiave', () => {
+        const c = canaliCliente([
+            p('facebook', { spend: 120 }, { spend: 100 }),
+            p('google_ads', { cost: 200, conversions: 415 }, { cost: 210, conversions: 422 }),
+        ]);
+        expect(numeriChiave(c).map((n) => n.canale)).toEqual(['google']);
+    });
+});
