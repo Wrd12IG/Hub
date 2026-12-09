@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 
 /**
  * GET /api/clients/[id]/referente
- * Chi segue il cliente in agenzia, per la home dell'area cliente: solo nome, foto, mansione ed email di lavoro.
+ * Chi segue il cliente in agenzia (il referente della scheda), per la home dell'area cliente: solo nome, foto, mansione ed email di lavoro.
  * Niente telefono (può essere il cellulare personale) né altri dati del profilo. Lo stesso cliente o lo staff.
  */
 export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
@@ -17,7 +17,11 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
 
   try {
     const client = await adminDb.collection('clients').doc(params.id).get();
-    const managerId = client.exists ? (client.data()?.managedBy as string | undefined) : undefined;
+    // Il referente è il «Social Media Manager Assegnato/a» della scheda (come in Admin); se manca, il primo di managedBy
+    // (che è un elenco, non un id: passarlo intero a doc() faceva fallire la richiesta).
+    const d0 = client.exists ? client.data() ?? {} : {};
+    const managed = Array.isArray(d0.managedBy) ? (d0.managedBy as unknown[]).find((x): x is string => typeof x === 'string' && !!x) : undefined;
+    const managerId = (typeof d0.socialManagerId === 'string' && d0.socialManagerId) || managed;
     if (!managerId) return NextResponse.json({ referente: null });
     const u = await adminDb.collection('users').doc(managerId).get();
     if (!u.exists) return NextResponse.json({ referente: null });

@@ -144,3 +144,30 @@ export function prossimiContenuti<T extends { publicationDate: string | null; st
 export function saluto(ora: number = new Date().getHours()): string {
     return ora < 13 ? 'Buongiorno' : ora < 18 ? 'Buon pomeriggio' : 'Buonasera';
 }
+
+/** I valori giorno per giorno del risultato di un canale (lead, conversioni, visite), sommati fra gli account. */
+export function serieCanale(platforms: PlatformReport[] | null | undefined, canale: Canale['id'], giorni = 30): number[] {
+    const conf = { meta: ['facebook', 'leads'], google: ['google_ads', 'conversions'], sito: ['ga4', 'sessions'] } as const;
+    const [platform, key] = conf[canale];
+    const byDay = new Map<string, number>();
+    for (const p of platforms ?? []) {
+        if (p.platform !== platform || !p.connected) continue;
+        for (const r of p.daily ?? []) {
+            const d = String(r.date ?? '').slice(0, 10);
+            if (!d) continue;
+            byDay.set(d, (byDay.get(d) ?? 0) + (Number(r[key]) || 0));
+        }
+    }
+    return Array.from(byDay.entries()).sort(([a], [b]) => a.localeCompare(b)).slice(-giorni).map(([, v]) => v);
+}
+
+/** La frase di riepilogo in alto nella home: «Negli ultimi 30 giorni: 69 lead da Facebook e Instagram, …». */
+export function fraseRiepilogo(numeri: NumeroChiave[]): string | null {
+    const parti = numeri.filter((n) => n.numero.value !== null).map((n) => {
+        const v = formatNumero(n.numero.value, n.numero.unit);
+        return n.canale === 'meta' ? `${v} lead da Facebook e Instagram` : n.canale === 'google' ? `${v} conversioni da Google` : `${v} visite al sito`;
+    });
+    if (!parti.length) return null;
+    const elenco = parti.length === 1 ? parti[0] : `${parti.slice(0, -1).join(', ')} e ${parti[parti.length - 1]}`;
+    return `Negli ultimi 30 giorni: ${elenco}.`;
+}

@@ -63,3 +63,25 @@ describe('home dell\'area cliente', () => {
         expect(saluto(20)).toBe('Buonasera');
     });
 });
+
+import { serieCanale, fraseRiepilogo } from '@/lib/area-cliente';
+
+describe('home: serie e frase', () => {
+    it('somma i giorni fra gli account e li ordina', () => {
+        const ps = [
+            { platform: 'facebook', connected: true, rows: [{}], daily: [{ date: '2026-12-02', leads: 2 }, { date: '2026-12-01', leads: 1 }] },
+            { platform: 'facebook', connected: true, rows: [{}], daily: [{ date: '2026-12-02', leads: 3 }] },
+        ] as any;
+        expect(serieCanale(ps, 'meta')).toEqual([1, 5]);
+        expect(serieCanale(ps, 'google')).toEqual([]);
+    });
+    it('frase di riepilogo', () => {
+        const c = canaliCliente([
+            p('facebook', { spend: 2756.64, leads: 69 }, { spend: 2765.62, leads: 324 }),
+            p('google_ads', { cost: 5207.49, conversions: 298.8 }, { cost: 5220.25, conversions: 349.8 }),
+            p('ga4', { sessions: 23041, active_users: 18012, conversions: 5374 }, { sessions: 19679, active_users: 14852, conversions: 5454 }),
+        ]);
+        expect(fraseRiepilogo(numeriChiave(c))).toBe('Negli ultimi 30 giorni: 69 lead da Facebook e Instagram, 299 conversioni da Google e 23.041 visite al sito.');
+        expect(fraseRiepilogo([])).toBeNull();
+    });
+});
