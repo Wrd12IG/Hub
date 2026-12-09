@@ -100,3 +100,13 @@ describe('overviewToCsv', () => {
         expect(rows.find((r) => r.includes('Formula'))).toBe("2026-10;Auto e moto;'=Formula;da calcolare;");
     });
 });
+
+describe('mappa a colori', () => {
+    it('cellTint: verde se migliora, rosso se peggiora, niente se base piccola', async () => {
+        const { cellTint } = await import('../kpi-overview');
+        const mk = (value: number, tone: string, small = false) => ({ vsPrev: { kind: 'pct', value, tone, small } }) as any;
+        expect(cellTint(mk(60, 'good'))).toBe('rgba(31,138,91,0.380)');
+        expect(cellTint(mk(-10, 'bad'))).toMatch(/^rgba\(196,68,42/);
+        expect(cellTint(mk(60, 'good', true))).toBeUndefined();
+    });
+});
