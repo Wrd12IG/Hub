@@ -30,6 +30,7 @@ import { TranslationProvider } from '@/hooks/useTranslation';
 import { isClientAreaPath } from '@/lib/client-area';
 import { StaffShell, useNuovaInterfacciaSwitch } from '@/components/staff-shell';
 import { inPilota, paginaClassicaPer, usaNuovaInterfaccia } from '@/lib/nuova-interfaccia';
+import { AnteprimaClienteBanner } from '@/components/anteprima-cliente-banner';
 
 
 /** Pagine che riempiono lo schermo da sole: uno spazio in fondo le farebbe scorrere senza motivo. */
@@ -129,6 +130,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           {/* Menu Globale a sinistra nascosto: Navigazione spostata nel Floating Command Dock e Header */}
           {/* <SidebarNav /> */}
           <SidebarInset className="relative isolate">
+            <AnteprimaClienteBanner />
             <Header />
             {/* Pagine a tutta altezza (es. la chat): niente spazio in fondo al contenuto, quindi il margine sta qui, nel padding di <main>.
                 Senza, la barra flottante copre la casella di scrittura. */}

@@ -1,5 +1,6 @@
 'use client';
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { ANTEPRIMA_EVENT, leggiAnteprima, utenteVisto } from '@/lib/anteprima-cliente';
 import { onIdTokenChanged, User as AuthUser, signInWithEmailAndPassword } from 'firebase/auth';
 import { auth, db } from '@/lib/firebase';
 import { getDoc, doc, collection, query, where, orderBy, limit, onSnapshot, getDocs, setDoc, Timestamp, documentId, type Query } from 'firebase/firestore';
@@ -20,6 +21,10 @@ export interface SoundSettings {
 
 interface LayoutContextType {
   currentUser: User | null;
+  /** Anteprima «come lo vede il cliente» (lib/anteprima-cliente.ts): id del cliente, o null. Solo per amministratori. */
+  anteprimaCliente: string | null;
+  /** L'utente vero, anche durante l'anteprima (dove `currentUser` è il cliente). */
+  realUser: User | null;
   users: User[];
   usersById: Record<string, User>;
   /** Tutti i clienti, archiviati compresi: serve a ritrovare il nome in task, progetti e report passati. Per elenchi e selettori usa `activeClients`. */
@@ -585,14 +590,27 @@ export const LayoutDataProvider = ({ children }: { children: React.ReactNode }) 
     }
   }, [soundSettings]);
 
+  // Anteprima «come lo vede il cliente»: le pagine ricevono un utente Cliente al posto dell'amministratore.
+  const [anteprima, setAnteprima] = useState<string | null>(null);
+  useEffect(() => {
+    setAnteprima(leggiAnteprima());
+    const on = (e: Event) => setAnteprima((e as CustomEvent<string | null>).detail ?? null);
+    window.addEventListener(ANTEPRIMA_EVENT, on);
+    return () => window.removeEventListener(ANTEPRIMA_EVENT, on);
+  }, []);
+  const shownUser = useMemo(() => utenteVisto(currentUser, anteprima), [currentUser, anteprima]);
+  const inAnteprima = !!shownUser && shownUser !== currentUser;
+
   const value: LayoutContextType = useMemo(() => {
     return {
-      currentUser,
+      currentUser: shownUser,
+      anteprimaCliente: inAnteprima ? anteprima : null,
+      realUser: currentUser,
       users: usersView,
       usersById,
       clients,
       activeClients,
-      canViewFinancials,
+      canViewFinancials: inAnteprima ? false : canViewFinancials,
       clientsById,
       get allProjects() { requestWorkData(); return allProjects; },
       get allTasks() { requestWorkData(); return allTasks; },
@@ -627,6 +645,9 @@ export const LayoutDataProvider = ({ children }: { children: React.ReactNode }) 
     };
   }, [
     currentUser,
+    shownUser,
+    inAnteprima,
+    anteprima,
     users,
     usersView,
     usersById,

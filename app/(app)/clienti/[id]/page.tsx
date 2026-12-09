@@ -4,7 +4,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
-import { ExternalLink, Loader2, RefreshCw, Upload } from 'lucide-react';
+import { ExternalLink, Eye, Loader2, RefreshCw, Upload } from 'lucide-react';
+import { impostaAnteprima } from '@/lib/anteprima-cliente';
 import { toast } from 'sonner';
 import { useLayoutData } from '@/app/(app)/layout-context';
 import { useAuthFetch } from '@/hooks/useAuthFetch';
@@ -154,6 +155,13 @@ export default function SchedaClientePage() {
                         </div>
                     </div>
                     <div className="flex items-center gap-2">
+                        {currentUser?.role === 'Amministratore' && (
+                            <button type="button" onClick={() => { impostaAnteprima(id); router.push(`/clients/${id}`); }}
+                                title="Apre l'Hub come lo vede l'utente del cliente, senza la sua password"
+                                className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-[#DCD8CE] bg-white px-3.5 text-sm font-semibold hover:bg-[#FAF9F5]">
+                                <Eye className="h-4 w-4" aria-hidden />Vedi come il cliente
+                            </button>
+                        )}
                         <Link href={`/clients/${id}`} className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-[#DCD8CE] bg-white px-3.5 text-sm font-semibold hover:bg-[#FAF9F5]">Scheda classica</Link>
                         {client?.publicToken && <a href={`/share/client/${encodeURIComponent(client.publicToken)}`} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-[#DCD8CE] bg-white px-3.5 text-sm font-semibold hover:bg-[#FAF9F5]">Vedi come il cliente<ExternalLink className="h-3.5 w-3.5" /></a>}
                     </div>
