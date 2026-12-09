@@ -340,6 +340,8 @@ function GA4Modal({
   clientId: string; currentGa4?: string | null; hasGoogleToken?: boolean; onClose: () => void; onSaved: () => void;
 }) {
   const [ga4Id, setGa4Id] = useState(currentGa4 ?? "");
+  // Le proprietà GA4 che il Hub può leggere: si sceglie dal nome invece di cercare l'ID in GA4.
+  const ga4List = useSceltePiattaforma("/api/clients/analytics/properties", (d) => (d?.properties ?? []).map((p: any) => ({ value: String(p.propertyId), label: `${p.displayName} · ${p.account}` })));
   const [refreshToken, setRefreshToken] = useState("");
   const [saving, setSaving] = useState(false);
   const API_URL = process.env.NEXT_PUBLIC_API_URL ?? (typeof window !== "undefined" ? window.location.origin : "");
@@ -374,8 +376,10 @@ function GA4Modal({
       <div className="space-y-4">
         <div className="space-y-1.5">
           <label htmlFor="ga4-property-id" className="text-xs font-bold text-muted-foreground">GA4 Property ID</label>
-          <input autoComplete="off" id="ga4-property-id" value={ga4Id} onChange={(e) => setGa4Id(e.target.value)} placeholder="es. 345678901"
+          <input autoComplete="off" id="ga4-property-id" list="ga4-properties" value={ga4Id} onChange={(e) => setGa4Id(e.target.value)} placeholder="Scrivi il nome del sito o l'ID (es. 345678901)"
             className="w-full text-sm bg-background border border-border text-foreground px-3 py-2.5 rounded-lg outline-none focus:border-yellow-500/50 transition-all placeholder:text-muted-foreground" />
+          <datalist id="ga4-properties">{ga4List.items.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</datalist>
+          <p className="text-xs text-muted-foreground">{ga4List.items.length ? `${ga4List.items.length} proprietà disponibili: inizia a scrivere il nome del sito e scegli.` : ga4List.note ?? 'Carico le proprietà…'}</p>
         </div>
         <div className="space-y-1.5">
           <label htmlFor="ga4-refresh-token" className="text-xs font-bold text-muted-foreground flex items-center gap-2">
@@ -395,6 +399,22 @@ function GA4Modal({
       </div>
     </ModalWrapper>
   );
+}
+
+/** Elenco di scelte da un endpoint dello staff, per un <datalist>: si scrive o si sceglie. Se l'elenco non arriva, resta il campo. */
+function useSceltePiattaforma(url: string, map: (d: any) => { value: string; label: string }[]) {
+  const [items, setItems] = useState<{ value: string; label: string }[]>([]);
+  const [note, setNote] = useState<string | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    const authToken = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+    fetch(url, { headers: { Authorization: `Bearer ${authToken}` } })
+      .then((r) => r.json())
+      .then((d) => { if (cancelled) return; const list = map(d); setItems(list); if (!list.length && d?.error) setNote(d.error); })
+      .catch(() => { if (!cancelled) setNote("Elenco non disponibile: scrivi il valore a mano."); });
+    return () => { cancelled = true; };
+  }, [url]); // eslint-disable-line react-hooks/exhaustive-deps
+  return { items, note };
 }
 
 function GoogleAdsModal({
@@ -767,6 +787,17 @@ function KlaviyoModal({
    per-client token. See lib/reporting.ts / lib/windsor-client.ts.
 ───────────────────────────────────────────────────────────────── */
 
+/** Le proprietà Search Console leggibili dal Hub, come suggerimenti per il campo URL. */
+function GscSites() {
+  const { items, note } = useSceltePiattaforma("/api/clients/search-console/sites", (d) => (d?.sites ?? []).map((x: any) => ({ value: String(x.siteUrl), label: String(x.permissionLevel ?? '') })));
+  return (
+    <>
+      <datalist id="gsc-sites">{items.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</datalist>
+      <p className="text-xs text-muted-foreground">{items.length ? `${items.length} siti disponibili: inizia a scrivere e scegli.` : note ?? 'Carico i siti…'}</p>
+    </>
+  );
+}
+
 function WindsorFieldModal({
   clientId, title, fieldKey, connector, currentValue, placeholder, hint, accentColor, onClose, onSaved,
 }: {
@@ -819,8 +850,11 @@ function WindsorFieldModal({
           {connector ? (
             <AccountPicker connector={connector} value={value} onChange={setValue} placeholder={placeholder} />
           ) : (
-            <input autoComplete="off" id={`windsor-${fieldKey}`} value={value} onChange={(e) => setValue(e.target.value)} placeholder={placeholder}
-              className="w-full text-sm bg-background border border-border text-foreground px-3 py-2.5 rounded-lg outline-none transition-all placeholder:text-muted-foreground" />
+            <>
+              <input autoComplete="off" id={`windsor-${fieldKey}`} list={fieldKey === 'searchconsole' ? 'gsc-sites' : undefined} value={value} onChange={(e) => setValue(e.target.value)} placeholder={placeholder}
+                className="w-full text-sm bg-background border border-border text-foreground px-3 py-2.5 rounded-lg outline-none transition-all placeholder:text-muted-foreground" />
+              {fieldKey === 'searchconsole' && <GscSites />}
+            </>
           )}
           <p className="text-xs text-muted-foreground">{hint}</p>
         </div>
