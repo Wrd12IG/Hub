@@ -103,7 +103,7 @@ export function AreaClienteRisultati({ clientId, clientName }: { clientId: strin
     const canali = canaliCliente(report.platforms);
 
     return (
-        <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 py-6 sm:px-8 sm:py-8">
+        <div className="mx-auto flex w-full max-w-[1520px] flex-col gap-6 px-4 py-6 sm:px-8 sm:py-8 xl:px-12">
             <header className="flex flex-wrap items-end justify-between gap-4">
                 <div>
                     <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-[#141518]">I tuoi risultati</h1>

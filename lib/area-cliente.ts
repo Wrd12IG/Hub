@@ -115,7 +115,9 @@ export interface NumeroChiave {
 
 /** Un numero per canale: il risultato (lead, conversioni, visite), con il suo costo se è pubblicità. Massimo tre. */
 export function numeriChiave(canali: Canale[]): NumeroChiave[] {
-    return canali.slice(0, 3).map((c) => {
+    // Un canale senza il suo risultato (es. Meta collegato ma senza campagne lead) non va in home: un trattino non dice niente.
+    const conRisultato = canali.filter((c) => (c.id === 'sito' ? c.numeri[0] : c.numeri[1]).value !== null);
+    return conRisultato.slice(0, 3).map((c) => {
         if (c.id === 'sito') return { canale: c.id, titolo: 'Visite al sito', numero: c.numeri[0], costo: null };
         return {
             canale: c.id,

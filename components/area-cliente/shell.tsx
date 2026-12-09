@@ -36,7 +36,7 @@ export function AreaClienteShell({ children }: { children: React.ReactNode }) {
             <div className="sticky top-0 z-40">
             <AnteprimaClienteBanner />
             <header className="border-b border-[#DCD8CE] bg-white">
-                <div className="mx-auto flex max-w-[1200px] items-center gap-4 px-4 py-3 sm:px-8">
+                <div className="mx-auto flex max-w-[1520px] items-center gap-4 px-4 py-3 sm:px-8 xl:px-12">
                     <Link href={home} className="flex min-w-0 items-center gap-3">
                         <BrandWordmark className="shrink-0 text-[15px] text-[#141518]" />
                         {nome && <span className="hidden truncate border-l border-[#DCD8CE] pl-3 text-sm text-[#5F626B] sm:inline">{nome}</span>}

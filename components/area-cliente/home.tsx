@@ -14,7 +14,7 @@ import type { ClientPedItem } from '@/lib/client-ped';
 import { cn } from '@/lib/utils';
 
 /*
- * La home dell'area cliente: la prima pagina dopo l'accesso. In alto il saluto con il riepilogo del mese e chi segue
+ * La home dell'area cliente: la prima pagina dopo l'accesso. In alto, su fondo nero pieno (senza sfumature), il saluto con il riepilogo del mese e chi segue
  * il cliente; poi le scorciatoie, le cose da fare, il commento del team, un numero per canale con il suo andamento e i
  * contenuti in uscita. I dettagli stanno in Risultati, Contenuti, Richieste e Chat.
  */
@@ -64,8 +64,6 @@ function Hero({ clientId, clientName, frase }: { clientId: string; clientName?: 
     const oggi = new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
     return (
         <section className="relative overflow-hidden rounded-3xl bg-[#141518] p-6 text-white sm:p-8">
-            <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-[#F5C518] opacity-20 blur-3xl" aria-hidden />
-            <div className="pointer-events-none absolute -bottom-32 left-1/3 h-64 w-64 rounded-full bg-[#F5C518] opacity-10 blur-3xl" aria-hidden />
             <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
                 <div className="max-w-2xl">
                     <p className="text-sm capitalize text-white/60">{oggi}</p>
@@ -75,7 +73,7 @@ function Hero({ clientId, clientName, frase }: { clientId: string; clientName?: 
                     <p className="mt-3 text-[15px] leading-relaxed text-white/75">{frase ?? 'Qui trovi come vanno le tue campagne, i contenuti in arrivo e il team che ti segue.'}</p>
                 </div>
                 {r && (
-                    <div className="flex shrink-0 flex-col gap-3 rounded-2xl bg-white/[0.06] p-4 ring-1 ring-white/10 lg:w-[300px]">
+                    <div className="flex shrink-0 flex-col gap-3 rounded-2xl bg-[#232428] p-4 lg:w-[300px]">
                         <div className="flex items-center gap-3">
                             <Avatar m={r} size="h-12 w-12" />
                             <div className="min-w-0">
@@ -189,7 +187,7 @@ export function AreaClienteHome({ clientId, clientName }: { clientId: string; cl
     const report = useMarketingReport(clientId, 30, 'prev_period', true);
     const numeri = numeriChiave(canaliCliente(report.platforms));
     return (
-        <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 py-6 sm:px-8 sm:py-8">
+        <div className="mx-auto flex w-full max-w-[1520px] flex-col gap-6 px-4 py-6 sm:px-8 sm:py-8 xl:px-12">
             <Hero clientId={clientId} clientName={clientName} frase={fraseRiepilogo(numeri)} />
             <Scorciatoie clientId={clientId} />
             <DaFare clientId={clientId} />
