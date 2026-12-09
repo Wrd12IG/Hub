@@ -3,12 +3,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Search } from 'lucide-react';
+import { ArrowDown, ArrowUp, Search } from 'lucide-react';
 import { useLayoutData } from '@/app/(app)/layout-context';
 import { useAuthFetch } from '@/hooks/useAuthFetch';
 import { type CruscottoPayload } from '@/lib/cruscotto';
 import type { VerdictState } from '@/lib/kpi-compute';
-import { agoLabel, buildList, filterList, PROFILE_LABEL, type Need } from '@/lib/clienti';
+import { agoLabel, buildList, filterList, FIRST_DIR, PROFILE_LABEL, sortList, type Need, type SortDir, type SortKey } from '@/lib/clienti';
 import { cn, getInitials, getUserAvatar } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ClientMark } from '@/components/client-mark';
@@ -40,7 +40,9 @@ export default function ClientiPage() {
     const [q, setQ] = useState('');
     const [profile, setProfile] = useState<string | null>(null);
     const [mineOnly, setMineOnly] = useState(false);
-    const [order, setOrder] = useState<'need' | 'name'>('need');
+    const [sort, setSort] = useState<{ key: SortKey; dir: SortDir }>({ key: 'need', dir: 'asc' });
+    // Clic sull'intestazione: prima volta nel verso naturale della colonna, poi si inverte.
+    const sortBy = (key: SortKey) => setSort((s) => (s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: FIRST_DIR[key] }));
 
     useEffect(() => { setNow(new Date()); }, []);
     useEffect(() => {
@@ -62,14 +64,22 @@ export default function ClientiPage() {
         if (!now) return [];
         // Senza /api/cruscotto si costruisce comunque una riga per cliente, senza fonti né verdetto
         const rows = data?.perClient ?? activeClients.map((c) => ({ id: c.id, name: c.name, kpiProfile: c.kpiProfile ?? null, sources: { meta: false, google_ads: false, ga4: false, gbp: false }, state: null, headline: null, alerts: [], pendingPosts: 0 }));
-        return buildList(rows.filter((r) => clientsById[r.id]), allTasks, now, order);
-    }, [data, activeClients, allTasks, now, order, clientsById]);
+        return buildList(rows.filter((r) => clientsById[r.id]), allTasks, now, 'need');
+    }, [data, activeClients, allTasks, now, clientsById]);
+
+    // Il referente è il «Social Media Manager Assegnato/a» della scheda (come in Admin); se manca, il primo di managedBy.
+    const referenteId = (clientId: string): string | undefined => {
+        const c = clientsById[clientId];
+        if (c?.socialManagerId && usersById[c.socialManagerId]) return c.socialManagerId;
+        return (c?.managedBy ?? []).find((id) => usersById[id]);
+    };
 
     const shown = useMemo(() => {
-        const base = filterList(entries, q, profile);
-        if (!mineOnly || !currentUser) return base;
-        return base.filter((e) => { const c = clientsById[e.row.id]; return (c?.managedBy ?? []).includes(currentUser.id) || c?.socialManagerId === currentUser.id || c?.backupManagerId === currentUser.id; });
-    }, [entries, q, profile, mineOnly, currentUser, clientsById]);
+        const filtered = filterList(entries, q, profile);
+        const base = !mineOnly || !currentUser ? filtered
+            : filtered.filter((e) => { const c = clientsById[e.row.id]; return (c?.managedBy ?? []).includes(currentUser.id) || c?.socialManagerId === currentUser.id || c?.backupManagerId === currentUser.id; });
+        return sortList(base, sort.key, sort.dir, (id) => { const r = referenteId(id); return r ? usersById[r]?.name ?? null : null; });
+    }, [entries, q, profile, mineOnly, currentUser, clientsById, sort, usersById]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const profiles = useMemo(() => {
         const counts: Record<string, number> = {};
@@ -108,24 +118,36 @@ export default function ClientiPage() {
                 <Chip active={mineOnly} onClick={() => { setMineOnly((v) => !v); }}>Seguiti da me</Chip>
                 <span className="mx-1 h-5 w-px bg-[#DCD8CE]" />
                 {profiles.map(([p, n]) => <Chip key={p} active={profile === p} onClick={() => setProfile(profile === p ? null : p)}>{PROFILE_LABEL[p] ?? 'Senza profilo'} <span className="opacity-60">{n}</span></Chip>)}
-                <span className="ml-auto flex items-center gap-1 text-xs text-[#5F626B]">
+                <span className="ml-auto flex items-center gap-1 text-xs text-[#5F626B] lg:hidden">
                     Ordina per
-                    <button type="button" onClick={() => setOrder('need')} className={cn('rounded-md px-2 py-1 font-semibold', order === 'need' ? 'bg-[#141518] text-white' : 'hover:bg-[#ECE9E1]')}>cosa serve prima</button>
-                    <button type="button" onClick={() => setOrder('name')} className={cn('rounded-md px-2 py-1 font-semibold', order === 'name' ? 'bg-[#141518] text-white' : 'hover:bg-[#ECE9E1]')}>nome</button>
+                    <button type="button" onClick={() => setSort({ key: 'need', dir: 'asc' })} className={cn('rounded-md px-2 py-1 font-semibold', sort.key === 'need' ? 'bg-[#141518] text-white' : 'hover:bg-[#ECE9E1]')}>cosa serve prima</button>
+                    <button type="button" onClick={() => setSort({ key: 'name', dir: 'asc' })} className={cn('rounded-md px-2 py-1 font-semibold', sort.key === 'name' ? 'bg-[#141518] text-white' : 'hover:bg-[#ECE9E1]')}>nome</button>
                 </span>
+                <span className="ml-auto hidden text-xs text-[#5F626B] lg:inline">Clicca sul nome di una colonna per ordinare</span>
             </div>
 
             <section aria-label="Elenco clienti" className={cn(card, 'overflow-hidden')}>
                 <div className="hidden grid-cols-[minmax(220px,1.4fr)_120px_130px_minmax(200px,1.6fr)_140px_150px] gap-4 border-b border-[#ECE9E1] px-5 py-2.5 text-xs font-semibold text-[#5F626B] lg:grid">
-                    <span>Cliente</span><span>Fonti dati</span><span>Andamento</span><span>Cosa serve</span><span>Referente</span><span>Ultimo lavoro</span>
+                    {([['name', 'Cliente'], ['sources', 'Fonti dati'], ['state', 'Andamento'], ['need', 'Cosa serve'], ['referente', 'Referente'], ['last', 'Ultimo lavoro']] as [SortKey, string][]).map(([k, label]) => {
+                        const on = sort.key === k;
+                        const Icon = sort.dir === 'asc' ? ArrowUp : ArrowDown;
+                        return (
+                            <button key={k} type="button" onClick={() => sortBy(k)} aria-sort={on ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}
+                                className={cn('group inline-flex items-center gap-1 justify-self-start rounded text-left hover:text-[#141518] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F5C518]', on && 'text-[#141518]')}>
+                                {label}
+                                <Icon className={cn('h-3 w-3', on ? 'opacity-100' : 'opacity-0 group-hover:opacity-40')} aria-hidden />
+                            </button>
+                        );
+                    })}
                 </div>
                 {shown.length === 0 && <p className="px-5 py-6 text-sm text-[#5F626B]">Nessun cliente con questi filtri.</p>}
                 {shown.map(({ row, need, last, sources }) => {
                     const c = clientsById[row.id];
-                    // managedBy è una lista: il referente è il primo che esiste ancora tra gli utenti
-                    const refId = (c?.managedBy ?? []).find((id) => usersById[id]);
+                    const refId = referenteId(row.id);
                     const ref = refId ? usersById[refId] : undefined;
-                    const social = c?.socialManagerId && c.socialManagerId !== refId ? usersById[c.socialManagerId] : undefined;
+                    // Il secondo nome: chi gestisce (managedBy) se diverso dal referente, altrimenti il backup.
+                    const otherId = (c?.managedBy ?? []).find((id) => id !== refId && usersById[id]) ?? (c?.backupManagerId && c.backupManagerId !== refId ? c.backupManagerId : undefined);
+                    const social = otherId ? usersById[otherId] : undefined;
                     const lastUser = last?.userId ? usersById[last.userId] : undefined;
                     const st = row.state ? STATE[row.state] : null;
                     return (
