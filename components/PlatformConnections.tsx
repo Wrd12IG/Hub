@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { Portal } from "@/components/ui/portal";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import {
@@ -218,6 +219,7 @@ function ModalWrapper({
   onClose: () => void;
 }) {
   return (
+    <Portal>
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
       style={{ backdropFilter: "blur(8px)", background: "rgba(15,23,42,0.45)" }}
@@ -241,6 +243,7 @@ function ModalWrapper({
         {children}
       </div>
     </div>
+    </Portal>
   );
 }
 
