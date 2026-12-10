@@ -40,13 +40,32 @@ export function needsAttachmentToSend(task: Pick<Task, 'attachments' | 'skipAtta
     return !(task.attachments && task.attachments.length > 0);
 }
 
+/**
+ * Il link di un allegato di approvazione: un indirizzo web (http/https) oppure un percorso del NAS
+ * (smb://, afp://, file://, o il formato Windows \\NAS\cartella, che diventa smb://NAS/cartella).
+ * Gli spazi nei percorsi diventano %20, così il link si apre dal browser. null se non è un link.
+ */
+export function approvalLink(raw: string): string | null {
+    let u = raw.trim().replace(/^["'<]+|["'>]+$/g, '');
+    if (!u) return null;
+    if (/^\\\\[^\\]+\\/.test(u)) u = 'smb://' + u.slice(2).replace(/\\/g, '/');
+    if (/^https?:\/\/\S+$/i.test(u)) return u;
+    if (/^(smb|afp|file):\/\/./i.test(u)) {
+        let decoded = u;
+        try { decoded = decodeURI(u); } catch { /* già scritto con caratteri non codificabili: lo si codifica com'è */ }
+        return encodeURI(decoded);
+    }
+    return null;
+}
+
 /** Un allegato «di approvazione» da un link incollato: il nome è l'ultimo pezzo dell'indirizzo se non dato. */
 export function approvalAttachment(url: string, filename: string | undefined, userId: string, at: Date): Attachment | null {
-    const u = url.trim();
-    if (!/^https?:\/\//i.test(u)) return null;
+    const u = approvalLink(url);
+    if (!u) return null;
     let name = (filename || '').trim();
     if (!name) {
-        try { name = decodeURIComponent(new URL(u).pathname.split('/').filter(Boolean).pop() || new URL(u).hostname); } catch { name = u; }
+        const last = u.replace(/[?#].*$/, '').split('/').filter(Boolean).pop() || '';
+        try { name = decodeURIComponent(/^https?:/i.test(u) && u.split('/').filter(Boolean).length <= 2 ? new URL(u).hostname : last); } catch { name = last || u; }
     }
     return { url: u, filename: name, date: at.toISOString(), userId, version: 1, documentType: 'Approvazione' };
 }

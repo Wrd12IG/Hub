@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { approvalAttachment, availableDecisions, needsAttachmentToSend, rejectionOf, rejectionUpdate } from '@/lib/task-decisions';
+import { approvalAttachment, approvalLink, availableDecisions, needsAttachmentToSend, rejectionOf, rejectionUpdate } from '@/lib/task-decisions';
 
 const staff = { canApprove: false, isAdmin: false };
 const pm = { canApprove: true, isAdmin: false };
@@ -37,6 +37,19 @@ describe('approvalAttachment', () => {
         const a = approvalAttachment(' https://drive.google.com/file/d/abc/view ', '', 'u1', at)!;
         expect(a).toMatchObject({ url: 'https://drive.google.com/file/d/abc/view', filename: 'view', documentType: 'Approvazione', userId: 'u1', version: 1 });
         expect(approvalAttachment('https://x.it', 'Bozza v2', 'u1', at)!.filename).toBe('Bozza v2');
+        expect(approvalAttachment('https://x.it', '', 'u1', at)!.filename).toBe('x.it');
+    });
+    it('accetta i percorsi del NAS e ne ricava il nome della cartella', () => {
+        const a = approvalAttachment('smb://WRD-NAS._smb._tcp.local/Archivio/QUACQUARELLI/_in approvazione/Captur GPL Dicembre', '', 'u1', at)!;
+        expect(a.url).toBe('smb://WRD-NAS._smb._tcp.local/Archivio/QUACQUARELLI/_in%20approvazione/Captur%20GPL%20Dicembre');
+        expect(a.filename).toBe('Captur GPL Dicembre');
+    });
+    it('approvalLink: NAS, Windows e link già codificati', () => {
+        expect(approvalLink('smb://NAS/a%20b/c d')).toBe('smb://NAS/a%20b/c%20d');
+        expect(approvalLink('\\\\WRD-NAS\\Archivio\\Dalma\\foto')).toBe('smb://WRD-NAS/Archivio/Dalma/foto');
+        expect(approvalLink('afp://nas.local/Archivio')).toBe('afp://nas.local/Archivio');
+        expect(approvalLink('ftp://x')).toBeNull();
+        expect(approvalLink('Archivio/Dalma')).toBeNull();
     });
 });
 
