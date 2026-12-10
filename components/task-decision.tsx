@@ -68,7 +68,7 @@ export function useTaskDecision(onDone?: (task: Task, decision: TaskDecision) =>
                 // Il link è facoltativo: se c'è dev'essere valido, se manca si manda lo stesso (es. una verifica senza bozza)
                 if (needsAttachmentToSend(task) && form.url.trim()) {
                     const att = approvalAttachment(form.url, form.name, currentUser.id, new Date());
-                    if (!att) { toast.error('Il link non è valido: deve iniziare con https://… (o lascialo vuoto).'); setBusy(false); return; }
+                    if (!att) { toast.error('Il link non è valido: incolla un indirizzo https://… o un percorso del NAS (smb://…), oppure lascialo vuoto.'); setBusy(false); return; }
                     data.attachments = [...(task.attachments || []), att];
                 }
                 const previous = task.status;
@@ -118,7 +118,7 @@ export function useTaskDecision(onDone?: (task: Task, decision: TaskDecision) =>
                         </div>
                         {needsAttachmentToSend(pending.task) && (
                             <>
-                                <label className="flex flex-col gap-1 text-xs text-[#5F626B]">Link a cosa va visto (facoltativo)<input type="url" value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} placeholder="https://… (Drive, Canva, bozza del sito)" className="h-10 rounded-lg border border-[#DCD8CE] px-3 text-sm text-[#141518]" /></label>
+                                <label className="flex flex-col gap-1 text-xs text-[#5F626B]">Link a cosa va visto (facoltativo)<input type="text" inputMode="url" value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} placeholder="https://… oppure smb://WRD-NAS… (Drive, Canva, NAS)" className="h-10 rounded-lg border border-[#DCD8CE] px-3 text-sm text-[#141518]" /></label>
                                 {form.url.trim() && <label className="flex flex-col gap-1 text-xs text-[#5F626B]">Nome (facoltativo)<input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Bozza v2" className="h-10 rounded-lg border border-[#DCD8CE] px-3 text-sm text-[#141518]" /></label>}
                             </>
                         )}
@@ -146,7 +146,7 @@ function DecisionBody({ task, decision, form, setForm }: { task: Task; decision:
             {(decision === 'send-approval' || decision === 'send-client') && (needsAttachmentToSend(task) ? (
                 <>
                     <p className="text-sm">Se c'è qualcosa da vedere, incolla il link (Drive, Canva, bozza del sito…). Altrimenti manda e basta.</p>
-                    <label className="flex flex-col gap-1 text-xs text-[#5F626B]">Link (facoltativo)<input type="url" autoFocus value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} placeholder="https://…" className="h-10 rounded-lg border border-[#DCD8CE] px-3 text-sm text-[#141518]" /></label>
+                    <label className="flex flex-col gap-1 text-xs text-[#5F626B]">Link (facoltativo)<input type="text" inputMode="url" autoFocus value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} placeholder="https://… oppure smb://WRD-NAS…" className="h-10 rounded-lg border border-[#DCD8CE] px-3 text-sm text-[#141518]" /></label>
                     <label className="flex flex-col gap-1 text-xs text-[#5F626B]">Nome (facoltativo)<input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Bozza v2" className="h-10 rounded-lg border border-[#DCD8CE] px-3 text-sm text-[#141518]" /></label>
                 </>
             ) : <p className="text-sm">{decision === 'send-client' ? 'Il task passa in «In attesa cliente» e chi segue il cliente riceve l\'avviso.' : 'Il task passa in «In Approvazione» con gli allegati già presenti.'}</p>)}
