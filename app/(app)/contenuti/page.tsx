@@ -81,9 +81,9 @@ function StatoSelect({ value, onChange, compact }: { value: string; onChange: (v
     );
 }
 
-function Canali({ c, onToggle, size = 'md' }: { c: Item; onToggle?: (k: CanaleKey) => void; size?: 'sm' | 'md' }) {
+function Canali({ c, onToggle, size = 'md', nowrap }: { c: Item; onToggle?: (k: CanaleKey) => void; size?: 'sm' | 'md'; nowrap?: boolean }) {
     return (
-        <span className="flex flex-wrap gap-1">
+        <span className={cn('flex gap-1', nowrap ? 'flex-nowrap' : 'flex-wrap')}>
             {CANALI.map((k) => {
                 const on = !!(c as any)[k.key];
                 if (!onToggle && !on) return null;
@@ -108,6 +108,7 @@ export default function ContenutiPage() {
     const [mese, setMese] = useState('');
     const [lunedi, setLunedi] = useState('');
     const [clienteId, setClienteId] = useState('');
+    const [filtroCliente, setFiltroCliente] = useState('');
     const [stato, setStato] = useState('');
     const [q, setQ] = useState('');
     const [items, setItems] = useState<Item[]>([]);
@@ -158,10 +159,11 @@ export default function ContenutiPage() {
 
     const filtrati = useMemo(() => {
         const needle = q.trim().toLowerCase();
-        return items.filter((c) => (!clienteId || c.clientId === clienteId)
+        const chi = vista === 'mese' ? clienteId : filtroCliente;
+        return items.filter((c) => (!chi || c.clientId === chi)
             && (!stato || (c.status || 'Bozza') === stato)
             && (!needle || [c.topic, c.focus, c.copy, c.format].some((x) => (x || '').toLowerCase().includes(needle))));
-    }, [items, clienteId, stato, q]);
+    }, [items, clienteId, filtroCliente, vista, stato, q]);
     const giorni = useMemo(() => perGiorno(filtrati, nome), [filtrati, nome]);
 
     // ── scrittura ────────────────────────────────────────────────────────
@@ -174,7 +176,7 @@ export default function ContenutiPage() {
             toast.error('Non salvato: ' + (e?.message || 'riprova'));
         }
     };
-    const crea = async (giorno: string, cliente = clienteId, apri = true) => {
+    const crea = async (giorno: string, cliente = (vista === 'mese' ? clienteId : filtroCliente || clienteId), apri = true) => {
         if (!cliente) { toast.info('Scegli prima il cliente.'); return; }
         const data = nuovoContenuto(cliente, giorno);
         try {
@@ -204,7 +206,8 @@ export default function ContenutiPage() {
     const periodo = vista === 'settimana' ? etichettaSettimana(lunedi) : nomeMese(mese);
     const dentroMese = vista === 'mese' ? filtrati.filter((c) => (giornoDi(c.publicationDate) ?? '').startsWith(mese)) : vista === 'calendario' ? filtrati : filtrati;
     const dove = vista === 'settimana' ? 'questa settimana' : `a ${nomeMese(mese).split(' ')[0]}`;
-    const frase = loading ? 'Sto leggendo i contenuti…' : riepilogo(dentroMese, oggi, (clienteId ? `per ${nome(clienteId)} ` : '') + dove);
+    const chiVede = vista === 'mese' ? clienteId : filtroCliente;
+    const frase = loading ? 'Sto leggendo i contenuti…' : riepilogo(dentroMese, oggi, (chiVede ? `per ${nome(chiVede)} ` : 'per tutti i clienti ') + dove);
     const indietro = () => (vista === 'settimana' ? setLunedi(aggiungiGiorni(lunedi, -7)) : setMese(spostaMese(mese, -1)));
     const avanti = () => (vista === 'settimana' ? setLunedi(aggiungiGiorni(lunedi, 7)) : setMese(spostaMese(mese, 1)));
     const adesso = () => { setMese(meseDi(now)); setLunedi(lunediDi(oggi)); };
@@ -239,9 +242,11 @@ export default function ContenutiPage() {
                     <button type="button" onClick={avanti} aria-label="Periodo dopo" className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-[#ECE9E1]"><ChevronRight className="h-4 w-4" /></button>
                 </span>
                 <button type="button" onClick={adesso} className="h-9 rounded-full border border-[#DCD8CE] bg-white px-3 text-[13px] font-semibold hover:bg-[#FAF9F5]">Oggi</button>
-                <PillSelect label="Cliente" allLabel={vista === 'mese' ? 'scegli' : 'tutti'} value={clienteId} onChange={scegliCliente} options={attivi.map((c) => ({ value: c.id, label: c.name }))} />
+                {vista === 'mese'
+                    ? <PillSelect label="Cliente" allLabel="scegli" value={clienteId} onChange={scegliCliente} options={attivi.map((c) => ({ value: c.id, label: c.name }))} />
+                    : <PillSelect label="Cliente" allLabel="tutti" value={filtroCliente} onChange={setFiltroCliente} options={attivi.map((c) => ({ value: c.id, label: c.name }))} />}
                 <PillSelect label="Stato" allLabel="tutti" value={stato} onChange={setStato} options={STATI.map((s) => ({ value: s, label: s }))} />
-                {(stato || q || (vista !== 'mese' && clienteId)) && <ResetLink onClick={() => { setStato(''); setQ(''); if (vista !== 'mese') scegliCliente(''); }} />}
+                {(stato || q || (vista !== 'mese' && filtroCliente)) && <ResetLink onClick={() => { setStato(''); setQ(''); setFiltroCliente(''); }} />}
             </FilterBar>
 
             {vista === 'mese' && (
@@ -257,7 +262,7 @@ export default function ContenutiPage() {
                     trascinato={trascinato} setTrascinato={setTrascinato} sposta={(id, g) => { const c = items.find((x) => x.id === id); if (c) sposta(c, g); }} />
             )}
             {vista === 'calendario' && (
-                <CalendarioView mese={mese} oggi={oggi} giorni={giorni} loading={loading} clientsById={clientsById} onApri={setAperto}
+                <CalendarioView mese={mese} oggi={oggi} giorni={giorni} loading={loading} clientsById={clientsById} onApri={setAperto} unCliente={!!filtroCliente}
                     trascinato={trascinato} setTrascinato={setTrascinato} sposta={(id, g) => { const c = items.find((x) => x.id === id); if (c) sposta(c, g); }} />
             )}
 
@@ -295,7 +300,7 @@ function MeseView({ mese, oggi, cliente, giorni, loading, espanso, setEspanso, m
                             <th className="w-[170px] px-2 py-2">Topic</th>
                             <th className="w-[150px] px-2 py-2">Formato</th>
                             <th className="px-2 py-2">Focus</th>
-                            <th className="w-[300px] px-2 py-2">Canali</th>
+                            <th className="w-[340px] px-2 py-2">Canali</th>
                             <th className="w-[220px] px-2 py-2">Caption</th>
                             <th className="w-[44px] px-2 py-2"><span className="sr-only">Azioni</span></th>
                         </tr>
@@ -309,12 +314,18 @@ function MeseView({ mese, oggi, cliente, giorni, loading, espanso, setEspanso, m
                             if (filtrando && list.length === 0) return null;
                             const isToday = g === oggi;
                             const tint = isToday ? 'bg-[#FFF8DC]' : weekend(g) ? 'bg-[#FAF9F5]' : '';
-                            const giornoCell = (first: boolean) => (
+                            const giornoCell = (first: boolean, piu = false) => (
                                 <td className={cn('px-3 align-top', first ? 'pt-2.5' : '')}>
                                     {first && (
-                                        <span className={cn('flex flex-col leading-tight', isToday && 'font-semibold')}>
-                                            <span className={cn('text-[10.5px] font-semibold', isToday ? 'text-[#8A6A00]' : 'text-[#7E818A]')}>{sigla(g)}</span>
-                                            <span className="text-[15px] font-semibold">{Number(g.slice(8))}</span>
+                                        <span className="flex items-start gap-1.5">
+                                            <span className={cn('flex flex-col leading-tight', isToday && 'font-semibold')}>
+                                                <span className={cn('text-[10.5px] font-semibold', isToday ? 'text-[#8A6A00]' : 'text-[#7E818A]')}>{sigla(g)}</span>
+                                                <span className="text-[15px] font-semibold">{Number(g.slice(8))}</span>
+                                            </span>
+                                            {piu && (
+                                                <button type="button" onClick={() => crea(g)} aria-label={`Altro contenuto il ${Number(g.slice(8))}`} title="Altro contenuto in questo giorno"
+                                                    className="mt-0.5 flex h-6 w-6 items-center justify-center rounded-md text-[#B9BBC2] opacity-0 hover:bg-[#ECE9E1] hover:text-[#141518] focus:opacity-100 group-hover:opacity-100"><Plus className="h-3.5 w-3.5" /></button>
+                                            )}
                                         </span>
                                     )}
                                 </td>
@@ -339,7 +350,7 @@ function MeseView({ mese, oggi, cliente, giorni, loading, espanso, setEspanso, m
                                         return (
                                             <React.Fragment key={c.id}>
                                                 <tr className={cn('group border-b border-[#ECE9E1] align-middle', tint, open && 'border-b-0')}>
-                                                    {giornoCell(i === 0)}
+                                                    {giornoCell(i === 0, true)}
                                                     <td className="px-2 py-1.5">
                                                         <span className="flex flex-col gap-0.5">
                                                             <StatoSelect value={c.status} onChange={(v) => salva(c.id, { status: v })} />
@@ -349,7 +360,7 @@ function MeseView({ mese, oggi, cliente, giorni, loading, espanso, setEspanso, m
                                                     <td className="px-1 py-1.5"><Cella value={c.topic || ''} onSave={(v) => salva(c.id, { topic: v })} placeholder="Topic" ariaLabel="Topic" /></td>
                                                     <td className="px-1 py-1.5"><Cella value={c.format || ''} onSave={(v) => salva(c.id, { format: v })} placeholder="Formato" list="formati-ped" ariaLabel="Formato" /></td>
                                                     <td className="px-1 py-1.5"><Cella value={c.focus || ''} onSave={(v) => salva(c.id, { focus: v })} placeholder="Di cosa parla" ariaLabel="Focus" className="font-semibold" /></td>
-                                                    <td className="px-2 py-1.5"><Canali c={c} onToggle={(k) => salva(c.id, { [k]: !(c as any)[k] } as Partial<Item>)} /></td>
+                                                    <td className="px-2 py-1.5"><Canali c={c} nowrap onToggle={(k) => salva(c.id, { [k]: !(c as any)[k] } as Partial<Item>)} /></td>
                                                     <td className="px-2 py-1.5">
                                                         <button type="button" onClick={() => setEspanso(open ? null : c.id)} aria-expanded={open}
                                                             className={cn('block w-full truncate rounded-md px-2 py-1.5 text-left text-[12.5px] hover:bg-[#ECE9E1]', c.copy ? 'text-[#3E424D]' : 'text-[#B9BBC2]')}>
@@ -394,12 +405,6 @@ function MeseView({ mese, oggi, cliente, giorni, loading, espanso, setEspanso, m
                                             </React.Fragment>
                                         );
                                     })}
-                                    <tr className={cn('border-b border-[#ECE9E1]', tint)}>
-                                        <td />
-                                        <td colSpan={7} className="px-2 pb-1.5">
-                                            <button type="button" onClick={() => crea(g)} className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-[11.5px] font-semibold text-[#9A9DA6] hover:bg-[#ECE9E1] hover:text-[#141518]"><Plus className="h-3 w-3" aria-hidden />altro contenuto il {Number(g.slice(8))}</button>
-                                        </td>
-                                    </tr>
                                 </React.Fragment>
                             );
                         })}
@@ -412,7 +417,7 @@ function MeseView({ mese, oggi, cliente, giorni, loading, espanso, setEspanso, m
 
 /* ─── Settimana di tutti i clienti ─────────────────────────────────── */
 
-function Scheda({ c, cliente, onApri, onDragStart, oggi, compact }: { c: Item; cliente?: Client; onApri: () => void; onDragStart: () => void; oggi: string; compact?: boolean }) {
+function Scheda({ c, cliente, onApri, onDragStart, oggi, compact, senzaNome }: { c: Item; cliente?: Client; onApri: () => void; onDragStart: () => void; oggi: string; compact?: boolean; senzaNome?: boolean }) {
     const tone = statoTone(c.status || 'Bozza');
     const late = inRitardo(c, oggi);
     const color = clientColor(cliente) ?? '#DCD8CE';
@@ -422,7 +427,7 @@ function Scheda({ c, cliente, onApri, onDragStart, oggi, compact }: { c: Item; c
                 title={`${cliente?.name ?? ''} · ${titoloDi(c)} · ${c.status || 'Bozza'}`}
                 className={cn('flex w-full items-center gap-1.5 truncate rounded-md border px-1.5 py-1 text-left text-[11.5px] hover:border-[#141518]', late ? 'border-[#E8B4A6] bg-[#FBEFEC]' : 'border-[#ECE9E1] bg-white', chiuso(c.status) && 'opacity-70')}>
                 <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: color }} />
-                <span className="truncate"><span className="font-semibold">{cliente?.name?.split(' ')[0] ?? ''}</span> {titoloDi(c)}</span>
+                <span className="truncate">{!senzaNome && <span className="font-semibold">{cliente?.name?.split(' ')[0] ?? ''} </span>}{titoloDi(c)}</span>
             </button>
         );
     }
@@ -483,8 +488,8 @@ function SettimanaView({ lunedi, oggi, giorni, loading, clientsById, onApri, onN
 
 /* ─── Calendario del mese ─────────────────────────────────── */
 
-function CalendarioView({ mese, oggi, giorni, loading, clientsById, onApri, trascinato, setTrascinato, sposta }: {
-    mese: string; oggi: string; giorni: Record<string, Item[]>; loading: boolean; clientsById: Record<string, Client>; onApri: (id: string) => void;
+function CalendarioView({ mese, oggi, giorni, loading, clientsById, onApri, trascinato, setTrascinato, sposta, unCliente }: {
+    unCliente?: boolean; mese: string; oggi: string; giorni: Record<string, Item[]>; loading: boolean; clientsById: Record<string, Client>; onApri: (id: string) => void;
     trascinato: string | null; setTrascinato: (id: string | null) => void; sposta: (id: string, g: string) => void;
 }) {
     const [sopra, setSopra] = useState<string | null>(null);
@@ -508,7 +513,7 @@ function CalendarioView({ mese, oggi, giorni, loading, clientsById, onApri, tras
                             className={cn('flex min-h-[130px] flex-col gap-1 border-b border-r border-[#ECE9E1] p-1.5', fuori && 'bg-[#FAF9F5]', sopra === g && 'bg-[#FFF8DC] ring-2 ring-inset ring-[#F5C518]')}>
                             <span className={cn('flex h-6 w-6 items-center justify-center self-start rounded-full text-[12px] font-semibold', isToday ? 'bg-[#F5C518] text-[#141518]' : fuori ? 'text-[#B9BBC2]' : 'text-[#141518]')}>{Number(g.slice(8))}</span>
                             {loading && !fuori && <div className="h-5 animate-pulse rounded bg-[#ECE9E1]" />}
-                            {!loading && list.slice(0, max).map((c) => <Scheda key={c.id} c={c} cliente={clientsById[c.clientId]} onApri={() => onApri(c.id)} onDragStart={() => setTrascinato(c.id)} oggi={oggi} compact />)}
+                            {!loading && list.slice(0, max).map((c) => <Scheda key={c.id} c={c} cliente={clientsById[c.clientId]} onApri={() => onApri(c.id)} onDragStart={() => setTrascinato(c.id)} oggi={oggi} compact senzaNome={unCliente} />)}
                             {!loading && list.length > max && <button type="button" onClick={() => setTutti(g)} className="self-start px-1 text-[11px] font-semibold text-[#8A6A00] hover:underline">e altri {list.length - max}</button>}
                             {!loading && tutti === g && list.length > 4 && <button type="button" onClick={() => setTutti(null)} className="self-start px-1 text-[11px] font-semibold text-[#5F626B] hover:underline">meno</button>}
                         </div>
