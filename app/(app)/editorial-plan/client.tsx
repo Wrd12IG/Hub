@@ -1074,6 +1074,16 @@ export function EditorialPlanPageContent({ forcedClientId, forceView }: { forced
         setModalState('edit');
     };
 
+    // «Scheda completa» dalla pagina Contenuti: /editorial-plan?apri=<id> apre subito l'editor di quel contenuto
+    const [apriDaLink, setApriDaLink] = useState<string | null>(null);
+    useEffect(() => { try { setApriDaLink(new URLSearchParams(window.location.search).get('apri')); } catch { /* niente */ } }, []);
+    useEffect(() => {
+        if (!apriDaLink || isLoadingData) return;
+        const target = contents.find((c) => c.id === apriDaLink);
+        if (target) { setEditingContent(target); setModalState('edit'); }
+        setApriDaLink(null);
+    }, [apriDaLink, isLoadingData, contents]);
+
     const handleOpenFieldEditor = (
         contentId: string,
         field: keyof EditorialContent | `customFields.${string}`,
