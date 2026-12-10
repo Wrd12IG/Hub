@@ -87,6 +87,8 @@ function Canali({ c, onToggle, size = 'md', nowrap }: { c: Item; onToggle?: (k: 
             {CANALI.map((k) => {
                 const on = !!(c as any)[k.key];
                 if (!onToggle && !on) return null;
+                // Sola lettura (dentro una scheda cliccabile): niente bottoni dentro il bottone
+                if (!onToggle) return <span key={k.key} title={k.label} className={cn('inline-flex items-center justify-center rounded bg-[#141518] font-bold tracking-tight text-white', size === 'sm' ? 'h-5 min-w-[26px] px-1 text-[9.5px]' : 'h-7 min-w-[32px] px-1.5 text-[10.5px]')}>{k.short}</span>;
                 return (
                     <button
                         key={k.key} type="button" disabled={!onToggle} onClick={onToggle ? () => onToggle(k.key) : undefined} aria-pressed={on} title={k.label}
