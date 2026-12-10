@@ -9,7 +9,7 @@
  */
 import type { EditorialContent } from './data';
 
-export type Vista = 'mese' | 'settimana' | 'calendario';
+export type Vista = 'account' | 'mese' | 'settimana' | 'calendario';
 
 /** I canali, nell'ordine delle colonne dei vecchi Excel. */
 export const CANALI = [
@@ -102,7 +102,7 @@ export function grigliaMese(mese: string): string[] {
 
 /** Intervallo da leggere da Firestore per una vista: [da, a) sul campo publicationDate (stringa). */
 export function intervallo(vista: Vista, mese: string, lunedi: string): { da: string; a: string } {
-    if (vista === 'settimana') return { da: lunedi, a: aggiungiGiorni(lunedi, 7) };
+    if (vista === 'settimana' || vista === 'account') return { da: lunedi, a: aggiungiGiorni(lunedi, 7) };
     if (vista === 'calendario') { const g = grigliaMese(mese); return { da: g[0], a: aggiungiGiorni(g[g.length - 1], 1) }; }
     return { da: `${mese}-01`, a: `${spostaMese(mese, 1)}-01` };
 }
@@ -173,4 +173,33 @@ export function nuovoContenuto(clientId: string, giorno: string): Omit<Editorial
 export function titoloDi(c: Pick<EditorialContent, 'topic' | 'focus' | 'copy'>): string {
     const t = (c.focus || '').trim() || (c.topic || '').trim() || (c.copy || '').trim().slice(0, 60);
     return t || 'Senza titolo';
+}
+
+/**
+ * L'account di un cliente: il «Social Media Manager Assegnato/a» della scheda; se manca, il primo di managedBy che esiste.
+ * Come la colonna «Referente» dell'elenco Clienti.
+ */
+export function accountDi(c: { socialManagerId?: string | null; managedBy?: string[] | null } | undefined, esiste: (id: string) => boolean): string | null {
+    if (!c) return null;
+    if (c.socialManagerId && esiste(c.socialManagerId)) return c.socialManagerId;
+    return (c.managedBy ?? []).find((id) => esiste(id)) ?? null;
+}
+
+/** I contenuti divisi per account: prima chi guarda, poi gli altri in ordine di nome, «senza account» in fondo. */
+export function perAccount<T extends { clientId: string }>(items: T[], accountOf: (clientId: string) => string | null, nomeAccount: (id: string) => string, io?: string): { accountId: string | null; items: T[] }[] {
+    const map = new Map<string | null, T[]>();
+    for (const c of items) {
+        const a = accountOf(c.clientId);
+        if (!map.has(a)) map.set(a, []);
+        map.get(a)!.push(c);
+    }
+    return Array.from(map.entries())
+        .map(([accountId, list]) => ({ accountId, items: list }))
+        .sort((x, y) => {
+            if (x.accountId === null) return 1;
+            if (y.accountId === null) return -1;
+            if (io && x.accountId === io) return -1;
+            if (io && y.accountId === io) return 1;
+            return nomeAccount(x.accountId).localeCompare(nomeAccount(y.accountId));
+        });
 }

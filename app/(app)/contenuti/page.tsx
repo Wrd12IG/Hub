@@ -7,7 +7,8 @@ import { ChevronLeft, ChevronRight, Copy, ExternalLink, MoreHorizontal, Plus, Tr
 import { toast } from 'sonner';
 import { db } from '@/lib/firebase';
 import { addEditorialContent, deleteEditorialContent, updateEditorialContent } from '@/lib/actions';
-import type { Client, EditorialContent } from '@/lib/data';
+import type { Client, EditorialContent, User } from '@/lib/data';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useLayoutData } from '@/app/(app)/layout-context';
 import { ContenutiNav } from '@/components/contenuti-nav';
 import { FilterBar, PillSelect, ResetLink, Segmented } from '@/components/filter-bar';
@@ -15,9 +16,9 @@ import { ClientMark } from '@/components/client-mark';
 import { Portal } from '@/components/ui/portal';
 import { clientColor } from '@/lib/client-color';
 import { combineDateAndTime } from '@/lib/publication-time';
-import { cn } from '@/lib/utils';
+import { cn, getInitials, getUserAvatar } from '@/lib/utils';
 import {
-    CANALI, FORMATI, STATI, aggiungiGiorni, chiuso, dayKeyOf, etichettaSettimana, giornoDi, giorniDelMese, grigliaMese, inRitardo, intervallo,
+    CANALI, FORMATI, STATI, accountDi, perAccount, aggiungiGiorni, chiuso, dayKeyOf, etichettaSettimana, giornoDi, giorniDelMese, grigliaMese, inRitardo, intervallo,
     lunediDi, meseDi, nomeMese, nuovoContenuto, oraDi, perGiorno, riepilogo, sigla, spostaMese, statoTone, titoloDi, weekend, type CanaleKey, type Vista,
 } from '@/lib/contenuti';
 
@@ -28,7 +29,7 @@ import {
 
 const card = 'rounded-2xl border border-[#DCD8CE] bg-white';
 const CLIENTE_KEY = 'hub:contenuti:cliente';
-const VISTA_KEY = 'hub:contenuti:vista';
+const VISTA_KEY = 'hub:contenuti:vista2';
 const read = (k: string) => { try { return window.localStorage.getItem(k) || ''; } catch { return ''; } };
 const write = (k: string, v: string) => { try { window.localStorage.setItem(k, v); } catch { /* niente */ } };
 
@@ -101,16 +102,17 @@ function Canali({ c, onToggle, size = 'md', nowrap }: { c: Item; onToggle?: (k: 
 }
 
 export default function ContenutiPage() {
-    const { clients, clientsById, isLoadingLayout, currentUser } = useLayoutData();
+    const { clients, clientsById, users, usersById, isLoadingLayout, currentUser } = useLayoutData();
     const [now, setNow] = useState<Date | null>(null);
     useEffect(() => setNow(new Date()), []);
     const oggi = now ? dayKeyOf(now) : '';
 
-    const [vista, setVista] = useState<Vista>('mese');
+    const [vista, setVista] = useState<Vista>('account');
     const [mese, setMese] = useState('');
     const [lunedi, setLunedi] = useState('');
     const [clienteId, setClienteId] = useState('');
     const [filtroCliente, setFiltroCliente] = useState('');
+    const [filtroAccount, setFiltroAccount] = useState('');
     const [stato, setStato] = useState('');
     const [q, setQ] = useState('');
     const [items, setItems] = useState<Item[]>([]);
@@ -124,12 +126,16 @@ export default function ContenutiPage() {
     useEffect(() => {
         if (!now) return;
         setMese(meseDi(now)); setLunedi(lunediDi(dayKeyOf(now)));
-        const v = read(VISTA_KEY); if (v === 'mese' || v === 'settimana' || v === 'calendario') setVista(v);
+        const v = read(VISTA_KEY); if (v === 'account' || v === 'mese' || v === 'settimana' || v === 'calendario') setVista(v);
         const c = read(CLIENTE_KEY); if (c) setClienteId(c);
     }, [now]);
 
     const attivi = useMemo(() => (clients || []).filter((c) => !c.archived).sort((a, b) => a.name.localeCompare(b.name)), [clients]);
     const nome = useCallback((id: string) => clientsById[id]?.name ?? 'Cliente', [clientsById]);
+    const accounts = useMemo(() => {
+        const ids = new Set(attivi.map((c) => accountDi(c, (id) => !!usersById[id])).filter((x): x is string => !!x));
+        return (users || []).filter((u) => ids.has(u.id)).sort((a, b) => a.name.localeCompare(b.name));
+    }, [attivi, users, usersById]);
 
     const range = mese && lunedi ? intervallo(vista, mese, lunedi) : null;
     const carica = useCallback(async () => {
@@ -163,9 +169,10 @@ export default function ContenutiPage() {
         const needle = q.trim().toLowerCase();
         const chi = vista === 'mese' ? clienteId : filtroCliente;
         return items.filter((c) => (!chi || c.clientId === chi)
+            && (vista === 'mese' || !filtroAccount || accountDi(clientsById[c.clientId], (id) => !!usersById[id]) === filtroAccount)
             && (!stato || (c.status || 'Bozza') === stato)
             && (!needle || [c.topic, c.focus, c.copy, c.format].some((x) => (x || '').toLowerCase().includes(needle))));
-    }, [items, clienteId, filtroCliente, vista, stato, q]);
+    }, [items, clienteId, filtroCliente, filtroAccount, vista, stato, q, clientsById, usersById]);
     const giorni = useMemo(() => perGiorno(filtrati, nome), [filtrati, nome]);
 
     // ── scrittura ────────────────────────────────────────────────────────
@@ -205,13 +212,15 @@ export default function ContenutiPage() {
     if (!now || isLoadingLayout || !currentUser || !mese) return <div className="p-8 text-sm text-[#5F626B]">Sto preparando il piano…</div>;
 
     // ── testata ──────────────────────────────────────────────────────────
-    const periodo = vista === 'settimana' ? etichettaSettimana(lunedi) : nomeMese(mese);
+    const settimanale = vista === 'settimana' || vista === 'account';
+    const periodo = settimanale ? etichettaSettimana(lunedi) : nomeMese(mese);
     const dentroMese = vista === 'mese' ? filtrati.filter((c) => (giornoDi(c.publicationDate) ?? '').startsWith(mese)) : vista === 'calendario' ? filtrati : filtrati;
-    const dove = vista === 'settimana' ? 'questa settimana' : `a ${nomeMese(mese).split(' ')[0]}`;
+    const dove = settimanale ? 'questa settimana' : `a ${nomeMese(mese).split(' ')[0]}`;
     const chiVede = vista === 'mese' ? clienteId : filtroCliente;
-    const frase = loading ? 'Sto leggendo i contenuti…' : riepilogo(dentroMese, oggi, (chiVede ? `per ${nome(chiVede)} ` : 'per tutti i clienti ') + dove);
-    const indietro = () => (vista === 'settimana' ? setLunedi(aggiungiGiorni(lunedi, -7)) : setMese(spostaMese(mese, -1)));
-    const avanti = () => (vista === 'settimana' ? setLunedi(aggiungiGiorni(lunedi, 7)) : setMese(spostaMese(mese, 1)));
+    const chiAccount = vista !== 'mese' && filtroAccount ? `degli account di ${usersById[filtroAccount]?.name.split(' ')[0] ?? ''} ` : '';
+    const frase = loading ? 'Sto leggendo i contenuti…' : riepilogo(dentroMese, oggi, (chiVede ? `per ${nome(chiVede)} ` : chiAccount ? `per i clienti ${chiAccount}` : 'per tutti i clienti ') + dove);
+    const indietro = () => (settimanale ? setLunedi(aggiungiGiorni(lunedi, -7)) : setMese(spostaMese(mese, -1)));
+    const avanti = () => (settimanale ? setLunedi(aggiungiGiorni(lunedi, 7)) : setMese(spostaMese(mese, 1)));
     const adesso = () => { setMese(meseDi(now)); setLunedi(lunediDi(oggi)); };
     const apertoItem = aperto ? items.find((c) => c.id === aperto) ?? null : null;
 
@@ -229,7 +238,7 @@ export default function ContenutiPage() {
                 <div className="flex items-center gap-2">
                     <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cerca topic, focus, caption" aria-label="Cerca"
                         className="h-10 w-64 rounded-[10px] border border-[#DCD8CE] bg-white px-3 text-sm outline-none focus:border-[#F5C518] focus:ring-[3px] focus:ring-[#F5C518]/40" />
-                    <button type="button" onClick={() => crea(vista === 'settimana' ? (oggi >= lunedi && oggi < aggiungiGiorni(lunedi, 7) ? oggi : lunedi) : oggi.startsWith(mese) ? oggi : `${mese}-01`)}
+                    <button type="button" onClick={() => crea(settimanale ? (oggi >= lunedi && oggi < aggiungiGiorni(lunedi, 7) ? oggi : lunedi) : oggi.startsWith(mese) ? oggi : `${mese}-01`)}
                         className="inline-flex h-10 items-center gap-1.5 rounded-[10px] bg-[#F5C518] px-4 text-sm font-semibold text-[#141518] hover:bg-[#E8B90F]">
                         <Plus className="h-4 w-4" aria-hidden />Nuovo contenuto
                     </button>
@@ -237,7 +246,7 @@ export default function ContenutiPage() {
             </header>
 
             <FilterBar>
-                <Segmented value={vista} onChange={(v) => scegliVista(v as Vista)} options={[{ value: 'mese', label: 'Mese per cliente' }, { value: 'settimana', label: 'Settimana' }, { value: 'calendario', label: 'Calendario' }]} />
+                <Segmented value={vista} onChange={(v) => scegliVista(v as Vista)} options={[{ value: 'account', label: 'Settimana per account' }, { value: 'settimana', label: 'Settimana' }, { value: 'calendario', label: 'Calendario' }, { value: 'mese', label: 'Mese per cliente' }]} />
                 <span className="inline-flex h-9 items-center gap-1 rounded-full border border-[#DCD8CE] bg-white px-1">
                     <button type="button" onClick={indietro} aria-label="Periodo prima" className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-[#ECE9E1]"><ChevronLeft className="h-4 w-4" /></button>
                     <span className="min-w-[150px] text-center text-[13px] font-semibold capitalize">{periodo}</span>
@@ -248,7 +257,8 @@ export default function ContenutiPage() {
                     ? <PillSelect label="Cliente" allLabel="scegli" value={clienteId} onChange={scegliCliente} options={attivi.map((c) => ({ value: c.id, label: c.name }))} />
                     : <PillSelect label="Cliente" allLabel="tutti" value={filtroCliente} onChange={setFiltroCliente} options={attivi.map((c) => ({ value: c.id, label: c.name }))} />}
                 <PillSelect label="Stato" allLabel="tutti" value={stato} onChange={setStato} options={STATI.map((s) => ({ value: s, label: s }))} />
-                {(stato || q || (vista !== 'mese' && filtroCliente)) && <ResetLink onClick={() => { setStato(''); setQ(''); setFiltroCliente(''); }} />}
+                {vista !== 'mese' && <PillSelect label="Account" allLabel="tutti" value={filtroAccount} onChange={setFiltroAccount} options={accounts.map((u) => ({ value: u.id, label: u.name }))} />}
+                {(stato || q || (vista !== 'mese' && (filtroCliente || filtroAccount))) && <ResetLink onClick={() => { setStato(''); setQ(''); setFiltroCliente(''); setFiltroAccount(''); }} />}
             </FilterBar>
 
             {vista === 'mese' && (
@@ -258,6 +268,10 @@ export default function ContenutiPage() {
                     salva={salva} crea={(g) => crea(g)} duplica={duplica} elimina={elimina} sposta={sposta}
                     filtrando={!!(stato || q)}
                 />
+            )}
+            {vista === 'account' && (
+                <AccountView lunedi={lunedi} oggi={oggi} items={filtrati} loading={loading} clientsById={clientsById} usersById={usersById} io={currentUser.id}
+                    onApri={setAperto} trascinato={trascinato} setTrascinato={setTrascinato} sposta={(id, g) => { const c = items.find((x) => x.id === id); if (c) sposta(c, g); }} />
             )}
             {vista === 'settimana' && (
                 <SettimanaView lunedi={lunedi} oggi={oggi} giorni={giorni} loading={loading} clientsById={clientsById} onApri={setAperto} onNuovo={(g) => crea(g)}
@@ -417,12 +431,85 @@ function MeseView({ mese, oggi, cliente, giorni, loading, espanso, setEspanso, m
     );
 }
 
+/* ─── Settimana per account: una riga per persona, sette giorni ─────────────────────────────────── */
+
+function AccountView({ lunedi, oggi, items, loading, clientsById, usersById, io, onApri, trascinato, setTrascinato, sposta }: {
+    lunedi: string; oggi: string; items: Item[]; loading: boolean; clientsById: Record<string, Client>; usersById: Record<string, User>; io: string;
+    onApri: (id: string) => void; trascinato: string | null; setTrascinato: (id: string | null) => void; sposta: (id: string, g: string) => void;
+}) {
+    const [sopra, setSopra] = useState<string | null>(null);
+    const days = Array.from({ length: 7 }, (_, i) => aggiungiGiorni(lunedi, i));
+    const gruppi = perAccount(items, (cid) => accountDi(clientsById[cid], (id) => !!usersById[id]), (id) => usersById[id]?.name ?? '', io);
+    const nomeCliente = (id: string) => clientsById[id]?.name ?? '';
+    if (loading) return <div className="flex flex-col gap-3">{[0, 1, 2].map((i) => <div key={i} className="h-40 animate-pulse rounded-2xl bg-[#ECE9E1]" />)}</div>;
+    if (gruppi.length === 0) return <div className={cn(card, 'p-8 text-sm text-[#5F626B]')}>Nessun contenuto in questa settimana.</div>;
+    return (
+        <div className="flex flex-col gap-4">
+            <div className="sticky top-0 z-10 hidden grid-cols-[200px_repeat(7,minmax(0,1fr))] gap-2 bg-[#F3F1EB] py-1 xl:grid">
+                <span />
+                {days.map((g) => (
+                    <span key={g} className={cn('rounded-lg px-2 py-1 text-xs font-semibold', g === oggi ? 'bg-[#FFF8DC] text-[#8A6A00]' : 'text-[#5F626B]')}>{sigla(g)} {Number(g.slice(8))}{g === oggi ? ' · oggi' : ''}</span>
+                ))}
+            </div>
+            {gruppi.map(({ accountId, items: list }) => {
+                const u = accountId ? usersById[accountId] : undefined;
+                const g = perGiorno(list, nomeCliente);
+                const usciti = list.filter((c) => chiuso(c.status)).length;
+                const ritardo = list.filter((c) => inRitardo(c, oggi)).length;
+                const clientiN = new Set(list.map((c) => c.clientId)).size;
+                return (
+                    <section key={accountId ?? 'nessuno'} aria-label={u ? `Piano di ${u.name}` : 'Clienti senza account'} className={cn(card, 'grid grid-cols-1 overflow-hidden xl:grid-cols-[200px_repeat(7,minmax(0,1fr))]')}>
+                        <div className="flex items-center gap-3 border-b border-[#ECE9E1] bg-[#FAF9F5] p-4 xl:flex-col xl:items-start xl:border-b-0 xl:border-r">
+                            {u ? (
+                                <Avatar className="h-10 w-10"><AvatarImage src={getUserAvatar(u)} alt="" /><AvatarFallback className="text-xs">{getInitials(u.name)}</AvatarFallback></Avatar>
+                            ) : <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#ECE9E1] text-xs font-semibold text-[#5F626B]">?</span>}
+                            <span className="flex flex-col gap-0.5">
+                                <span className="text-[15px] font-semibold leading-tight">{u ? u.name : 'Senza account'}{accountId === io ? ' (tu)' : ''}</span>
+                                <span className="text-xs text-[#5F626B]">{list.length} {list.length === 1 ? 'contenuto' : 'contenuti'} · {clientiN} {clientiN === 1 ? 'cliente' : 'clienti'}</span>
+                                <span className="text-xs text-[#5F626B]">{usciti} {usciti === 1 ? 'uscito' : 'usciti'}{ritardo > 0 && <span className="font-semibold text-[#C4442A]"> · {ritardo} in ritardo</span>}</span>
+                            </span>
+                        </div>
+                        {days.map((d) => {
+                            const key = `${accountId}|${d}`;
+                            const dayList = g[d] ?? [];
+                            return (
+                                <div key={d}
+                                    onDragOver={(e) => { if (trascinato) { e.preventDefault(); setSopra(key); } }} onDragLeave={() => setSopra((s) => (s === key ? null : s))}
+                                    onDrop={(e) => { e.preventDefault(); const id = e.dataTransfer.getData('text/plain'); setSopra(null); setTrascinato(null); if (id) sposta(id, d); }}
+                                    className={cn('flex min-h-[96px] flex-col gap-1.5 border-b border-[#ECE9E1] p-2 xl:border-b-0 xl:border-r last:border-r-0', weekend(d) && 'bg-[#FAF9F5]', d === oggi && 'bg-[#FFFCEE]', sopra === key && 'ring-2 ring-inset ring-[#F5C518]')}>
+                                    <span className="text-[11px] font-semibold text-[#7E818A] xl:hidden">{sigla(d)} {Number(d.slice(8))}</span>
+                                    {dayList.map((c) => <Scheda key={c.id} c={c} cliente={clientsById[c.clientId]} onApri={() => onApri(c.id)} onDragStart={() => setTrascinato(c.id)} oggi={oggi} compact conStato />)}
+                                </div>
+                            );
+                        })}
+                    </section>
+                );
+            })}
+        </div>
+    );
+}
+
 /* ─── Settimana di tutti i clienti ─────────────────────────────────── */
 
-function Scheda({ c, cliente, onApri, onDragStart, oggi, compact, senzaNome }: { c: Item; cliente?: Client; onApri: () => void; onDragStart: () => void; oggi: string; compact?: boolean; senzaNome?: boolean }) {
+function Scheda({ c, cliente, onApri, onDragStart, oggi, compact, senzaNome, conStato }: { c: Item; cliente?: Client; onApri: () => void; onDragStart: () => void; oggi: string; compact?: boolean; senzaNome?: boolean; conStato?: boolean }) {
     const tone = statoTone(c.status || 'Bozza');
     const late = inRitardo(c, oggi);
     const color = clientColor(cliente) ?? '#DCD8CE';
+    if (compact && conStato) {
+        return (
+            <button type="button" draggable={!chiuso(c.status)} onDragStart={(e) => { e.dataTransfer.setData('text/plain', c.id); onDragStart(); }} onClick={onApri}
+                title={`${cliente?.name ?? ''} · ${titoloDi(c)} · ${c.status || 'Bozza'}`}
+                className={cn('flex w-full flex-col gap-0.5 rounded-lg border px-2 py-1.5 text-left hover:border-[#141518]', late ? 'border-[#E8B4A6] bg-[#FBEFEC]' : 'border-[#ECE9E1] bg-white', chiuso(c.status) && 'opacity-70')}
+                style={{ borderLeft: `3px solid ${color}` }}>
+                <span className="truncate text-[10.5px] font-semibold text-[#5F626B]">{cliente?.name ?? 'Cliente'}</span>
+                <span className="line-clamp-2 text-[12px] font-semibold leading-snug">{titoloDi(c)}</span>
+                <span className="flex items-center gap-1.5 text-[10.5px]">
+                    <span className="rounded-full px-1.5 py-px font-semibold" style={{ background: tone.bg, color: tone.fg }}>{c.status || 'Bozza'}</span>
+                    {c.format && <span className="truncate text-[#7E818A]">{c.format}</span>}
+                </span>
+            </button>
+        );
+    }
     if (compact) {
         return (
             <button type="button" draggable={!chiuso(c.status)} onDragStart={(e) => { e.dataTransfer.setData('text/plain', c.id); onDragStart(); }} onClick={onApri}
