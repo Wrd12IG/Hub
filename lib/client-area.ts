@@ -7,7 +7,9 @@
  */
 
 /** Sezioni del cliente oltre alla home: risultati, piano editoriale (PED), brief e chat con il team. */
-export const CLIENT_AREA_SECTIONS = ['/risultati', '/editorial-plan', '/briefs', '/chat'] as const;
+import { PED_VISIBILE_AI_CLIENTI } from './client-ped';
+
+export const CLIENT_AREA_SECTIONS: readonly string[] = PED_VISIBILE_AI_CLIENTI ? ['/risultati', '/editorial-plan', '/briefs', '/chat'] : ['/risultati', '/briefs', '/chat'];
 
 export function isClientAreaPath(pathname: string, clientId: string): boolean {
     const home = `/clients/${clientId}`;
