@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyAuth, unauthorizedResponse, denyUnlessClientAllowed } from '@/lib/api-auth';
+import { readSocialCache, socialCacheKey, writeSocialCache } from '@/lib/social-cache';
 import { adminDb } from '@/lib/firebase-admin';
 import { getData } from '@/lib/windsor-client';
 
@@ -37,6 +38,12 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
   const raw = request.nextUrl.searchParams.get('days');
   const days = raw === '7' ? 7 : raw === '90' ? 90 : 30;
   const preset = `last_${days}d`;
+  const fresh = request.nextUrl.searchParams.get('fresh') === '1';
+  const cacheKey = socialCacheKey('linkedin', String(accountId), String(days));
+  if (!fresh) {
+    const hit = await readSocialCache(params.id, cacheKey);
+    if (hit) return NextResponse.json(hit);
+  }
 
   try {
     const q = (fields: string[]) =>
@@ -124,7 +131,7 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
     const interazioniTotali = sum('interazioni');
     const nPost = posts.length;
 
-    return NextResponse.json({
+    const payload = {
       account: { nome: String(org[0]?.organization_name ?? ''), followers },
 
       riepilogoSummary: {
@@ -177,7 +184,10 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
       // LinkedIn espone le newsletter solo con permessi che non abbiamo.
       newsletters: [],
       _meta: { source: 'windsor', days },
-    });
+    };
+    // Se Windsor non ha risposto per niente (liste vuote) non si salva: al prossimo giro si riprova
+    if (org.length || daily.length) await writeSocialCache(params.id, cacheKey, payload);
+    return NextResponse.json({ ...payload, _cache: { computedAt: new Date().toISOString(), stale: false } });
   } catch (err: any) {
     console.error(`[linkedin] fallita per ${params.id}:`, err.message);
     return NextResponse.json({ error: err.message }, { status: 503 });

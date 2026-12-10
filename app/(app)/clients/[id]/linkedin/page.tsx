@@ -86,6 +86,7 @@ export default function LinkedinPage() {
   });
 
   useEffect(() => {
+    let cancelled = false;
     const fetchData = async () => {
       setError(null);
       try {
@@ -99,6 +100,13 @@ export default function LinkedinPage() {
         await throwIfNotOk(response, 'LinkedIn');
         const result = await response.json();
         setData(result);
+        // Copia vecchia (più di 30 minuti): si mostra subito e si rilegge Windsor in sottofondo
+        if (result?._cache?.stale) {
+          fetch(url + (url.includes('?') ? '&' : '?') + 'fresh=1', { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((j) => { if (j && !cancelled) setData(j); })
+            .catch(() => { /* resta la copia */ });
+        }
       } catch (err: any) {
         setError(err.message);
       } finally {
@@ -106,6 +114,7 @@ export default function LinkedinPage() {
       }
     };
     fetchData();
+    return () => { cancelled = true; };
   }, [id, dateRange, reloadKey]);
 
   // L'errore va controllato PRIMA dello scheletro: con `loading || !data` per primo una richiesta fallita lasciava

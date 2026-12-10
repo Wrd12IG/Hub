@@ -197,6 +197,11 @@ export const LayoutDataProvider = ({ children }: { children: React.ReactNode }) 
   }, [soundSettings]);
 
 
+  // Le liste arrivano due volte (prima dalla cache, poi dal server) con gli stessi dati: si rilegge solo se cambia davvero
+  // qualcosa (numero di elementi o ultimo aggiornamento), non a ogni nuova copia dell'array.
+  const clientsFirma = useMemo(() => firmaLista(clientsRaw), [clientsRaw]);
+  const usersFirma = useMemo(() => firmaLista(users), [users]);
+
   // Si rilegge a ogni variazione dell'elenco clienti: salvare budget/note aggiorna anche il documento cliente (updatedAt).
   useEffect(() => {
     if (!currentUser?.id || currentUser.role === 'Cliente') return;
@@ -211,7 +216,7 @@ export const LayoutDataProvider = ({ children }: { children: React.ReactNode }) 
       }
     })();
     return () => { cancelled = true; };
-  }, [currentUser?.id, currentUser?.role, clientsRaw]);
+  }, [currentUser?.id, currentUser?.role, clientsFirma]);
 
   // Compensi delle persone: si rileggono quando cambia l'elenco utenti (salvare un costo orario aggiorna il profilo).
   useEffect(() => {
@@ -227,7 +232,7 @@ export const LayoutDataProvider = ({ children }: { children: React.ReactNode }) 
       }
     })();
     return () => { cancelled = true; };
-  }, [currentUser?.id, canViewFinancials, users]);
+  }, [currentUser?.id, canViewFinancials, usersFirma]);
 
   // Stipendio e costo orario: dall'area riservata a chi ne ha diritto; per tutti gli altri mai, nemmeno dal vecchio campo nel
   // profilo (se non ancora spostato). usersById parte da qui, così i costi calcolati nell'app usano gli stessi valori.
@@ -692,3 +697,14 @@ export const LayoutDataProvider = ({ children }: { children: React.ReactNode }) 
     </LayoutContext.Provider>
   );
 };
+
+/** Impronta di una lista: quanti elementi e il loro aggiornamento più recente. Cambia solo se i dati cambiano. */
+function firmaLista(list: Array<{ id?: string; updatedAt?: unknown }>): string {
+  let max = '';
+  for (const x of list) {
+    const u: any = x?.updatedAt;
+    const v = u == null ? '' : typeof u === 'object' ? String(u.seconds ?? u._seconds ?? (typeof u.toMillis === 'function' ? u.toMillis() : '')) : String(u);
+    if (v > max) max = v;
+  }
+  return `${list.length}|${max}`;
+}
