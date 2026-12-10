@@ -10,7 +10,7 @@ import { Spiega } from '@/components/spiega';
 import { Commento, DaFare } from '@/components/area-cliente/risultati';
 import { Avatar } from '@/components/area-cliente/chat';
 import { canaliCliente, formatNumero, fraseRiepilogo, numeriChiave, prossimiContenuti, saluto, serieCanale, variazione, type Numero } from '@/lib/area-cliente';
-import type { ClientPedItem } from '@/lib/client-ped';
+import { PED_VISIBILE_AI_CLIENTI, type ClientPedItem } from '@/lib/client-ped';
 import { cn } from '@/lib/utils';
 
 /*
@@ -103,7 +103,7 @@ function Scorciatoie({ clientId }: { clientId: string }) {
     const { toApprove } = useClientTodo(clientId);
     const voci = [
         { href: `/clients/${clientId}/risultati`, icon: BarChart3, titolo: 'Risultati', testo: 'Tutti i numeri, piattaforma per piattaforma' },
-        { href: `/clients/${clientId}/editorial-plan`, icon: CalendarDays, titolo: 'Contenuti', testo: toApprove ? `${toApprove} da approvare` : 'Post e video del mese', badge: toApprove },
+        ...(PED_VISIBILE_AI_CLIENTI ? [{ href: `/clients/${clientId}/editorial-plan`, icon: CalendarDays, titolo: 'Contenuti', testo: toApprove ? `${toApprove} da approvare` : 'Post e video del mese', badge: toApprove }] : []),
         { href: `/clients/${clientId}/briefs`, icon: FilePlus2, titolo: 'Richieste', testo: 'Chiedi un video, una promo, una pagina' },
         { href: `/clients/${clientId}/chat`, icon: MessageCircle, titolo: 'Chat', testo: 'Scrivi al team' },
     ];
@@ -221,7 +221,7 @@ export function AreaClienteHome({ clientId, clientName }: { clientId: string; cl
                 )}
             </section>
 
-            <ProssimiContenuti clientId={clientId} />
+            {PED_VISIBILE_AI_CLIENTI && <ProssimiContenuti clientId={clientId} />}
         </div>
     );
 }

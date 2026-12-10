@@ -35,6 +35,13 @@ export interface ClientPedItem {
 const https = (u?: string | null) => (u && /^https:\/\//i.test(u) ? u : null);
 
 /**
+ * Il PED è visibile ai clienti? Per ora no (dicembre 2026: i PED sono appena stati importati dagli Excel e vanno
+ * sistemati prima). Spento: niente voce «Contenuti» nell'area cliente, niente «Prossimi contenuti» in home,
+ * e l'API del PED cliente risponde vuota. Per riaccenderlo basta mettere true.
+ */
+export const PED_VISIBILE_AI_CLIENTI = false;
+
+/**
  * Le bozze del team non si vedono: il cliente vede ciò che gli è stato mandato (o lo ha già deciso). Una bozza torna a
  * essere visibile solo se è tornata indietro per le sue modifiche, così sa che la richiesta è presa in carico.
  */

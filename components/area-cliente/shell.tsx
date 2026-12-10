@@ -9,6 +9,7 @@ import { useClientTodo } from '@/hooks/use-client-todo';
 import { BrandWordmark } from '@/components/brand-wordmark';
 import { AnteprimaClienteBanner } from '@/components/anteprima-cliente-banner';
 import { cn } from '@/lib/utils';
+import { PED_VISIBILE_AI_CLIENTI } from '@/lib/client-ped';
 
 /*
  * La cornice dell'area cliente nello stile nuovo: barra in alto con il marchio, il nome del cliente e le tre pagine
@@ -23,7 +24,7 @@ export function AreaClienteShell({ children }: { children: React.ReactNode }) {
     const voci = [
         { href: home, label: 'Home', exact: true },
         { href: `${home}/risultati`, label: 'Risultati' },
-        { href: `${home}/editorial-plan`, label: 'Contenuti', badge: toApprove },
+        ...(PED_VISIBILE_AI_CLIENTI ? [{ href: `${home}/editorial-plan`, label: 'Contenuti', badge: toApprove }] : []),
         { href: `${home}/briefs`, label: 'Richieste' },
         { href: `${home}/chat`, label: 'Chat' },
     ];
