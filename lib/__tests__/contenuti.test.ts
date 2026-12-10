@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aggiungiGiorni, chiuso, etichettaSettimana, giornoDi, giorniDelMese, grigliaMese, inRitardo, intervallo, lunediDi, nomeMese, nuovoContenuto, perGiorno, riepilogo, sigla, spostaMese, titoloDi } from '@/lib/contenuti';
+import { accountDi, perAccount, aggiungiGiorni, chiuso, etichettaSettimana, giornoDi, giorniDelMese, grigliaMese, inRitardo, intervallo, lunediDi, nomeMese, nuovoContenuto, perGiorno, riepilogo, sigla, spostaMese, titoloDi } from '@/lib/contenuti';
 
 describe('date del PED', () => {
     it('il giorno di pubblicazione vale con e senza ora', () => {
@@ -52,5 +52,25 @@ describe('contenuti', () => {
         expect(titoloDi({ topic: 'Auto nuove', focus: 'Nissan Juke', copy: '' })).toBe('Nissan Juke');
         expect(titoloDi({ topic: 'Auto nuove', focus: '', copy: '' })).toBe('Auto nuove');
         expect(titoloDi({ topic: '', focus: '', copy: '' })).toBe('Senza titolo');
+    });
+});
+
+describe('per account', () => {
+    const esiste = (id: string) => ['g', 'v', 'r'].includes(id);
+    it("l'account è il social media manager, poi il primo responsabile che esiste", () => {
+        expect(accountDi({ socialManagerId: 'g', managedBy: ['v'] }, esiste)).toBe('g');
+        expect(accountDi({ socialManagerId: 'sparito', managedBy: ['x', 'v'] }, esiste)).toBe('v');
+        expect(accountDi({ managedBy: [] }, esiste)).toBeNull();
+        expect(accountDi(undefined, esiste)).toBeNull();
+    });
+    it('raggruppa: prima io, poi per nome, senza account in fondo', () => {
+        const acc: Record<string, string | null> = { a: 'v', b: 'g', c: null, d: 'r' };
+        const nomi: Record<string, string> = { g: 'Giada', v: 'Valentina', r: 'Rebecca' };
+        const out = perAccount([{ clientId: 'a' }, { clientId: 'b' }, { clientId: 'c' }, { clientId: 'd' }, { clientId: 'a' }], (id) => acc[id], (id) => nomi[id], 'v');
+        expect(out.map((x) => x.accountId)).toEqual(['v', 'g', 'r', null]);
+        expect(out[0].items).toHaveLength(2);
+    });
+    it('la settimana per account legge la settimana', () => {
+        expect(intervallo('account', '2026-12', '2026-12-07')).toEqual({ da: '2026-12-07', a: '2026-12-14' });
     });
 });
