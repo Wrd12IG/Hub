@@ -18,7 +18,7 @@ describe('editorialTabs', () => {
         expect(tabs.every((t) => !!t.href)).toBe(true);
     });
     it('senza cliente il calendario è quello di tutti', () => {
-        expect(editorialTabs().find((t) => t.key === 'calendario')!.href).toBe('/editorial-plan');
+        expect(editorialTabs().find((t) => t.key === 'calendario')!.href).toBe('/contenuti');
     });
 });
 

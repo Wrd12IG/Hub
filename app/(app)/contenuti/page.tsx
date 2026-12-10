@@ -126,8 +126,12 @@ export default function ContenutiPage() {
     useEffect(() => {
         if (!now) return;
         setMese(meseDi(now)); setLunedi(lunediDi(dayKeyOf(now)));
-        const v = read(VISTA_KEY); if (v === 'account' || v === 'mese' || v === 'settimana' || v === 'calendario') setVista(v);
-        const c = read(CLIENTE_KEY); if (c) setClienteId(c);
+        // Un link può aprire una vista precisa: /contenuti?vista=mese&cliente=<id>&mese=2026-12 (dalla scheda cliente)
+        let url: URLSearchParams | null = null;
+        try { url = new URLSearchParams(window.location.search); } catch { /* niente */ }
+        const v = url?.get('vista') || read(VISTA_KEY); if (v === 'account' || v === 'mese' || v === 'settimana' || v === 'calendario') setVista(v);
+        const c = url?.get('cliente') || read(CLIENTE_KEY); if (c) setClienteId(c);
+        const m = url?.get('mese'); if (m && /^\d{4}-\d{2}$/.test(m)) setMese(m);
     }, [now]);
 
     const attivi = useMemo(() => (clients || []).filter((c) => !c.archived).sort((a, b) => a.name.localeCompare(b.name)), [clients]);

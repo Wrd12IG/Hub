@@ -24,7 +24,7 @@ export interface EditorialTab {
 export function editorialTabs(clientId?: string | null): EditorialTab[] {
     const approvals = clientId ? `/editorial-plan/approvazioni?cliente=${encodeURIComponent(clientId)}` : '/editorial-plan/approvazioni';
     return [
-        { key: 'calendario', label: 'Calendario', href: clientId ? `/clients/${clientId}/editorial-plan` : '/editorial-plan' },
+        { key: 'calendario', label: 'Calendario', href: clientId ? `/clients/${clientId}/editorial-plan` : '/contenuti' },
         clientId
             ? { key: 'genera', label: 'Genera con AI', href: `/clients/${clientId}/ped-plan` }
             : { key: 'genera', label: 'Genera con AI', href: null, hint: 'Apri il piano di un cliente per generare i suoi contenuti' },
