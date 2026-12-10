@@ -15,7 +15,7 @@ export function switchOnFromStorage(): boolean {
 }
 
 /** Le pagine che hanno SOLO la nuova interfaccia, a prescindere dall'interruttore: sono nate dentro di lei. */
-const ALWAYS_NEW = ['/cruscotto', '/oggi', '/clienti', '/lavoro', '/calendar', '/calendario', '/calendari', '/projects', '/absences'];
+const ALWAYS_NEW = ['/cruscotto', '/oggi', '/clienti', '/lavoro', '/contenuti', '/calendar', '/calendario', '/calendari', '/projects', '/absences'];
 
 /** Le pagine che restano sempre classiche: l'area del cliente non è dello staff. */
 const NEVER_NEW_PREFIX = ['/clients/'];
@@ -35,6 +35,7 @@ const CLASSIC_TWIN: Record<string, string> = {
     '/oggi': '/dashboard',
     '/clienti': '/clients',
     '/lavoro': '/tasks',
+    '/contenuti': '/editorial-plan',
     '/calendario': '/calendar',
     '/calendari': '/calendar',
 };
@@ -114,7 +115,7 @@ export const AREAS: Area[] = [
     { id: 'oggi', label: 'Oggi', href: '/oggi', also: ['/dashboard', '/focus'], tone: 'amber' }, // per tutto lo staff
     { id: 'clienti', label: 'Clienti', href: '/clienti', also: ['/clients', '/briefs'], tone: 'neutral', permission: '/clienti' },
     { id: 'lavoro', label: 'Lavoro', href: '/lavoro', also: ['/tasks', '/projects', '/calendar', '/calendario', '/calendari', '/absences'], tone: 'amber', permission: '/lavoro' },
-    { id: 'contenuti', label: 'Contenuti', href: '/editorial-plan', also: ['/import-editorial', '/social-strategies', '/documents', '/assets'], tone: 'blue', permission: '/editorial-plan' },
+    { id: 'contenuti', label: 'Contenuti', href: '/contenuti', also: ['/editorial-plan', '/import-editorial', '/social-strategies', '/documents', '/assets'], tone: 'blue', permission: '/editorial-plan' },
     { id: 'report', label: 'Report', href: '/reports', also: ['/site-monitor', '/outreach', '/analytics', '/andamento-clienti', '/kpi-profili', '/kpi-concessionari', '/admin/report-mensile'], tone: 'violet', permission: '/reports' }, // tutte le pagine della barra dei Report (lib/report-nav.ts)
     { id: 'admin', label: 'Admin', href: '/admin', also: ['/admin/'], tone: 'neutral', permission: '/admin' },
 ];
