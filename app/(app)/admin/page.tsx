@@ -110,7 +110,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { validateBackupManager } from '@/lib/client-scheda/access';
-import React, { useEffect, useState, useCallback, Suspense, useReducer } from 'react';
+import React, { useEffect, useState, useCallback, Suspense, useReducer, useMemo } from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
 import dynamic from 'next/dynamic';
 import { isEqual } from 'lodash';
@@ -122,6 +122,7 @@ import { useLayoutData } from '@/app/(app)/layout-context';
 import { Switch } from '@/components/ui/switch';
 import { getInitials, getUserAvatar } from '@/lib/utils';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { SortButton, TableSearch, ariaSort, useTableSort } from '@/components/table-sort';
 
 const AdminForm = dynamic(() => import('@/components/admin-form'), {
     loading: () => <AdminFormSkeleton />,
@@ -337,6 +338,22 @@ function AdminPageContent() {
                     : 0,
         };
     };
+
+    // Ordinamento e ricerca delle tabelle Utenti e Clienti (clic sull'intestazione)
+    const userNameById = useMemo(() => Object.fromEntries(users.map((u) => [u.id, u.name || ''])), [users]);
+    const userTable = useTableSort(users, {
+        name: { value: (u) => u.name }, role: { value: (u) => u.role }, status: { value: (u) => u.status },
+    }, { initial: { key: 'name', dir: 'asc' }, search: (u) => [u.name, u.email, u.role] });
+    const clientTable = useTableSort(clients, {
+        name: { value: (c) => c.name }, contact: { value: (c) => c.email },
+        referente: { value: (c) => (c.socialManagerId ? userNameById[c.socialManagerId] : '') },
+        backup: { value: (c) => ((c as any).backupManagerId ? userNameById[(c as any).backupManagerId] : '') },
+        tasks: { value: (c) => getClientStats(c.id).taskCount, numeric: true },
+        budget: { value: (c) => (c as any).budget, numeric: true },
+    }, { initial: { key: 'name', dir: 'asc' }, search: (c) => [c.name, c.email, (c as any).phone, c.socialManagerId ? userNameById[c.socialManagerId] : ''] });
+    const sortHead = (t: { sort: any; toggle: (k: string) => void }, k: string, label: string) => (
+        <SortButton label={label} sortKey={k} sort={t.sort} onSort={t.toggle} />
+    );
 
     const openEditUserModal = (user: User) => {
         setEditingUser(user);
@@ -818,20 +835,21 @@ function AdminPageContent() {
                             <Button size="sm" onClick={() => setModalOpen('user')}>+ Nuovo Utente</Button>
                         </CardHeader>
                         <CardContent>
+                            <TableSearch className="mb-3" value={userTable.query} onChange={userTable.setQuery} placeholder="Cerca nome, email o ruolo" count={userTable.view.length} total={users.length} />
                             <div className="overflow-x-auto">
                                 <Table>
                                     <TableHeader>
                                         <TableRow>
-                                            <TableHead>Nome</TableHead>
-                                            <TableHead className="hidden md:table-cell">Ruolo</TableHead>
-                                            <TableHead className="hidden md:table-cell">Stato</TableHead>
+                                            <TableHead aria-sort={ariaSort(userTable.sort, 'name')}>{sortHead(userTable, 'name', 'Nome')}</TableHead>
+                                            <TableHead className="hidden md:table-cell" aria-sort={ariaSort(userTable.sort, 'role')}>{sortHead(userTable, 'role', 'Ruolo')}</TableHead>
+                                            <TableHead className="hidden md:table-cell" aria-sort={ariaSort(userTable.sort, 'status')}>{sortHead(userTable, 'status', 'Stato')}</TableHead>
                                             <TableHead className="text-right">
                                                 <span className="sr-only">Azioni</span>
                                             </TableHead>
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
-                                        {[...users].sort((a, b) => (a.name || '').localeCompare(b.name || '')).map((user) => (
+                                        {userTable.view.map((user) => (
                                             <TableRow key={user.id}>
                                                 <TableCell>
                                                     <div className="flex items-center gap-3">
@@ -898,23 +916,24 @@ function AdminPageContent() {
                             <Button size="sm" onClick={() => setModalOpen('client')}>+ Nuovo Cliente</Button>
                         </CardHeader>
                         <CardContent>
+                            <TableSearch className="mb-3" value={clientTable.query} onChange={clientTable.setQuery} placeholder="Cerca cliente, email o referente" count={clientTable.view.length} total={clients.length} />
                             <div className="overflow-x-auto">
                                 <Table>
                                     <TableHeader>
                                         <TableRow>
-                                            <TableHead>Cliente</TableHead>
-                                            <TableHead className="hidden sm:table-cell">Contatto</TableHead>
-                                            <TableHead className="hidden md:table-cell">Referente</TableHead>
-                                            <TableHead className="hidden md:table-cell">Backup</TableHead>
-                                            <TableHead className="hidden md:table-cell">N. Task</TableHead>
-                                            {canViewFinancials && <TableHead className="hidden lg:table-cell">Budget</TableHead>}
+                                            <TableHead aria-sort={ariaSort(clientTable.sort, 'name')}>{sortHead(clientTable, 'name', 'Cliente')}</TableHead>
+                                            <TableHead className="hidden sm:table-cell" aria-sort={ariaSort(clientTable.sort, 'contact')}>{sortHead(clientTable, 'contact', 'Contatto')}</TableHead>
+                                            <TableHead className="hidden md:table-cell" aria-sort={ariaSort(clientTable.sort, 'referente')}>{sortHead(clientTable, 'referente', 'Referente')}</TableHead>
+                                            <TableHead className="hidden md:table-cell" aria-sort={ariaSort(clientTable.sort, 'backup')}>{sortHead(clientTable, 'backup', 'Backup')}</TableHead>
+                                            <TableHead className="hidden md:table-cell" aria-sort={ariaSort(clientTable.sort, 'tasks')}>{sortHead(clientTable, 'tasks', 'N. Task')}</TableHead>
+                                            {canViewFinancials && <TableHead className="hidden lg:table-cell" aria-sort={ariaSort(clientTable.sort, 'budget')}>{sortHead(clientTable, 'budget', 'Budget')}</TableHead>}
                                             <TableHead className="text-right">
                                                 <span className="sr-only">Azioni</span>
                                             </TableHead>
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
-                                        {[...clients].sort((a, b) => (a.name || '').localeCompare(b.name || '')).map((client) => {
+                                        {clientTable.view.map((client) => {
                                             const stats = getClientStats(client.id);
                                             // Referente = «Social Media Manager Assegnato/a» e Backup = «PM di backup» della scheda cliente (Modifica).
                                             const referente = client.socialManagerId ? users.find(u => u.id === client.socialManagerId) : null;

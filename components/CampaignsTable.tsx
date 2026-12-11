@@ -5,6 +5,7 @@ import { BarChart2, Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { formatEuro } from '@/lib/format'
 import { summarizeCampaigns, rowMetrics } from '@/lib/campaign-metrics'
+import { SortButton, ariaSort, useTableSort, type SortColumns } from '@/components/table-sort'
 
 export interface CampaignListRow {
   id: string
@@ -40,6 +41,26 @@ const period = (c: CampaignListRow) => {
   return from && to ? `${from} → ${to}` : from ? `dal ${from}` : to ? `fino al ${to}` : ''
 }
 
+const STATUS_ORDER: Record<CampaignListRow['status'], number> = { active: 0, paused: 1, ended: 2 }
+const COLUMNS: SortColumns<CampaignListRow> = {
+  name: { value: (c) => c.name },
+  status: { value: (c) => STATUS_ORDER[c.status] ?? 3 },
+  spend: { value: (c) => c.spend, numeric: true },
+  impressions: { value: (c) => c.impressions, numeric: true },
+  clicks: { value: (c) => c.clicks, numeric: true },
+  ctr: { value: (c) => rowMetrics(c).ctr, numeric: true },
+  cpc: { value: (c) => rowMetrics(c).cpc, numeric: true },
+  conversions: { value: (c) => c.conversions, numeric: true },
+  cpa: { value: (c) => rowMetrics(c).costPerConversion, numeric: true },
+}
+const HEADERS: { key: keyof typeof COLUMNS; label: string; numeric?: boolean }[] = [
+  { key: 'name', label: 'Campagna' }, { key: 'status', label: 'Stato' },
+  { key: 'spend', label: 'Spesa', numeric: true }, { key: 'impressions', label: 'Impression', numeric: true },
+  { key: 'clicks', label: 'Click', numeric: true }, { key: 'ctr', label: 'CTR', numeric: true },
+  { key: 'cpc', label: 'CPC', numeric: true }, { key: 'conversions', label: 'Conv.', numeric: true },
+  { key: 'cpa', label: 'Costo/conv.', numeric: true },
+]
+
 const th = 'px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground whitespace-nowrap'
 const num = 'px-4 py-3 text-right tabular-nums whitespace-nowrap'
 
@@ -57,6 +78,7 @@ export function CampaignsTable({
   onOpenReport: (c: CampaignListRow) => void
 }) {
   const total = summarizeCampaigns(rows)
+  const { view, sort, toggle } = useTableSort(rows, COLUMNS)
   const stats = [
     { label: 'Spesa', value: formatEuro(total.spend) },
     { label: 'Conversioni', value: int(Math.round(total.conversions)) },
@@ -79,20 +101,16 @@ export function CampaignsTable({
         <table className="w-full min-w-[960px] border-collapse text-left text-sm">
           <thead className="sticky top-0 z-10 bg-muted">
             <tr>
-              <th className={th}>Campagna</th>
-              <th className={th}>Stato</th>
-              <th className={cn(th, 'text-right')}>Spesa</th>
-              <th className={cn(th, 'text-right')}>Impression</th>
-              <th className={cn(th, 'text-right')}>Click</th>
-              <th className={cn(th, 'text-right')}>CTR</th>
-              <th className={cn(th, 'text-right')}>CPC</th>
-              <th className={cn(th, 'text-right')}>Conv.</th>
-              <th className={cn(th, 'text-right')}>Costo/conv.</th>
+              {HEADERS.map((h) => (
+                <th key={h.key} className={cn(th, h.numeric && 'text-right')} aria-sort={ariaSort(sort, h.key)}>
+                  <SortButton label={h.label} sortKey={h.key} sort={sort} onSort={toggle} align={h.numeric ? 'right' : 'left'} className="uppercase" />
+                </th>
+              ))}
               <th className={cn(th, 'text-right')}>Report</th>
             </tr>
           </thead>
           <tbody>
-            {rows.map((c) => {
+            {view.map((c) => {
               const m = rowMetrics(c)
               const s = STATUS[c.status] ?? STATUS.ended
               const loading = loadingReportId === c.id

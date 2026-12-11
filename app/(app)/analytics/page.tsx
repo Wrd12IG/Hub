@@ -1,6 +1,7 @@
 "use client"
 
 import React, { useState, useMemo, useEffect } from 'react'
+import { SortButton, ariaSort, useTableSort } from '@/components/table-sort'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts'
 import {
   TrendingUp, Clock, Zap, Calendar, DollarSign, Target, Activity,
@@ -551,35 +552,7 @@ export default function AnalyticsPage() {
                 Nessun dato cliente nel periodo selezionato
               </div>
             ) : (
-              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                <thead>
-                  <tr style={{ background: 'rgba(0,0,0,0.02)' }}>
-                    {['Cliente', 'Budget', 'Ore Lavorate', 'Costo Orario', 'Margine'].map(h => (
-                      <th key={h} style={{ padding: '0.75rem 1.5rem', textAlign: 'left', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {clientProfits.sort((a, b) => b.profit - a.profit).map((c) => (
-                    <tr key={c.clientId} style={{ borderTop: '1px solid var(--border-color, rgba(0,0,0,0.06))' }}>
-                      <td style={{ padding: '1rem 1.5rem', fontWeight: 600 }}>{c.clientName}</td>
-                      <td style={{ padding: '1rem 1.5rem' }}>€{c.revenue.toLocaleString('it-IT')}</td>
-                      <td style={{ padding: '1rem 1.5rem' }}>{c.totalHoursWorked}h</td>
-                      <td style={{ padding: '1rem 1.5rem', fontWeight: 700, color: c.profit >= 0 ? '#22c55e' : '#ef4444' }}>
-                        €{c.profit.toLocaleString('it-IT')}
-                      </td>
-                      <td style={{ padding: '1rem 1.5rem' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                          <div style={{ flex: 1, height: 8, borderRadius: 4, background: 'rgba(0,0,0,0.06)', overflow: 'hidden' }}>
-                            <div style={{ height: '100%', width: `${Math.max(0, Math.min(100, c.profitMargin))}%`, background: c.profitMargin > 30 ? '#22c55e' : c.profitMargin > 0 ? '#f59e0b' : '#ef4444', borderRadius: 4 }} />
-                          </div>
-                          <span style={{ fontSize: '0.85rem', fontWeight: 600, minWidth: 40 }}>{c.profitMargin}%</span>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <ClientProfitTable rows={clientProfits} />
             )}
           </div>
 
@@ -597,30 +570,7 @@ export default function AnalyticsPage() {
                 Nessun progetto con ore registrate nel periodo selezionato
               </div>
             ) : (
-              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                <thead>
-                  <tr style={{ background: 'rgba(0,0,0,0.02)' }}>
-                    {['Progetto', 'Valore Contratto', 'Costi Totali', 'Profitto', 'ROI'].map(h => (
-                      <th key={h} style={{ padding: '0.75rem 1.5rem', textAlign: 'left', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {projectROIs.sort((a, b) => b.roi - a.roi).map((p) => (
-                    <tr key={p.projectId} style={{ borderTop: '1px solid var(--border-color, rgba(0,0,0,0.06))' }}>
-                      <td style={{ padding: '1rem 1.5rem', fontWeight: 600 }}>{p.projectName}</td>
-                      <td style={{ padding: '1rem 1.5rem' }}>€{(p.profit + p.totalCosts).toLocaleString('it-IT')}</td>
-                      <td style={{ padding: '1rem 1.5rem' }}>€{p.totalCosts.toLocaleString('it-IT')}</td>
-                      <td style={{ padding: '1rem 1.5rem', fontWeight: 700, color: p.profit >= 0 ? '#22c55e' : '#ef4444' }}>€{p.profit.toLocaleString('it-IT')}</td>
-                      <td style={{ padding: '1rem 1.5rem' }}>
-                        <span style={{ padding: '4px 10px', borderRadius: 12, fontSize: '0.8rem', fontWeight: 700, background: p.roi > 50 ? 'rgba(34,197,94,0.1)' : p.roi > 0 ? 'rgba(245,158,11,0.1)' : 'rgba(239,68,68,0.1)', color: p.roi > 50 ? '#22c55e' : p.roi > 0 ? '#f59e0b' : '#ef4444' }}>
-                          {p.roi > 0 ? '+' : ''}{p.roi}%
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <ProjectRoiTable rows={projectROIs} />
             )}
           </div>
         </div>
@@ -680,5 +630,78 @@ export default function AnalyticsPage() {
         @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
       `}</style>
     </div>
+  )
+}
+
+/** Costo per cliente, ordinabile per colonna (di partenza: margine più alto in cima). */
+function ClientProfitTable({ rows }: { rows: any[] }) {
+  const { view, sort, toggle } = useTableSort(rows, {
+    client: { value: (c) => c.clientName }, revenue: { value: (c) => c.revenue, numeric: true }, hours: { value: (c) => c.totalHoursWorked, numeric: true },
+    profit: { value: (c) => c.profit, numeric: true }, margin: { value: (c) => c.profitMargin, numeric: true },
+  }, { initial: { key: 'profit', dir: 'desc' } })
+  return (
+    <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+      <thead>
+        <tr style={{ background: 'rgba(0,0,0,0.02)' }}>
+          {([['client', 'Cliente'], ['revenue', 'Budget'], ['hours', 'Ore Lavorate'], ['profit', 'Costo Orario'], ['margin', 'Margine']] as const).map(([k, h]) => (
+            <th key={k} aria-sort={ariaSort(sort, k)} style={{ padding: '0.75rem 1.5rem', textAlign: 'left', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}><SortButton label={h} sortKey={k} sort={sort} onSort={toggle} /></th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {view.map((c) => (
+          <tr key={c.clientId} style={{ borderTop: '1px solid var(--border-color, rgba(0,0,0,0.06))' }}>
+            <td style={{ padding: '1rem 1.5rem', fontWeight: 600 }}>{c.clientName}</td>
+            <td style={{ padding: '1rem 1.5rem' }}>€{c.revenue.toLocaleString('it-IT')}</td>
+            <td style={{ padding: '1rem 1.5rem' }}>{c.totalHoursWorked}h</td>
+            <td style={{ padding: '1rem 1.5rem', fontWeight: 700, color: c.profit >= 0 ? '#22c55e' : '#ef4444' }}>
+              €{c.profit.toLocaleString('it-IT')}
+            </td>
+            <td style={{ padding: '1rem 1.5rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                <div style={{ flex: 1, height: 8, borderRadius: 4, background: 'rgba(0,0,0,0.06)', overflow: 'hidden' }}>
+                  <div style={{ height: '100%', width: `${Math.max(0, Math.min(100, c.profitMargin))}%`, background: c.profitMargin > 30 ? '#22c55e' : c.profitMargin > 0 ? '#f59e0b' : '#ef4444', borderRadius: 4 }} />
+                </div>
+                <span style={{ fontSize: '0.85rem', fontWeight: 600, minWidth: 40 }}>{c.profitMargin}%</span>
+              </div>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
+
+/** ROI dei progetti, ordinabile per colonna (di partenza: ROI più alto in cima). */
+function ProjectRoiTable({ rows }: { rows: any[] }) {
+  const { view, sort, toggle } = useTableSort(rows, {
+    project: { value: (p) => p.projectName }, value: { value: (p) => p.profit + p.totalCosts, numeric: true }, costs: { value: (p) => p.totalCosts, numeric: true },
+    profit: { value: (p) => p.profit, numeric: true }, roi: { value: (p) => p.roi, numeric: true },
+  }, { initial: { key: 'roi', dir: 'desc' } })
+  return (
+    <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+      <thead>
+        <tr style={{ background: 'rgba(0,0,0,0.02)' }}>
+          {([['project', 'Progetto'], ['value', 'Valore Contratto'], ['costs', 'Costi Totali'], ['profit', 'Profitto'], ['roi', 'ROI']] as const).map(([k, h]) => (
+            <th key={k} aria-sort={ariaSort(sort, k)} style={{ padding: '0.75rem 1.5rem', textAlign: 'left', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}><SortButton label={h} sortKey={k} sort={sort} onSort={toggle} /></th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {view.map((p) => (
+          <tr key={p.projectId} style={{ borderTop: '1px solid var(--border-color, rgba(0,0,0,0.06))' }}>
+            <td style={{ padding: '1rem 1.5rem', fontWeight: 600 }}>{p.projectName}</td>
+            <td style={{ padding: '1rem 1.5rem' }}>€{(p.profit + p.totalCosts).toLocaleString('it-IT')}</td>
+            <td style={{ padding: '1rem 1.5rem' }}>€{p.totalCosts.toLocaleString('it-IT')}</td>
+            <td style={{ padding: '1rem 1.5rem', fontWeight: 700, color: p.profit >= 0 ? '#22c55e' : '#ef4444' }}>€{p.profit.toLocaleString('it-IT')}</td>
+            <td style={{ padding: '1rem 1.5rem' }}>
+              <span style={{ padding: '4px 10px', borderRadius: 12, fontSize: '0.8rem', fontWeight: 700, background: p.roi > 50 ? 'rgba(34,197,94,0.1)' : p.roi > 0 ? 'rgba(245,158,11,0.1)' : 'rgba(239,68,68,0.1)', color: p.roi > 50 ? '#22c55e' : p.roi > 0 ? '#f59e0b' : '#ef4444' }}>
+                {p.roi > 0 ? '+' : ''}{p.roi}%
+              </span>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   )
 }

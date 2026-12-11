@@ -4,6 +4,7 @@ import React, { useMemo, useState } from 'react'
 import { Search } from 'lucide-react'
 import type { OutreachContactItem } from '@/lib/outreach'
 import { EMAIL_STATUS, PROSPECT_STATUS } from './shared'
+import { SortButton, ariaSort, useTableSort } from '@/components/table-sort'
 
 const PAGE = 100
 const input = 'h-8 rounded-lg border border-border bg-background px-3 text-sm'
@@ -22,6 +23,14 @@ export function ContactsTab({ contacts }: { contacts: OutreachContactItem[] }) {
       .filter((c) => !t || [c.company, c.name, c.email, c.title].some((x) => x.toLowerCase().includes(t)))
       .sort((a, b) => b.score - a.score || a.company.localeCompare(b.company))
   }, [contacts, q, status, email])
+
+  const { view, sort, toggle } = useTableSort(rows, {
+    name: { value: (c) => c.name }, company: { value: (c) => c.company }, email: { value: (c) => c.email },
+    status: { value: (c) => PROSPECT_STATUS[c.status] ?? c.status }, score: { value: (c) => c.score, numeric: true },
+  })
+  const head = (k: string, label: string, right = false) => (
+    <th className={`p-2 font-medium ${right ? 'text-right' : ''}`} aria-sort={ariaSort(sort, k)}><SortButton label={label} sortKey={k} sort={sort} onSort={toggle} align={right ? 'right' : 'left'} /></th>
+  )
 
   if (contacts.length === 0) return <p className="text-sm text-muted-foreground">Nessun contatto ancora.</p>
 
@@ -47,12 +56,12 @@ export function ContactsTab({ contacts }: { contacts: OutreachContactItem[] }) {
         <table className="w-full text-sm">
           <thead>
             <tr className="text-left text-xs text-muted-foreground">
-              <th className="p-2 font-medium">Contatto</th><th className="p-2 font-medium">Azienda</th><th className="p-2 font-medium">Indirizzo</th>
-              <th className="p-2 font-medium">Stato</th><th className="p-2 text-right font-medium">Punteggio</th>
+              {head('name', 'Contatto')}{head('company', 'Azienda')}{head('email', 'Indirizzo')}
+              {head('status', 'Stato')}{head('score', 'Punteggio', true)}
             </tr>
           </thead>
           <tbody>
-            {rows.slice(0, shown).map((c) => {
+            {view.slice(0, shown).map((c) => {
               const es = EMAIL_STATUS[c.emailStatus]
               return (
                 <tr key={c.id} className="border-t border-border">

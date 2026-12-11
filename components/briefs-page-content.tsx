@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { SortButton, ariaSort, useTableSort } from '@/components/table-sort';
 import { Badge } from '@/components/ui/badge';
 import { Filter, ChevronUp, ChevronDown, PlusCircle, BookOpen, Search, Eraser, Loader2, MoreHorizontal, FolderPlus, ListTodo, Eye, Trash2, ArrowRightCircle } from 'lucide-react';
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible';
@@ -94,6 +95,13 @@ export function BriefsPageContent({ clienteFisso }: { clienteFisso?: string } = 
             return matchesQuery && matchesClient && matchesStatus;
         });
     }, [briefs, filters]);
+    const briefTable = useTableSort(filteredBriefs, {
+        project: { value: (b) => b.projectName || b.title },
+        client: { value: (b) => clients.find((c) => c.id === b.clientId)?.name },
+        services: { value: (b) => b.selectedServiceIds?.length ?? 0, numeric: true },
+        status: { value: (b) => b.status },
+        deadline: { value: (b) => (b.deadline ? new Date(b.deadline) : null), first: 'asc' },
+    });
 
     const handleEdit = (brief: Brief) => {
         setEditingBrief(brief);
@@ -290,16 +298,16 @@ export function BriefsPageContent({ clienteFisso }: { clienteFisso?: string } = 
                         <Table>
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead>Progetto</TableHead>
-                                    <TableHead>Cliente</TableHead>
-                                    <TableHead>Servizi</TableHead>
-                                    <TableHead>Stato</TableHead>
-                                    <TableHead>Deadline</TableHead>
+                                    <TableHead aria-sort={ariaSort(briefTable.sort, 'project')}><SortButton label="Progetto" sortKey="project" sort={briefTable.sort} onSort={briefTable.toggle} /></TableHead>
+                                    <TableHead aria-sort={ariaSort(briefTable.sort, 'client')}><SortButton label="Cliente" sortKey="client" sort={briefTable.sort} onSort={briefTable.toggle} /></TableHead>
+                                    <TableHead aria-sort={ariaSort(briefTable.sort, 'services')}><SortButton label="Servizi" sortKey="services" sort={briefTable.sort} onSort={briefTable.toggle} /></TableHead>
+                                    <TableHead aria-sort={ariaSort(briefTable.sort, 'status')}><SortButton label="Stato" sortKey="status" sort={briefTable.sort} onSort={briefTable.toggle} /></TableHead>
+                                    <TableHead aria-sort={ariaSort(briefTable.sort, 'deadline')}><SortButton label="Deadline" sortKey="deadline" sort={briefTable.sort} onSort={briefTable.toggle} /></TableHead>
                                     <TableHead className="text-right">Azioni</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {filteredBriefs.map(brief => (
+                                {briefTable.view.map(brief => (
                                     <TableRow key={brief.id} className="group">
                                         <TableCell className="font-medium">
                                             <div>{brief.projectName}</div>

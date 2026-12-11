@@ -60,6 +60,7 @@ import {
     TableHeader,
     TableRow,
 } from "@/components/ui/table";
+import { SortButton, ariaSort, useTableSort } from "@/components/table-sort";
 import {
     Sheet,
     SheetContent,
@@ -312,6 +313,24 @@ export function ProjectsPageContent({ forcedClientId }: { forcedClientId?: strin
         });
 
     }, [projects, showCompleted, searchQuery, statusFilter, sortBy, projectPriorities, clients, clientFilter, currentUser, tasks]);
+    // Clic sulle intestazioni: ordina per quella colonna
+    const projectProgress = useMemo(() => {
+        const out: Record<string, number> = {};
+        for (const p of filteredProjects) {
+            const pt = tasks.filter((t: { projectId?: string }) => t.projectId === p.id);
+            out[p.id] = pt.length ? Math.round((pt.filter((t: { status: string }) => t.status === 'Approvato').length / pt.length) * 100) : 0;
+        }
+        return out;
+    }, [filteredProjects, tasks]);
+    const projectTable = useTableSort(filteredProjects, {
+        name: { value: (p: Project) => p.name },
+        client: { value: (p: Project) => clients.find((c: Client) => c.id === p.clientId)?.name },
+        status: { value: (p: Project) => p.status },
+        progress: { value: (p: Project) => projectProgress[p.id], numeric: true },
+        leader: { value: (p: Project) => (p.teamLeaderId ? usersById[p.teamLeaderId]?.name : '') },
+        start: { value: (p: Project) => ((p as any).startDate ? new Date((p as any).startDate) : null), first: 'asc' },
+        end: { value: (p: Project) => (p.endDate ? new Date(p.endDate as any) : null), first: 'asc' },
+    });
 
 
     // Stats
@@ -638,18 +657,18 @@ export function ProjectsPageContent({ forcedClientId }: { forcedClientId?: strin
                         <Table>
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead>Nome</TableHead>
-                                    <TableHead>Cliente</TableHead>
-                                    <TableHead>Stato</TableHead>
-                                    <TableHead>Progresso</TableHead>
-                                    <TableHead>Team Leader</TableHead>
-                                    <TableHead>Data Inizio</TableHead>
-                                    <TableHead>Data Fine</TableHead>
+                                    <TableHead aria-sort={ariaSort(projectTable.sort, 'name')}><SortButton label="Nome" sortKey="name" sort={projectTable.sort} onSort={projectTable.toggle} /></TableHead>
+                                    <TableHead aria-sort={ariaSort(projectTable.sort, 'client')}><SortButton label="Cliente" sortKey="client" sort={projectTable.sort} onSort={projectTable.toggle} /></TableHead>
+                                    <TableHead aria-sort={ariaSort(projectTable.sort, 'status')}><SortButton label="Stato" sortKey="status" sort={projectTable.sort} onSort={projectTable.toggle} /></TableHead>
+                                    <TableHead aria-sort={ariaSort(projectTable.sort, 'progress')}><SortButton label="Progresso" sortKey="progress" sort={projectTable.sort} onSort={projectTable.toggle} /></TableHead>
+                                    <TableHead aria-sort={ariaSort(projectTable.sort, 'leader')}><SortButton label="Team Leader" sortKey="leader" sort={projectTable.sort} onSort={projectTable.toggle} /></TableHead>
+                                    <TableHead aria-sort={ariaSort(projectTable.sort, 'start')}><SortButton label="Data Inizio" sortKey="start" sort={projectTable.sort} onSort={projectTable.toggle} /></TableHead>
+                                    <TableHead aria-sort={ariaSort(projectTable.sort, 'end')}><SortButton label="Data Fine" sortKey="end" sort={projectTable.sort} onSort={projectTable.toggle} /></TableHead>
                                     <TableHead className="w-[50px]"></TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {filteredProjects.map((project: Project) => {
+                                {projectTable.view.map((project: Project) => {
                                     const projectTasks = tasks.filter((t: { projectId?: string }) => t.projectId === project.id);
                                     const completedTasks = projectTasks.filter((t: { status: string }) => t.status === 'Approvato').length;
                                     const progress = projectTasks.length > 0 ? Math.round((completedTasks / projectTasks.length) * 100) : 0;
