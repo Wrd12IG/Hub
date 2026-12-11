@@ -29,6 +29,15 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Label } from '@/components/ui/label';
 import { displayAttachmentName } from '@/lib/attachment-name';
 
+/** La data di un allegato: stringa ISO, Timestamp di Firestore ({ seconds }) o niente. null se non si capisce (niente «Invalid Date»). */
+function dataDi(v: unknown): Date | null {
+  if (!v) return null;
+  if (typeof v === 'object' && v !== null && 'seconds' in (v as any)) return new Date((v as any).seconds * 1000);
+  if (typeof v === 'object' && v !== null && typeof (v as any).toDate === 'function') return (v as any).toDate();
+  const d = new Date(v as any);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
 export function DocumentsTable() {
   const {
     clients,
@@ -64,7 +73,7 @@ export function DocumentsTable() {
         assignedUserId: task.assignedUserId,
         activityType: task.activityType,
       }))
-    ).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()), [allTasks]);
+    ).sort((a, b) => (dataDi(b.date)?.getTime() ?? 0) - (dataDi(a.date)?.getTime() ?? 0)), [allTasks]);
 
   const filteredAttachments = useMemo(() => {
     return allAttachments.filter(att => {
@@ -213,7 +222,7 @@ export function DocumentsTable() {
                     <div>{att.taskTitle}</div>
                   </TableCell>
                   <TableCell className="hidden md:table-cell">
-                    {new Date(att.date).toLocaleDateString('it-IT')}
+                    {dataDi(att.date)?.toLocaleDateString('it-IT') ?? '—'}
                   </TableCell>
                   <TableCell className="flex gap-2 justify-end">
                     <Button variant="outline" size="sm" asChild>

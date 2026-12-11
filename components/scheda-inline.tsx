@@ -14,6 +14,7 @@ import type { EditorialContent, Task } from '@/lib/data';
 import { cn, getInitials, getUserAvatar } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { NewTaskButton } from '@/components/new-task-button';
+import { chiuso, giornoDi, titoloDi } from '@/lib/contenuti';
 
 /*
  * Le sezioni Lavoro e Contenuti della scheda cliente, disegnate dentro la scheda invece di rimandare ad altre pagine:
@@ -159,14 +160,15 @@ export function ContenutiInline({ clientId }: { clientId: string }) {
         return () => { off = true; };
     }, [clientId]);
 
-    const inMonth = useMemo(() => (items ?? []).filter((c) => (c.publicationDate ?? '').startsWith(month)).sort((a, b) => (a.publicationDate ?? '').localeCompare(b.publicationDate ?? '')), [items, month]);
+    const inMonth = useMemo(() => (items ?? []).filter((c) => (giornoDi(c.publicationDate) ?? '').startsWith(month)).sort((a, b) => (a.publicationDate ?? '').localeCompare(b.publicationDate ?? '')), [items, month]);
+    const pianoHref = `/contenuti?vista=mese&cliente=${encodeURIComponent(clientId)}&mese=${month}`;
     const published = inMonth.filter((c) => c.status === 'Pubblicato').length;
     const waiting = inMonth.filter((c) => (c as any).approval?.status === 'requested').length;
     const changes = inMonth.filter((c) => (c as any).approval?.status === 'changes').length;
-    const noMedia = inMonth.filter((c) => c.status !== 'Pubblicato' && !(c.imageUrls?.length) && !(c as any).videoUrl).length;
+    const noMedia = inMonth.filter((c) => !chiuso(c.status) && !(c.imageUrls?.length) && !(c as any).videoUrl).length;
     const label = new Intl.DateTimeFormat('it-IT', { month: 'long', year: 'numeric' }).format(new Date(`${month}-15T12:00:00`));
     const byDay: { day: string; list: EditorialContent[] }[] = [];
-    for (const c of inMonth) { const d = (c.publicationDate ?? '').slice(0, 10); const g = byDay.find((x) => x.day === d); if (g) g.list.push(c); else byDay.push({ day: d, list: [c] }); }
+    for (const c of inMonth) { const d = giornoDi(c.publicationDate) ?? ''; const g = byDay.find((x) => x.day === d); if (g) g.list.push(c); else byDay.push({ day: d, list: [c] }); }
 
 
     return (
@@ -183,14 +185,14 @@ export function ContenutiInline({ clientId }: { clientId: string }) {
                 <span className="text-sm"><b className={cn('text-2xl font-semibold', changes > 0 && 'text-[#C4442A]')}>{changes}</b> <span className="text-[#5F626B]">con modifiche</span></span>
                 <span className="text-sm"><b className={cn('text-2xl font-semibold', noMedia > 0 && 'text-[#8A6A00]')}>{noMedia}</b> <span className="text-[#5F626B]">senza grafica</span></span>
                 <span className="flex-1" />
-                <Link href={`/editorial-plan`} className="inline-flex h-9 items-center rounded-[10px] bg-[#F5C518] px-3.5 text-[13px] font-semibold text-[#141518] hover:bg-[#E9BA12]">Apri il piano editoriale</Link>
+                <Link href={pianoHref} className="inline-flex h-9 items-center rounded-[10px] bg-[#F5C518] px-3.5 text-[13px] font-semibold text-[#141518] hover:bg-[#E9BA12]">Apri il piano editoriale</Link>
             </div>
 
             <div className="grid grid-cols-1 items-start gap-5">
                 <section aria-label="Contenuti del mese" className={cn(card, 'overflow-hidden')}>
                     {error && <p className="px-5 py-4 text-sm text-[#C4442A]">{error}</p>}
                     {!items && !error && <p className="px-5 py-4 text-sm text-[#5F626B]">Sto leggendo il piano…</p>}
-                    {items && inMonth.length === 0 && <p className="px-5 py-6 text-sm text-[#5F626B]">Nessun contenuto a {label}. <Link href={`/editorial-plan`} className={link}>Aggiungili nel piano editoriale</Link></p>}
+                    {items && inMonth.length === 0 && <p className="px-5 py-6 text-sm text-[#5F626B]">Nessun contenuto a {label}. <Link href={pianoHref} className={link}>Aggiungili nel piano editoriale</Link></p>}
                     {byDay.map((g) => (
                         <div key={g.day}>
                             <div className="border-b border-[#ECE9E1] bg-[#FAF9F5] px-5 py-2 text-xs font-semibold capitalize text-[#7E818A]">{g.day ? new Intl.DateTimeFormat('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${g.day}T12:00:00`)) : 'Senza data'}</div>
@@ -198,10 +200,10 @@ export function ContenutiInline({ clientId }: { clientId: string }) {
                                 const ap = approvalChip(c);
                                 const img = c.imageUrls?.[0];
                                 return (
-                                    <Link key={c.id} href={`/editorial-plan`} className="grid grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-3.5 border-b border-[#ECE9E1] px-5 py-2.5 last:border-b-0 hover:bg-[#FAF9F5]">
+                                    <Link key={c.id} href={pianoHref} className="grid grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-3.5 border-b border-[#ECE9E1] px-5 py-2.5 last:border-b-0 hover:bg-[#FAF9F5]">
                                         {img ? <img src={img} alt="" className="h-12 w-12 rounded-lg object-cover" loading="lazy" /> : <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-[#F3F1EB] text-[10px] font-semibold text-[#7E818A]">senza grafica</span>}
                                         <span className="flex min-w-0 flex-col gap-0.5">
-                                            <span className="truncate text-sm font-semibold">{c.topic || 'Senza titolo'}</span>
+                                            <span className="truncate text-sm font-semibold">{titoloDi(c)}</span>
                                             <span className="truncate text-xs text-[#7E818A]">{[c.format, c.status].filter(Boolean).join(' · ')}{(c as any).approval?.comment ? ` · «${(c as any).approval.comment}»` : ''}</span>
                                         </span>
                                         {ap && <span className={cn('whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-bold', ap.cls)}>{ap.label}</span>}

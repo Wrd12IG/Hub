@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import { Search, Download, FileText, Image as ImageIcon, Link as LinkIcon, ExternalLink, X, Loader2, AlertCircle, Video } from 'lucide-react';
+import { Search, Download, FileText, Image as ImageIcon, Link as LinkIcon, ExternalLink, X, Loader2, AlertCircle, Video, FolderOpen } from 'lucide-react';
 import { Client } from '@/lib/data';
 import { useSearchParams } from 'next/navigation';
 
@@ -41,6 +41,19 @@ function AssetPreview({ asset, isImg, onImageClick }: { asset: any; isImg: boole
                         <div className="w-0 h-0 border-l-[10px] border-l-white border-t-[6px] border-t-transparent border-b-[6px] border-b-transparent ml-1" />
                     </div>
                 </div>
+            </div>
+        );
+    }
+
+    // Un percorso del NAS (smb://, afp://, file://) o un indirizzo vuoto non è un'immagine che il browser può mostrare:
+    // invece di «Impossibile caricare» mostriamo dove sta il file.
+    const url: string = asset.url || '';
+    if (!/^(https?:|data:|blob:)/i.test(url)) {
+        const nas = /^(smb|afp|file):/i.test(url);
+        return (
+            <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 bg-muted/20 px-3 text-center">
+                {nas ? <FolderOpen className="h-9 w-9 text-muted-foreground/60" /> : <FileText className="h-9 w-9 text-muted-foreground/50" />}
+                <span className="text-xs font-medium text-muted-foreground">{nas ? 'Sul NAS' : 'Nessun file collegato'}</span>
             </div>
         );
     }
