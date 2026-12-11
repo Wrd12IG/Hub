@@ -123,6 +123,7 @@ import { Switch } from '@/components/ui/switch';
 import { getInitials, getUserAvatar } from '@/lib/utils';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { SortButton, TableSearch, ariaSort, useTableSort } from '@/components/table-sort';
+import { activityCategoryOf } from '@/lib/activity-categories';
 
 const AdminForm = dynamic(() => import('@/components/admin-form'), {
     loading: () => <AdminFormSkeleton />,
@@ -1102,6 +1103,7 @@ function AdminPageContent() {
                                     <TableHeader>
                                         <TableRow>
                                             <TableHead>Nome Attività</TableHead>
+                                            <TableHead>Area</TableHead>
                                             <TableHead>Costo Orario</TableHead>
                                             <TableHead>Task Scadenza</TableHead>
                                             <TableHead className="text-right">
@@ -1110,7 +1112,7 @@ function AdminPageContent() {
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
-                                        {[...activityTypes].sort((a, b) => (a.name || '').localeCompare(b.name || '')).map((activity) => (
+                                        {[...activityTypes].sort((a, b) => activityCategoryOf(a).localeCompare(activityCategoryOf(b), 'it') || (a.name || '').localeCompare(b.name || '')).map((activity) => (
                                             <TableRow key={activity.id}>
                                                 <TableCell>
                                                     <div className="flex items-center gap-2">
@@ -1121,6 +1123,7 @@ function AdminPageContent() {
                                                         {activity.name}
                                                     </div>
                                                 </TableCell>
+                                                <TableCell className="text-muted-foreground">{activityCategoryOf(activity)}</TableCell>
                                                 <TableCell>€{(activity.hourlyRate || 0).toFixed(2)}</TableCell>
                                                 <TableCell>
                                                     {activity.hasDeadlineTask ? <Badge variant="default">Sì</Badge> : <Badge variant="secondary">No</Badge>}
