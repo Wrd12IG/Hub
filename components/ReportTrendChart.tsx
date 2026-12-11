@@ -40,7 +40,7 @@ export function ReportTrendChart({ points, resultLabel, height = 260 }: { points
   return (
     <div>
       {hasResults && (
-        <div className={paper ? 'mb-3 inline-flex gap-1 rounded-full border border-[#DCD8CE] bg-white p-[3px] text-xs font-semibold' : 'mb-3 inline-flex rounded-lg border border-border p-0.5 text-xs font-semibold'} role="tablist">
+        <div className={paper ? 'mb-3 inline-flex gap-1 rounded-full border border-[#DEDAD0] bg-white p-[3px] text-xs font-semibold' : 'mb-3 inline-flex rounded-lg border border-border p-0.5 text-xs font-semibold'} role="tablist">
           {([['spesa', `Spesa e ${noun}`], ['costo', `Costo per ${noun}`]] as const).map(([key, label]) => (
             <button
               key={key}
@@ -49,7 +49,7 @@ export function ReportTrendChart({ points, resultLabel, height = 260 }: { points
               aria-selected={view === key}
               onClick={() => setView(key)}
               className={paper
-                ? `rounded-full px-3 py-1 transition-colors cursor-pointer ${view === key ? 'bg-[#141518] text-white' : 'text-[#5F626B] hover:text-[#141518]'}`
+                ? `rounded-full px-3 py-1 transition-colors cursor-pointer ${view === key ? 'bg-[#0F0F0D] text-white' : 'text-[#5A5850] hover:text-[#0F0F0D]'}`
                 : `rounded-md px-3 py-1.5 transition-colors cursor-pointer ${view === key ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}
             >
               {label}

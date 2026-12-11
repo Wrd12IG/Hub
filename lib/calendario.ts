@@ -46,7 +46,7 @@ export interface DayItem {
     source: Task | CalendarActivity | Absence;
 }
 
-const ABSENCE_COLOR: Record<Absence['type'], string> = { Ferie: '#2E63E8', Malattia: '#C4442A', Permesso: '#F5C518', Altro: '#5F626B' };
+const ABSENCE_COLOR: Record<Absence['type'], string> = { Ferie: '#2E63E8', Malattia: '#C4442A', Permesso: '#FFD21F', Altro: '#5A5850' };
 const CLOSED = ['Approvato', 'Annullato'];
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -140,7 +140,7 @@ export function buildItems(
             const days = daysBetween(ab.startDate.slice(0, 10), (ab.endDate || ab.startDate).slice(0, 10));
             days.forEach((day, i) => push({
                 id: `abs:${ab.id}:${day}`, kind: 'absence', day, title: `${ab.type}${ab.status === 'In Attesa' ? ' (da approvare)' : ''}`, when: null, minute: -2,
-                clientId: null, userIds: [ab.userId], color: ABSENCE_COLOR[ab.type] ?? '#5F626B', calendarId: null, status: ab.status,
+                clientId: null, userIds: [ab.userId], color: ABSENCE_COLOR[ab.type] ?? '#5A5850', calendarId: null, status: ab.status,
                 isStart: i === 0, isEnd: i === days.length - 1, source: ab,
             }));
         }

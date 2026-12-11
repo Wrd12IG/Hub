@@ -42,13 +42,13 @@ export const MetricoolCard = ({
   // Nella scheda cliente nuova: carta bianca e numeri neri, senza i colori pastello per tipo.
   if (inScheda) {
     return (
-      <div className={`flex flex-col justify-center rounded-xl border border-[#DCD8CE] bg-white ${size === 'sm' ? 'px-3.5 py-3' : 'p-4'} ${className}`}>
+      <div className={`flex flex-col justify-center rounded-xl border border-[#DEDAD0] bg-white ${size === 'sm' ? 'px-3.5 py-3' : 'p-4'} ${className}`}>
         <div className="mb-1 flex items-center justify-between gap-2">
-          <span className="flex min-w-0 items-center gap-1 text-xs font-medium text-[#5F626B]"><span className="truncate">{title}</span><Spiega label={title} /></span>
-          {Icon && <Icon size={14} className="shrink-0 text-[#7E818A]" aria-hidden />}
+          <span className="flex min-w-0 items-center gap-1 text-xs font-medium text-[#5A5850]"><span className="truncate">{title}</span><Spiega label={title} /></span>
+          {Icon && <Icon size={14} className="shrink-0 text-[#77746B]" aria-hidden />}
         </div>
         <div className="flex items-baseline gap-2">
-          <span className={`${size === 'sm' ? 'text-lg' : 'text-2xl'} font-semibold tabular-nums tracking-tight text-[#141518]`}>{formatNumber(value)}</span>
+          <span className={`${size === 'sm' ? 'text-lg' : 'text-2xl'} font-semibold tabular-nums tracking-tight text-[#0F0F0D]`}>{formatNumber(value)}</span>
           {trend && (
             <span className={`text-xs font-semibold ${trend.isPositive ? 'text-[#1F8A5B]' : 'text-[#C4442A]'}`}>
               {trend.isPositive ? '+' : ''}{trend.value}%

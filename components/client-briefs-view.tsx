@@ -47,7 +47,7 @@ const SEZIONI: { titolo: string; aiuto: string; campi: { k: ClientBriefTextField
     },
 ];
 
-const campo = 'w-full rounded-[10px] border border-[#DCD8CE] bg-[#FAF9F5] px-3 py-2 text-sm text-[#141518] placeholder:text-[#7E818A] focus:border-[#141518] focus:outline-none';
+const campo = 'w-full rounded-[10px] border border-[#DEDAD0] bg-[#FAF9F5] px-3 py-2 text-sm text-[#0F0F0D] placeholder:text-[#77746B] focus:border-[#0F0F0D] focus:outline-none';
 
 /** I brief del cliente: richiesta di una nuova lavorazione (dettagliata come il brief del team) e stato di quelle già inviate. */
 export function ClientBriefsView({ clientId }: { clientId: string }) {
@@ -102,16 +102,16 @@ export function ClientBriefsView({ clientId }: { clientId: string }) {
     return (
         <div className="mx-auto flex w-full max-w-[1520px] flex-col gap-6 px-4 py-6 sm:px-8 sm:py-8 xl:px-12">
             <header>
-                <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-[#141518]">Chiedi una lavorazione</h1>
-                <p className="mt-1 text-sm text-[#5F626B]">Servono solo titolo e obiettivo. Più dettagli aggiungi, meno domande ti faremo dopo.</p>
+                <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-[#0F0F0D]">Chiedi una lavorazione</h1>
+                <p className="mt-1 text-sm text-[#5A5850]">Servono solo titolo e obiettivo. Più dettagli aggiungi, meno domande ti faremo dopo.</p>
             </header>
 
             <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-                <form onSubmit={submit} className="min-w-0 rounded-2xl border border-[#DCD8CE] bg-white">
+                <form onSubmit={submit} className="min-w-0 rounded-2xl border border-[#DEDAD0] bg-white">
                     <fieldset className="grid gap-4 p-5 sm:p-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
                         <legend className="sr-only">La richiesta</legend>
                         <div className="space-y-4">
-                            <h2 className="text-base font-semibold text-[#141518]">La richiesta</h2>
+                            <h2 className="text-base font-semibold text-[#0F0F0D]">La richiesta</h2>
                             <div className="space-y-1.5">
                                 <Label htmlFor="brief-title">Titolo</Label>
                                 <Input id="brief-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} required placeholder="Es. Video di presentazione nuova gamma" />
@@ -141,19 +141,19 @@ export function ClientBriefsView({ clientId }: { clientId: string }) {
                         <fieldset className="border-t border-[#ECE9E1] p-5 sm:p-6">
                             <legend className="sr-only">Cosa serve</legend>
                             <div className="mb-4 flex flex-wrap items-baseline gap-x-3">
-                                <h2 className="text-base font-semibold text-[#141518]">Cosa serve</h2>
-                                <p className="text-xs text-[#5F626B]">Scegli uno o più servizi{serviceIds.length ? ` · ${serviceIds.length} scelt${serviceIds.length === 1 ? 'o' : 'i'}` : ''}</p>
+                                <h2 className="text-base font-semibold text-[#0F0F0D]">Cosa serve</h2>
+                                <p className="text-xs text-[#5A5850]">Scegli uno o più servizi{serviceIds.length ? ` · ${serviceIds.length} scelt${serviceIds.length === 1 ? 'o' : 'i'}` : ''}</p>
                             </div>
                             <div className="gap-x-6 md:columns-2 2xl:columns-3">
                                 {groups.map((g) => (
                                     <div key={g.id} className="mb-5 min-w-0 break-inside-avoid space-y-2">
-                                        <p className="text-xs font-semibold text-[#5F626B]">{g.name}</p>
+                                        <p className="text-xs font-semibold text-[#5A5850]">{g.name}</p>
                                         <div className="flex flex-wrap gap-1.5">
                                             {g.services.map((sv) => {
                                                 const on = serviceIds.includes(sv.id);
                                                 return (
                                                     <button key={sv.id} type="button" aria-pressed={on} onClick={() => toggleService(sv.id)}
-                                                        className={`rounded-full border px-2.5 py-1 text-[13px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#141518] ${on ? 'border-[#141518] bg-[#141518] text-white' : 'border-[#DCD8CE] bg-[#FAF9F5] text-[#141518] hover:border-[#7E818A]'}`}>
+                                                        className={`rounded-full border px-2.5 py-1 text-[13px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0F0F0D] ${on ? 'border-[#0F0F0D] bg-[#0F0F0D] text-white' : 'border-[#DEDAD0] bg-[#FAF9F5] text-[#0F0F0D] hover:border-[#77746B]'}`}>
                                                         {on && <Check className="mr-1 inline h-3 w-3" aria-hidden />}{sv.name}
                                                     </button>
                                                 );
@@ -172,8 +172,8 @@ export function ClientBriefsView({ clientId }: { clientId: string }) {
                                 <fieldset key={sez.titolo} className="min-w-0 space-y-4 border-b border-[#ECE9E1] p-5 last:border-b-0 sm:p-6 lg:border-b-0">
                                     <legend className="sr-only">{sez.titolo}</legend>
                                     <div>
-                                        <h2 className="text-base font-semibold text-[#141518]">{sez.titolo} <span className="text-xs font-normal text-[#7E818A]">facoltativo</span></h2>
-                                        <p className="text-xs text-[#5F626B]">{sez.aiuto}{n ? ` · ${n} compilat${n === 1 ? 'o' : 'i'}` : ''}</p>
+                                        <h2 className="text-base font-semibold text-[#0F0F0D]">{sez.titolo} <span className="text-xs font-normal text-[#77746B]">facoltativo</span></h2>
+                                        <p className="text-xs text-[#5A5850]">{sez.aiuto}{n ? ` · ${n} compilat${n === 1 ? 'o' : 'i'}` : ''}</p>
                                     </div>
                                     {sez.campi.map((c) => (
                                         <div key={c.k} className="space-y-1.5">
@@ -193,28 +193,28 @@ export function ClientBriefsView({ clientId }: { clientId: string }) {
                             {sending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}Invia richiesta
                         </Button>
                         {message
-                            ? <p role="status" className="text-sm text-[#5F626B]">{message}</p>
-                            : (!title.trim() || !request.trim()) && <p className="text-xs text-[#7E818A]">Compila titolo e obiettivo per inviare</p>}
+                            ? <p role="status" className="text-sm text-[#5A5850]">{message}</p>
+                            : (!title.trim() || !request.trim()) && <p className="text-xs text-[#77746B]">Compila titolo e obiettivo per inviare</p>}
                     </div>
                 </form>
 
                 <aside className="min-w-0 space-y-3 lg:sticky lg:top-6">
-                    <h2 className="text-base font-semibold text-[#141518]">Le tue richieste{items?.length ? <span className="ml-1.5 text-xs font-normal text-[#7E818A]">{items.length}</span> : null}</h2>
-                    {error && <p className="flex items-center gap-2 text-sm text-[#5F626B]"><AlertCircle className="h-4 w-4" />{error}</p>}
-                    {!items && !error && <Loader2 className="h-5 w-5 animate-spin text-[#7E818A]" />}
-                    {items && items.length === 0 && <p className="rounded-2xl border border-dashed border-[#DCD8CE] p-4 text-sm text-[#5F626B]">Non hai ancora inviato richieste. Quelle che invii compaiono qui con il loro stato.</p>}
+                    <h2 className="text-base font-semibold text-[#0F0F0D]">Le tue richieste{items?.length ? <span className="ml-1.5 text-xs font-normal text-[#77746B]">{items.length}</span> : null}</h2>
+                    {error && <p className="flex items-center gap-2 text-sm text-[#5A5850]"><AlertCircle className="h-4 w-4" />{error}</p>}
+                    {!items && !error && <Loader2 className="h-5 w-5 animate-spin text-[#77746B]" />}
+                    {items && items.length === 0 && <p className="rounded-2xl border border-dashed border-[#DEDAD0] p-4 text-sm text-[#5A5850]">Non hai ancora inviato richieste. Quelle che invii compaiono qui con il loro stato.</p>}
                     <div className="space-y-2 lg:max-h-[calc(100vh-10rem)] lg:overflow-y-auto">
                         {items?.map((b) => (
-                            <article key={b.id} className="rounded-2xl border border-[#DCD8CE] bg-white p-4">
+                            <article key={b.id} className="rounded-2xl border border-[#DEDAD0] bg-white p-4">
                                 <div className="flex items-start justify-between gap-2">
-                                    <h3 className="min-w-0 text-sm font-semibold text-[#141518]">{b.title}</h3>
+                                    <h3 className="min-w-0 text-sm font-semibold text-[#0F0F0D]">{b.title}</h3>
                                     <Badge variant={b.status === 'Consegnato' ? 'default' : 'secondary'} className="shrink-0">{STATUS_LABEL[b.status] || b.status}</Badge>
                                 </div>
-                                <p className="mt-1 text-xs text-[#7E818A]">
+                                <p className="mt-1 text-xs text-[#77746B]">
                                     {b.createdAt ? `Inviata il ${new Date(b.createdAt).toLocaleDateString('it-IT')}` : ''}
                                     {b.deadline ? ` · entro il ${new Date(b.deadline).toLocaleDateString('it-IT')}` : ''}
                                 </p>
-                                {b.request && <p className="mt-2 line-clamp-3 whitespace-pre-wrap text-sm text-[#5F626B]">{b.request}</p>}
+                                {b.request && <p className="mt-2 line-clamp-3 whitespace-pre-wrap text-sm text-[#5A5850]">{b.request}</p>}
                             </article>
                         ))}
                     </div>

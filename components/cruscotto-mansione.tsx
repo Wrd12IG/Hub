@@ -20,11 +20,11 @@ import { ClientMark } from '@/components/client-mark';
  *    i propri task e le riprese in calendario.
  */
 
-const card = 'rounded-2xl border border-[#DCD8CE] bg-white text-[#141518]';
+const card = 'rounded-2xl border border-[#DEDAD0] bg-white text-[#0F0F0D]';
 const link = 'text-sm font-semibold text-[#8A6A00] hover:underline';
 const STATE: Record<string, { label: string; tone: string }> = {
-    up: { label: 'In crescita', tone: 'text-[#1F8A5B]' }, flat: { label: 'Stabile', tone: 'text-[#5F626B]' },
-    down: { label: 'In calo', tone: 'text-[#C4442A]' }, unknown: { label: 'Dati insufficienti', tone: 'text-[#7E818A]' },
+    up: { label: 'In crescita', tone: 'text-[#1F8A5B]' }, flat: { label: 'Stabile', tone: 'text-[#5A5850]' },
+    down: { label: 'In calo', tone: 'text-[#C4442A]' }, unknown: { label: 'Dati insufficienti', tone: 'text-[#77746B]' },
 };
 
 function dateHeading(now: Date): string {
@@ -39,15 +39,15 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 
 function Header({ now, kicker, title, tiles }: { now: Date; kicker: string; title: string; tiles: { label: string; value: string; sub: string; href: string }[] }) {
     return (
-        <header data-paper-keep className="bg-[#141518] px-8 py-7 text-[#F3F1EB]">
+        <header data-paper-keep className="bg-[#0F0F0D] px-8 py-7 text-[#F3F1EA]">
             <div className="flex max-w-3xl flex-col gap-2">
-                <span className="text-sm text-[#B9BBC2]">{dateHeading(now)} · {kicker}</span>
+                <span className="text-sm text-[#B8B5AC]">{dateHeading(now)} · {kicker}</span>
                 <h1 className="text-2xl font-semibold leading-[1.15] tracking-[-0.8px] text-white sm:text-[28px]">{title}</h1>
             </div>
             <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
                 {tiles.map((t) => {
-                    const body = (<><span className="text-xs font-semibold text-[#B9BBC2]">{t.label}</span><span className="text-3xl font-semibold leading-none tracking-tight text-white">{t.value}</span><span className="min-h-[1rem] text-xs text-[#7E818A]">{t.sub}</span></>);
-                    const cls = 'flex flex-col gap-1.5 rounded-[14px] border border-[#2B2D33] bg-[#1C1E23] px-[18px] py-4 hover:border-[#5F626B]';
+                    const body = (<><span className="text-xs font-semibold text-[#B8B5AC]">{t.label}</span><span className="text-3xl font-semibold leading-none tracking-tight text-white">{t.value}</span><span className="min-h-[1rem] text-xs text-[#77746B]">{t.sub}</span></>);
+                    const cls = 'flex flex-col gap-1.5 rounded-[14px] border border-[#2A2A26] bg-[#1C1C19] px-[18px] py-4 hover:border-[#5A5850]';
                     return t.href.startsWith('#') ? <a key={t.label} href={t.href} className={cls}>{body}</a> : <Link key={t.label} href={t.href} className={cls}>{body}</Link>;
                 })}
             </div>
@@ -59,7 +59,7 @@ function SectionHead({ title, hint, right }: { title: string; hint?: string; rig
     return (
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-[#ECE9E1] px-5 py-4">
             <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
-            {hint && <span className="text-sm text-[#5F626B]">{hint}</span>}
+            {hint && <span className="text-sm text-[#5A5850]">{hint}</span>}
             {right && <span className="ml-auto">{right}</span>}
         </div>
     );
@@ -109,7 +109,7 @@ export function AccountCruscotto({ data, now, userId }: { data: CruscottoPayload
                 <div className="flex min-w-0 flex-col gap-5">
                     <section id="i-tuoi-clienti" aria-label="I tuoi clienti" className={cn(card, 'overflow-hidden')}>
                         <SectionHead title={scoped ? 'I tuoi clienti' : 'Tutti i clienti'} hint={data ? `come vanno a ${data.monthLabel.toLowerCase()} e cosa aspetta` : undefined} right={<Link href="/clienti" className={link}>Clienti</Link>} />
-                        {!data && <p className="px-5 py-6 text-sm text-[#5F626B]">Sto leggendo…</p>}
+                        {!data && <p className="px-5 py-6 text-sm text-[#5A5850]">Sto leggendo…</p>}
                         {sorted.map((r) => {
                             const w = watch.find((x) => x.clientId === r.id);
                             const st = STATE[r.state ?? 'unknown'];
@@ -127,8 +127,8 @@ export function AccountCruscotto({ data, now, userId }: { data: CruscottoPayload
                                             <span className="text-sm font-semibold">{r.name}</span>
                                             <span className={cn('text-xs font-semibold', st.tone)}>{st.label}</span>
                                         </span>
-                                        <span className="text-sm leading-snug text-[#3E424D]">{w?.why ?? r.headline ?? 'Nessuna fotografia del mese.'}</span>
-                                        {bits.length > 0 && <span className="text-xs text-[#5F626B]">{bits.join(' · ')}</span>}
+                                        <span className="text-sm leading-snug text-[#3F3D38]">{w?.why ?? r.headline ?? 'Nessuna fotografia del mese.'}</span>
+                                        {bits.length > 0 && <span className="text-xs text-[#5A5850]">{bits.join(' · ')}</span>}
                                     </span>
                                     {w && <span className="rounded-full bg-[#FBEFEC] px-2 py-0.5 text-xs font-bold text-[#C4442A]">da guardare</span>}
                                 </Link>
@@ -140,30 +140,30 @@ export function AccountCruscotto({ data, now, userId }: { data: CruscottoPayload
                 <aside className="flex flex-col gap-5">
                     <section id="post-fermi" aria-label="Post fermi" className={cn(card, 'flex flex-col gap-3 px-5 py-4')}>
                         <div className="flex items-baseline justify-between"><h2 className="text-base font-semibold">Post fermi</h2><Link href="/editorial-plan/approvazioni" className={link}>Approvazioni</Link></div>
-                        {data && pending.length === 0 && <p className="text-sm text-[#5F626B]">Nessun post aspetta i tuoi clienti.</p>}
+                        {data && pending.length === 0 && <p className="text-sm text-[#5A5850]">Nessun post aspetta i tuoi clienti.</p>}
                         {pending.slice(0, 6).map((p) => {
                             const days = p.oldest ? Math.floor((now.getTime() - Date.parse(p.oldest)) / 86_400_000) : null;
                             return (
                                 <div key={p.clientId} className="flex items-center justify-between gap-3">
                                     <span className="flex min-w-0 flex-col">
                                         <Link href={`/clienti/${p.clientId}`} className="truncate text-sm font-semibold hover:underline">{p.name}</Link>
-                                        <span className="text-xs text-[#5F626B]">{p.requested ? `${p.requested} dal cliente` : ''}{p.requested && p.changes ? ' · ' : ''}{p.changes ? `${p.changes} con modifiche` : ''}</span>
+                                        <span className="text-xs text-[#5A5850]">{p.requested ? `${p.requested} dal cliente` : ''}{p.requested && p.changes ? ' · ' : ''}{p.changes ? `${p.changes} con modifiche` : ''}</span>
                                     </span>
-                                    {days !== null && <span className={cn('shrink-0 text-xs font-semibold', days >= 3 ? 'text-[#C4442A]' : 'text-[#5F626B]')}>{days === 0 ? 'oggi' : `${days} g`}</span>}
+                                    {days !== null && <span className={cn('shrink-0 text-xs font-semibold', days >= 3 ? 'text-[#C4442A]' : 'text-[#5A5850]')}>{days === 0 ? 'oggi' : `${days} g`}</span>}
                                 </div>
                             );
                         })}
                     </section>
 
                     <section id="task-fermi" aria-label="Task fermi dal cliente" className={cn(card, 'flex flex-col gap-3 px-5 py-4')}>
-                        <div className="flex items-baseline justify-between"><h2 className="text-base font-semibold">Fermi dal cliente</h2><span className="text-xs text-[#5F626B]">{waiting.length} task</span></div>
-                        {!isLoadingWorkData && waiting.length === 0 && <p className="text-sm text-[#5F626B]">Nessun task aspetta i tuoi clienti da più di tre giorni.</p>}
+                        <div className="flex items-baseline justify-between"><h2 className="text-base font-semibold">Fermi dal cliente</h2><span className="text-xs text-[#5A5850]">{waiting.length} task</span></div>
+                        {!isLoadingWorkData && waiting.length === 0 && <p className="text-sm text-[#5A5850]">Nessun task aspetta i tuoi clienti da più di tre giorni.</p>}
                         {waiting.slice(0, 6).map((t) => {
                             const days = waitingDays(t, now);
                             return (
                                 <Link key={t.id} href={`/lavoro?taskId=${t.id}`} className="grid grid-cols-[44px_minmax(0,1fr)] items-start gap-3 hover:underline">
                                     <span className={cn('text-sm font-semibold', (days ?? 0) >= 10 ? 'text-[#C4442A]' : 'text-[#8A6A00]')}>{days === null ? '—' : `${days} g`}</span>
-                                    <span className="flex min-w-0 flex-col"><span className="truncate text-sm font-semibold">{t.title}</span><span className="truncate text-xs text-[#5F626B]">{clientsById[t.clientId]?.name ?? ''}</span></span>
+                                    <span className="flex min-w-0 flex-col"><span className="truncate text-sm font-semibold">{t.title}</span><span className="truncate text-xs text-[#5A5850]">{clientsById[t.clientId]?.name ?? ''}</span></span>
                                 </Link>
                             );
                         })}
@@ -171,20 +171,20 @@ export function AccountCruscotto({ data, now, userId }: { data: CruscottoPayload
 
                     <section aria-label="Risposte dei clienti" className={cn(card, 'px-5 py-4')}>
                         <h2 className="mb-1 text-base font-semibold">Risposte dei tuoi clienti, ultime 48 ore</h2>
-                        {data && recent.length === 0 && <p className="py-2 text-sm text-[#5F626B]">Nessuna risposta.</p>}
+                        {data && recent.length === 0 && <p className="py-2 text-sm text-[#5A5850]">Nessuna risposta.</p>}
                         {recent.map((r, i) => (
                             <div key={`${r.clientId}-${i}`} className="grid grid-cols-[10px_minmax(0,1fr)] items-start gap-2.5 border-b border-[#ECE9E1] py-2 last:border-b-0">
-                                <span className={cn('mt-1.5 h-2 w-2 rounded-full', r.status === 'approved' ? 'bg-[#F5C518]' : 'bg-[#2B2D33]')} />
-                                <span className="text-sm leading-snug"><b className="font-semibold">{r.name}</b>{r.status === 'approved' ? ' ha approvato ' : ' ha chiesto una modifica a '}<span className="text-[#3E424D]">«{r.topic}»</span></span>
+                                <span className={cn('mt-1.5 h-2 w-2 rounded-full', r.status === 'approved' ? 'bg-[#FFD21F]' : 'bg-[#2A2A26]')} />
+                                <span className="text-sm leading-snug"><b className="font-semibold">{r.name}</b>{r.status === 'approved' ? ' ha approvato ' : ' ha chiesto una modifica a '}<span className="text-[#3F3D38]">«{r.topic}»</span></span>
                             </div>
                         ))}
                     </section>
 
                     {mailDate && data && currentUser?.role === 'Amministratore' && (
                         <section aria-label="Mail KPI" className={cn(card, 'flex flex-col gap-1 px-5 py-4')}>
-                            <span className="text-xs text-[#7E818A]">{dayHeading(localDay(mailDate))}</span>
+                            <span className="text-xs text-[#77746B]">{dayHeading(localDay(mailDate))}</span>
                             <span className="text-sm font-semibold">Parte la mail mensile dei KPI</span>
-                            {(() => { const miss = data.mail.missingProfile.filter((c) => has(c.id)); return miss.length ? <span className="text-xs font-semibold text-[#C4442A]">senza profilo: {miss.map((c) => c.name).join(', ')}</span> : <span className="text-xs text-[#5F626B]">i tuoi clienti hanno tutti un profilo</span>; })()}
+                            {(() => { const miss = data.mail.missingProfile.filter((c) => has(c.id)); return miss.length ? <span className="text-xs font-semibold text-[#C4442A]">senza profilo: {miss.map((c) => c.name).join(', ')}</span> : <span className="text-xs text-[#5A5850]">i tuoi clienti hanno tutti un profilo</span>; })()}
                         </section>
                     )}
                 </aside>
@@ -236,10 +236,10 @@ export function ProduzioneCruscotto({ data, now, userId, mansione }: { data: Cru
                         <span className="truncate text-sm font-semibold">{i.topic || 'Senza titolo'}</span>
                         {mineTask && <span className="shrink-0 rounded bg-[#FFF6D1] px-1.5 text-[11px] font-bold text-[#8A6A00]">tuo</span>}
                     </span>
-                    <span className="truncate text-xs text-[#5F626B]"><b className="font-semibold text-[#141518]">{client?.name ?? ''}</b> · {i.format || 'formato?'}{!showComment && (isVideoFormat(i.format) ? !i.hasVideo : !i.hasMedia) ? ` · manca ${isVideoFormat(i.format) ? 'il video' : 'la grafica'}` : ''}{!i.hasCopy ? ' · manca il testo' : ''}</span>
+                    <span className="truncate text-xs text-[#5A5850]"><b className="font-semibold text-[#0F0F0D]">{client?.name ?? ''}</b> · {i.format || 'formato?'}{!showComment && (isVideoFormat(i.format) ? !i.hasVideo : !i.hasMedia) ? ` · manca ${isVideoFormat(i.format) ? 'il video' : 'la grafica'}` : ''}{!i.hasCopy ? ' · manca il testo' : ''}</span>
                     {showComment && i.comment && <span className="text-xs leading-snug text-[#C4442A]">«{i.comment}»</span>}
                 </span>
-                <span className={cn('whitespace-nowrap text-xs font-semibold', n <= 1 ? 'text-[#C4442A]' : 'text-[#5F626B]')}>{i.publicationDate ? `esce ${whenLabel(i.publicationDate, today)}` : ''}</span>
+                <span className={cn('whitespace-nowrap text-xs font-semibold', n <= 1 ? 'text-[#C4442A]' : 'text-[#5A5850]')}>{i.publicationDate ? `esce ${whenLabel(i.publicationDate, today)}` : ''}</span>
             </Link>
         );
     };
@@ -257,18 +257,18 @@ export function ProduzioneCruscotto({ data, now, userId, mansione }: { data: Cru
                 <div className="flex min-w-0 flex-col gap-5">
                     <section id="modifiche" aria-label="Modifiche chieste dai clienti" className={cn(card, 'overflow-hidden')}>
                         <SectionHead title="Modifiche chieste dai clienti" hint={isCreator ? 'su reel e video' : 'su post, caroselli e storie'} right={<Link href="/editorial-plan" className={link}>Piano editoriale</Link>} />
-                        {!data && <p className="px-5 py-5 text-sm text-[#5F626B]">Sto leggendo…</p>}
-                        {data && changes.length === 0 && <p className="px-5 py-5 text-sm text-[#5F626B]">Nessuna modifica da fare.</p>}
+                        {!data && <p className="px-5 py-5 text-sm text-[#5A5850]">Sto leggendo…</p>}
+                        {data && changes.length === 0 && <p className="px-5 py-5 text-sm text-[#5A5850]">Nessuna modifica da fare.</p>}
                         {changes.slice(0, 10).map((i) => itemRow(i, true))}
                     </section>
 
                     <section id="da-preparare" aria-label="Da preparare" className={cn(card, 'overflow-hidden')}>
                         <SectionHead title="Da preparare" hint={`contenuti dei prossimi 14 giorni senza ${what}, per giorno di uscita`} />
-                        {!data && <p className="px-5 py-5 text-sm text-[#5F626B]">Sto leggendo…</p>}
+                        {!data && <p className="px-5 py-5 text-sm text-[#5A5850]">Sto leggendo…</p>}
                         {data && queue.length === 0 && <p className="px-5 py-5 text-sm font-semibold text-[#1F8A5B]">Tutti i contenuti dei prossimi 14 giorni hanno {isCreator ? 'il video' : 'la grafica'}.</p>}
                         {byDay.map((g) => (
                             <div key={g.day}>
-                                <div className="border-b border-[#ECE9E1] bg-[#FAF9F5] px-5 py-2 text-xs font-bold text-[#7E818A]">{dayHeading(g.day)} · {plural(g.items.length, 'contenuto', 'contenuti')}</div>
+                                <div className="border-b border-[#ECE9E1] bg-[#FAF9F5] px-5 py-2 text-xs font-bold text-[#77746B]">{dayHeading(g.day)} · {plural(g.items.length, 'contenuto', 'contenuti')}</div>
                                 {g.items.map((i) => itemRow(i, false))}
                             </div>
                         ))}
@@ -278,11 +278,11 @@ export function ProduzioneCruscotto({ data, now, userId, mansione }: { data: Cru
                 <aside className="flex flex-col gap-5">
                     <section aria-label="I tuoi task" className={cn(card, 'flex flex-col gap-3 px-5 py-4')}>
                         <div className="flex items-baseline justify-between"><h2 className="text-base font-semibold">I tuoi task da chiudere</h2><Link href="/oggi" className={link}>Oggi</Link></div>
-                        {!isLoadingWorkData && due === 0 && <p className="text-sm text-[#5F626B]">Niente di scaduto né in scadenza oggi.</p>}
+                        {!isLoadingWorkData && due === 0 && <p className="text-sm text-[#5A5850]">Niente di scaduto né in scadenza oggi.</p>}
                         {[...tasks.overdue, ...tasks.today].slice(0, 6).map((t) => (
                             <Link key={t.id} href={`/lavoro?taskId=${t.id}`} className="flex min-w-0 flex-col hover:underline">
                                 <span className="truncate text-sm font-semibold">{t.title}</span>
-                                <span className={cn('truncate text-xs', tasks.overdue.includes(t) ? 'text-[#C4442A]' : 'text-[#5F626B]')}>{clientsById[t.clientId]?.name ?? ''} · {tasks.overdue.includes(t) ? 'scaduto' : 'oggi'}</span>
+                                <span className={cn('truncate text-xs', tasks.overdue.includes(t) ? 'text-[#C4442A]' : 'text-[#5A5850]')}>{clientsById[t.clientId]?.name ?? ''} · {tasks.overdue.includes(t) ? 'scaduto' : 'oggi'}</span>
                             </Link>
                         ))}
                         {due > 6 && <Link href="/oggi" className={cn(link, 'text-xs')}>e altri {due - 6}</Link>}
@@ -290,7 +290,7 @@ export function ProduzioneCruscotto({ data, now, userId, mansione }: { data: Cru
 
                     <section id="rifiutati" aria-label="Rifiutati" className={cn(card, 'flex flex-col gap-3 px-5 py-4')}>
                         <h2 className="text-base font-semibold">Tornati indietro</h2>
-                        {!isLoadingWorkData && rejected.length === 0 && <p className="text-sm text-[#5F626B]">Nessun task rifiutato da rifare.</p>}
+                        {!isLoadingWorkData && rejected.length === 0 && <p className="text-sm text-[#5A5850]">Nessun task rifiutato da rifare.</p>}
                         {rejected.slice(0, 5).map((t) => (
                             <Link key={t.id} href={`/lavoro?taskId=${t.id}`} className="flex min-w-0 flex-col hover:underline">
                                 <span className="truncate text-sm font-semibold">{t.title}</span>
@@ -301,11 +301,11 @@ export function ProduzioneCruscotto({ data, now, userId, mansione }: { data: Cru
 
                     <section aria-label="In calendario" className={cn(card, 'flex flex-col gap-3 px-5 py-4')}>
                         <div className="flex items-baseline justify-between"><h2 className="text-base font-semibold">{isCreator ? 'Riprese e attività' : 'In calendario'}</h2><Link href="/calendario" className={link}>Calendario</Link></div>
-                        {agenda.length === 0 && <p className="text-sm text-[#5F626B]">Niente in calendario nei prossimi sette giorni.</p>}
+                        {agenda.length === 0 && <p className="text-sm text-[#5A5850]">Niente in calendario nei prossimi sette giorni.</p>}
                         {agenda.slice(0, 7).map((a) => (
                             <Link key={a.id} href={`/calendario?day=${a.day}`} className="grid grid-cols-[64px_minmax(0,1fr)] items-start gap-3 hover:underline">
-                                <span className="text-xs font-semibold text-[#5F626B]">{whenLabel(a.day, today)}</span>
-                                <span className="flex min-w-0 flex-col"><span className="truncate text-sm font-semibold">{a.title}</span><span className="truncate text-xs text-[#5F626B]">{[a.clientIds.map((id) => clientsById[id]?.name).filter(Boolean)[0], a.when].filter(Boolean).join(' · ')}</span></span>
+                                <span className="text-xs font-semibold text-[#5A5850]">{whenLabel(a.day, today)}</span>
+                                <span className="flex min-w-0 flex-col"><span className="truncate text-sm font-semibold">{a.title}</span><span className="truncate text-xs text-[#5A5850]">{[a.clientIds.map((id) => clientsById[id]?.name).filter(Boolean)[0], a.when].filter(Boolean).join(' · ')}</span></span>
                             </Link>
                         ))}
                     </section>

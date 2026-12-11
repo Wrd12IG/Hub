@@ -454,13 +454,13 @@ function LeadFormBuilder({ config, onChange }: { config: LeadFormConfig; onChang
                     {META_QUESTION_TYPES.find(t => t.value === q.type)?.label.replace(/^[^\w]+/, '') ?? q.label}
                     {q.required && <span style={{ color: '#f87171' }}> *</span>}
                   </label>
-                  <div style={{ padding: '0.6rem 0.8rem', background: '#f0f2f5', borderRadius: '8px', fontSize: '0.85rem', color: '#8a8d96' }}>—</div>
+                  <div style={{ padding: '0.6rem 0.8rem', background: '#f0f2f5', borderRadius: '8px', fontSize: '0.85rem', color: '#8C897F' }}>—</div>
                 </div>
               ))}
               <button style={{ width: '100%', padding: '0.8rem', background: '#1877f2', border: 'none', borderRadius: '8px', color: 'var(--text-primary)', fontWeight: 700, marginTop: '0.5rem', cursor: 'pointer', fontSize: '0.9rem' }}>
                 {config.ctaLabel.replaceAll('_', ' ')}
               </button>
-              <p style={{ fontSize: '0.68rem', color: '#8a8d96', textAlign: 'center', marginTop: '0.75rem' }}>
+              <p style={{ fontSize: '0.68rem', color: '#8C897F', textAlign: 'center', marginTop: '0.75rem' }}>
                 Cliccando accetti la <a href={config.privacyPolicyUrl || '#'} style={{ color: '#1877f2' }}>Privacy Policy</a>
               </p>
             </div>

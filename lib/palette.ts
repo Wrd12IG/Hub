@@ -6,8 +6,8 @@
  * la cambia per le volte successive.
  */
 
-/** Otto colori distinguibili fra loro sulla carta (#F3F1EB) e sul bianco. */
-export const DEFAULT_PALETTE = ['#F5C518', '#2E63E8', '#0E8A7E', '#7B4FE0', '#C4442A', '#F97316', '#D63384', '#64748B'];
+/** Otto colori distinguibili fra loro sulla carta (#F3F1EA) e sul bianco. */
+export const DEFAULT_PALETTE = ['#FFD21F', '#2E63E8', '#0E8A7E', '#7B4FE0', '#C4442A', '#F97316', '#D63384', '#64748B'];
 
 export const MAX_PALETTE = 10;
 

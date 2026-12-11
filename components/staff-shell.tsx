@@ -20,7 +20,7 @@ import { LavoroNav } from '@/components/lavoro-nav';
 
 /*
  * La nuova interfaccia dello staff: sidebar scura a sei aree (+ Cruscotto in testa) e tema «carta» a destra.
- * I colori sono quelli dei mockup: Ink #141518, Graphite #2B2D33, Paper #F3F1EB, Amber #F5C518, bordo #DCD8CE.
+ * I colori sono quelli dei mockup: Ink #0F0F0D, Graphite #2A2A26, Paper #F3F1EA, Amber #FFD21F, bordo #DEDAD0.
  * Dentro, le pagine dell'Hub continuano a usare i loro token (bg-card, text-muted-foreground…): qui si ridefiniscono
  * sul contenitore in versione chiara, così una pagina vecchia dentro la nuova shell resta leggibile.
  */
@@ -33,7 +33,7 @@ const SUBMENU: Partial<Record<Area['id'], { href: string; label: string; match: 
     ],
 };
 
-const TONE: Record<Area['tone'], string> = { amber: '#F5C518', blue: '#2E63E8', violet: '#7B4FE0', neutral: '#B9BBC2' };
+const TONE: Record<Area['tone'], string> = { amber: '#FFD21F', blue: '#2E63E8', violet: '#7B4FE0', neutral: '#B8B5AC' };
 
 const ICONS: Record<Area['id'], React.ReactNode> = {
     cruscotto: <><rect x="3" y="3" width="8" height="8" rx="2" /><rect x="13" y="3" width="8" height="5" rx="2" /><rect x="13" y="11" width="8" height="10" rx="2" /><rect x="3" y="14" width="8" height="7" rx="2" /></>,
@@ -47,28 +47,28 @@ const ICONS: Record<Area['id'], React.ReactNode> = {
 
 /** Token chiari («carta») per i componenti shadcn dentro la shell: le pagine vecchie restano leggibili. */
 const PAPER_TOKENS: React.CSSProperties = {
-    ['--background' as any]: '40 25% 94%', ['--foreground' as any]: '225 9% 9%',
-    ['--card' as any]: '0 0% 100%', ['--card-foreground' as any]: '225 9% 9%',
-    ['--popover' as any]: '0 0% 100%', ['--popover-foreground' as any]: '225 9% 9%',
-    ['--muted' as any]: '40 20% 90%', ['--muted-foreground' as any]: '225 6% 39%',
-    ['--accent' as any]: '40 20% 90%', ['--accent-foreground' as any]: '225 9% 9%',
-    ['--border' as any]: '39 17% 84%', ['--input' as any]: '39 17% 84%', ['--ring' as any]: '47 91% 53%',
-    ['--primary' as any]: '47 91% 53%', ['--primary-foreground' as any]: '225 9% 9%',
-    ['--secondary' as any]: '40 20% 90%', ['--secondary-foreground' as any]: '225 9% 9%',
+    ['--background' as any]: '47 27% 93%', ['--foreground' as any]: '60 7% 5%',
+    ['--card' as any]: '0 0% 100%', ['--card-foreground' as any]: '60 7% 5%',
+    ['--popover' as any]: '0 0% 100%', ['--popover-foreground' as any]: '60 7% 5%',
+    ['--muted' as any]: '45 18% 89%', ['--muted-foreground' as any]: '48 6% 33%',
+    ['--accent' as any]: '45 18% 89%', ['--accent-foreground' as any]: '60 7% 5%',
+    ['--border' as any]: '43 18% 84%', ['--input' as any]: '43 18% 84%', ['--ring' as any]: '48 100% 56%',
+    ['--primary' as any]: '48 100% 56%', ['--primary-foreground' as any]: '60 7% 5%',
+    ['--secondary' as any]: '45 18% 89%', ['--secondary-foreground' as any]: '60 7% 5%',
     colorScheme: 'light',
 };
 
 /** Gli stessi token in versione scura, per il «Tema scuro» della nuova interfaccia (i colori fissi delle pagine nuove
  * li rimappa app/globals.css sotto html[data-paper-theme="dark"]). */
 const PAPER_TOKENS_DARK: React.CSSProperties = {
-    ['--background' as any]: '225 9% 8%', ['--foreground' as any]: '220 8% 93%',
-    ['--card' as any]: '225 9% 12%', ['--card-foreground' as any]: '220 8% 93%',
-    ['--popover' as any]: '225 9% 12%', ['--popover-foreground' as any]: '220 8% 93%',
-    ['--muted' as any]: '225 8% 17%', ['--muted-foreground' as any]: '225 5% 66%',
-    ['--accent' as any]: '225 8% 17%', ['--accent-foreground' as any]: '220 8% 93%',
-    ['--border' as any]: '225 8% 21%', ['--input' as any]: '225 8% 21%', ['--ring' as any]: '47 91% 53%',
-    ['--primary' as any]: '47 91% 53%', ['--primary-foreground' as any]: '225 9% 9%',
-    ['--secondary' as any]: '225 8% 17%', ['--secondary-foreground' as any]: '220 8% 93%',
+    ['--background' as any]: '60 6% 7%', ['--foreground' as any]: '47 27% 93%',
+    ['--card' as any]: '60 6% 10%', ['--card-foreground' as any]: '47 27% 93%',
+    ['--popover' as any]: '60 6% 10%', ['--popover-foreground' as any]: '47 27% 93%',
+    ['--muted' as any]: '60 5% 16%', ['--muted-foreground' as any]: '45 6% 61%',
+    ['--accent' as any]: '60 5% 16%', ['--accent-foreground' as any]: '47 27% 93%',
+    ['--border' as any]: '60 5% 19%', ['--input' as any]: '60 5% 19%', ['--ring' as any]: '48 100% 56%',
+    ['--primary' as any]: '48 100% 56%', ['--primary-foreground' as any]: '60 7% 5%',
+    ['--secondary' as any]: '60 5% 16%', ['--secondary-foreground' as any]: '47 27% 93%',
     colorScheme: 'dark',
 };
 
@@ -133,18 +133,18 @@ export function StaffShell({ children, switchOn, onSwitch }: { children: React.R
     const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
     return (
-        <div className="font-instrument flex min-h-screen w-full text-[#141518]" style={paperDark ? PAPER_TOKENS_DARK : PAPER_TOKENS}>
-            <nav aria-label="Aree" data-paper-sidebar className="sticky top-0 flex h-screen w-[232px] shrink-0 flex-col gap-1 bg-[#141518] px-3 py-[18px] text-[#F3F1EB]">
+        <div className="font-instrument flex min-h-screen w-full text-[#0F0F0D]" style={paperDark ? PAPER_TOKENS_DARK : PAPER_TOKENS}>
+            <nav aria-label="Aree" data-paper-sidebar className="sticky top-0 flex h-screen w-[232px] shrink-0 flex-col gap-1 bg-[#0F0F0D] px-3 py-[18px] text-[#F3F1EA]">
                 <div className="flex items-center justify-between px-2.5 pb-4 pt-1.5">
-                    <Link href="/cruscotto" className="text-base font-bold tracking-tight">W<span className="text-[#F5C518]">[r]</span>Digital</Link>
-                    <span className="text-[11px] font-semibold text-[#7E818A]">HUB</span>
+                    <Link href="/cruscotto" className="text-base font-bold tracking-tight">W<span className="text-[#FFD21F]">[r]</span>Digital</Link>
+                    <span className="text-[11px] font-semibold text-[#77746B]">HUB</span>
                 </div>
                 <button
                     type="button" onClick={() => setOpen(true)}
-                    className="mb-3 flex h-10 items-center justify-between rounded-[10px] border border-[#2B2D33] bg-[#1C1E23] px-3 text-[13px] text-[#B9BBC2] hover:bg-[#23252B] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#F5C518]"
+                    className="mb-3 flex h-10 items-center justify-between rounded-[10px] border border-[#2A2A26] bg-[#1C1C19] px-3 text-[13px] text-[#B8B5AC] hover:bg-[#232320] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#FFD21F]"
                 >
                     <span className="flex items-center gap-2"><Search className="h-[15px] w-[15px]" />Cerca o fai</span>
-                    <kbd className="font-instrument text-[11px] text-[#7E818A]">{isMac ? '⌘K' : 'Ctrl K'}</kbd>
+                    <kbd className="font-instrument text-[11px] text-[#77746B]">{isMac ? '⌘K' : 'Ctrl K'}</kbd>
                 </button>
                 {areas.map((a) => {
                     const isActive = active === a.id;
@@ -154,22 +154,22 @@ export function StaffShell({ children, switchOn, onSwitch }: { children: React.R
                             <Link
                                 href={a.href} aria-current={isActive && !sub ? 'page' : undefined}
                                 className={cn(
-                                    'flex h-[42px] items-center gap-2.5 rounded-[10px] px-3 text-sm focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#F5C518]',
-                                    isActive ? 'bg-[#2B2D33] font-semibold text-white' : 'font-medium text-[#B9BBC2] hover:bg-[#1C1E23] hover:text-white',
+                                    'flex h-[42px] items-center gap-2.5 rounded-[10px] px-3 text-sm focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#FFD21F]',
+                                    isActive ? 'bg-[#2A2A26] font-semibold text-white' : 'font-medium text-[#B8B5AC] hover:bg-[#1C1C19] hover:text-white',
                                 )}
                             >
                                 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={TONE[a.tone]} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{ICONS[a.id]}</svg>
                                 {a.label}
-                                {sub && <ChevronDown className={cn('ml-auto h-4 w-4 text-[#7E818A] transition-transform', isActive && 'rotate-180')} aria-hidden="true" />}
+                                {sub && <ChevronDown className={cn('ml-auto h-4 w-4 text-[#77746B] transition-transform', isActive && 'rotate-180')} aria-hidden="true" />}
                             </Link>
                             {/* Sotto-menu dell'area (Lavoro: Task e Calendario), aperto quando si è dentro l'area */}
                             {sub && isActive && (
-                                <div className="mb-1 ml-[22px] flex flex-col gap-0.5 border-l border-[#2B2D33] pl-3">
+                                <div className="mb-1 ml-[22px] flex flex-col gap-0.5 border-l border-[#2A2A26] pl-3">
                                     {sub.map((item) => {
                                         const on = item.match.some((m) => pathname === m || pathname.startsWith(`${m}/`) || pathname.startsWith(`${m}?`));
                                         return (
                                             <Link key={item.href} href={item.href} aria-current={on ? 'page' : undefined}
-                                                className={cn('flex h-8 items-center rounded-[8px] px-2.5 text-[13px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#F5C518]', on ? 'font-semibold text-white' : 'text-[#B9BBC2] hover:bg-[#1C1E23] hover:text-white')}>
+                                                className={cn('flex h-8 items-center rounded-[8px] px-2.5 text-[13px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#FFD21F]', on ? 'font-semibold text-white' : 'text-[#B8B5AC] hover:bg-[#1C1C19] hover:text-white')}>
                                                 {item.label}
                                             </Link>
                                         );
@@ -185,8 +185,8 @@ export function StaffShell({ children, switchOn, onSwitch }: { children: React.R
                     <Link
                         href="/chat" aria-current={pathname === '/chat' ? 'page' : undefined}
                         className={cn(
-                            'flex h-[42px] items-center gap-2.5 rounded-[10px] px-3 text-sm focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#F5C518]',
-                            pathname === '/chat' ? 'bg-[#2B2D33] font-semibold text-white' : 'font-medium text-[#B9BBC2] hover:bg-[#1C1E23] hover:text-white',
+                            'flex h-[42px] items-center gap-2.5 rounded-[10px] px-3 text-sm focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#FFD21F]',
+                            pathname === '/chat' ? 'bg-[#2A2A26] font-semibold text-white' : 'font-medium text-[#B8B5AC] hover:bg-[#1C1C19] hover:text-white',
                         )}
                     >
                         <MessageSquare className="h-[18px] w-[18px] text-[#1F8A5B]" aria-hidden="true" />
@@ -195,36 +195,36 @@ export function StaffShell({ children, switchOn, onSwitch }: { children: React.R
                     </Link>
                     <button
                         type="button" onClick={toggleDark} aria-pressed={paperDark}
-                        className="flex items-center justify-between gap-2 rounded-[10px] px-3 py-2 text-xs text-[#B9BBC2] hover:bg-[#1C1E23] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#F5C518]"
+                        className="flex items-center justify-between gap-2 rounded-[10px] px-3 py-2 text-xs text-[#B8B5AC] hover:bg-[#1C1C19] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#FFD21F]"
                     >
                         <span>{paperDark ? 'Tema chiaro' : 'Tema scuro'}</span>
-                        {paperDark ? <Sun className="h-4 w-4 text-[#F5C518]" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
+                        {paperDark ? <Sun className="h-4 w-4 text-[#FFD21F]" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
                     </button>
-                    <label className="flex cursor-pointer items-center justify-between gap-2 rounded-[10px] px-3 py-2 text-xs text-[#B9BBC2] hover:bg-[#1C1E23]">
+                    <label className="flex cursor-pointer items-center justify-between gap-2 rounded-[10px] px-3 py-2 text-xs text-[#B8B5AC] hover:bg-[#1C1C19]">
                         <span>Nuova interfaccia ovunque</span>
                         <input
                             type="checkbox" checked={switchOn} onChange={(e) => onSwitch(e.target.checked)}
-                            className="h-4 w-4 accent-[#F5C518]" aria-label="Usa la nuova interfaccia su tutte le pagine"
+                            className="h-4 w-4 accent-[#FFD21F]" aria-label="Usa la nuova interfaccia su tutte le pagine"
                         />
                     </label>
                     <div className="flex items-center gap-2.5 px-2.5 py-2">
-                        <Avatar className="h-[30px] w-[30px]"><AvatarImage src={getUserAvatar(currentUser)} alt="" /><AvatarFallback className="bg-[#F5C518] text-[11px] font-bold text-[#141518]">{getInitials(currentUser?.name ?? '?')}</AvatarFallback></Avatar>
+                        <Avatar className="h-[30px] w-[30px]"><AvatarImage src={getUserAvatar(currentUser)} alt="" /><AvatarFallback className="bg-[#FFD21F] text-[11px] font-bold text-[#0F0F0D]">{getInitials(currentUser?.name ?? '?')}</AvatarFallback></Avatar>
                         <span className="flex min-w-0 flex-col">
                             <span className="truncate text-[13px] font-semibold">{currentUser?.name}</span>
-                            <span className="truncate text-[11px] text-[#7E818A]">{currentUser?.role}</span>
+                            <span className="truncate text-[11px] text-[#77746B]">{currentUser?.role}</span>
                         </span>
                         {/* Le notifiche si leggono da qui: la campanella apre il pannello (stesso dell'interfaccia classica) */}
                         <NotificationCenter
                             trigger={
                                 <button
                                     type="button"
-                                    className="relative ml-auto grid h-8 w-8 shrink-0 place-items-center rounded-full text-[#B9BBC2] hover:bg-white/10 hover:text-white"
+                                    className="relative ml-auto grid h-8 w-8 shrink-0 place-items-center rounded-full text-[#B8B5AC] hover:bg-white/10 hover:text-white"
                                     aria-label={unread > 0 ? `${unread} notifiche non lette` : 'Notifiche'}
                                     title={unread > 0 ? `${unread} notifiche non lette` : 'Notifiche'}
                                 >
-                                    <Bell className={cn('h-4 w-4', unread > 0 && 'text-[#F5C518]')} />
+                                    <Bell className={cn('h-4 w-4', unread > 0 && 'text-[#FFD21F]')} />
                                     {unread > 0 && (
-                                        <span className="absolute -right-1 -top-1 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#F5C518] px-1 text-[10px] font-bold text-[#141518]">
+                                        <span className="absolute -right-1 -top-1 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#FFD21F] px-1 text-[10px] font-bold text-[#0F0F0D]">
                                             {unread > 99 ? '99+' : unread}
                                         </span>
                                     )}
@@ -235,11 +235,11 @@ export function StaffShell({ children, switchOn, onSwitch }: { children: React.R
                 </div>
             </nav>
 
-            <main className={cn('min-w-0 flex-1 bg-[#F3F1EB]', !(['/cruscotto', '/oggi', '/clienti', '/lavoro', '/contenuti', '/calendario', '/calendari', '/briefs'].includes(pathname) || pathname.startsWith('/clienti/')) && 'p-6 pb-24')}>
+            <main className={cn('min-w-0 flex-1 bg-[#F3F1EA]', !(['/cruscotto', '/oggi', '/clienti', '/lavoro', '/contenuti', '/calendario', '/calendari', '/briefs'].includes(pathname) || pathname.startsWith('/clienti/')) && 'p-6 pb-24')}>
                 {/* Le pagine classiche dell'area Lavoro (Progetti, Assenze, Elenco) non hanno il menu delle sezioni: glielo mette il contenitore */}
                 {['/projects', '/absences', '/tasks'].some((p) => pathname === p || pathname.startsWith(`${p}/`)) && <LavoroNav className="mb-4" />}
                 {hidesReports(currentUser) && isReportPath(pathname)
-                    ? <div className="p-8 text-sm text-[#5F626B]">I report dei clienti non sono nel tuo spazio. <Link href="/oggi" className="font-semibold text-[#8A6A00] hover:underline">Torna a Oggi</Link></div>
+                    ? <div className="p-8 text-sm text-[#5A5850]">I report dei clienti non sono nel tuo spazio. <Link href="/oggi" className="font-semibold text-[#8A6A00] hover:underline">Torna a Oggi</Link></div>
                     : children}
             <QuickActions onSearch={() => setOpen(true)} />
             </main>

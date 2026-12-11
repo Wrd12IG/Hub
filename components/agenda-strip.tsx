@@ -33,11 +33,11 @@ export function AgendaStrip({ now, userId, days = 7, compact = false, className 
         const clients = a.clientIds.map((id) => clientsById[id]?.name).filter(Boolean);
         return (
             <li key={a.id} className="flex items-center gap-3 py-1.5">
-                <span className="h-8 w-1 shrink-0 rounded-full" style={{ background: a.color ?? '#B9BBC2' }} aria-hidden="true" />
-                <span className="w-[88px] shrink-0 text-xs font-semibold text-[#5F626B]">{showDay ? `${fmtDay(a.startIso)} · ` : ''}{a.when}</span>
+                <span className="h-8 w-1 shrink-0 rounded-full" style={{ background: a.color ?? '#B8B5AC' }} aria-hidden="true" />
+                <span className="w-[88px] shrink-0 text-xs font-semibold text-[#5A5850]">{showDay ? `${fmtDay(a.startIso)} · ` : ''}{a.when}</span>
                 <span className="flex min-w-0 flex-col">
-                    <span className="flex items-center gap-2"><span className="truncate text-sm font-semibold">{a.title}</span>{a.calendarId && calById[a.calendarId] && <span className="shrink-0 rounded px-1.5 text-[11px] font-semibold" style={{ background: `${calById[a.calendarId].color ?? '#B9BBC2'}33`, color: '#141518' }}>{calById[a.calendarId].name}</span>}</span>
-                    {(clients.length > 0 || a.notes) && <span className="truncate text-xs text-[#5F626B]">{clients.join(', ')}{clients.length && a.notes ? ' · ' : ''}{a.notes ?? ''}</span>}
+                    <span className="flex items-center gap-2"><span className="truncate text-sm font-semibold">{a.title}</span>{a.calendarId && calById[a.calendarId] && <span className="shrink-0 rounded px-1.5 text-[11px] font-semibold" style={{ background: `${calById[a.calendarId].color ?? '#B8B5AC'}33`, color: '#0F0F0D' }}>{calById[a.calendarId].name}</span>}</span>
+                    {(clients.length > 0 || a.notes) && <span className="truncate text-xs text-[#5A5850]">{clients.join(', ')}{clients.length && a.notes ? ' · ' : ''}{a.notes ?? ''}</span>}
                 </span>
                 {people.length > 0 && (!userId || people.length > 1) && (
                     <span className="ml-auto flex shrink-0 -space-x-1.5">{people.slice(0, 4).map((u) => <Avatar key={u.id} className="h-6 w-6 ring-2 ring-white" title={u.name}><AvatarImage src={getUserAvatar(u)} alt="" /><AvatarFallback className="text-[9px]">{getInitials(u.name)}</AvatarFallback></Avatar>)}{people.length > 4 && <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-[#ECE9E1] px-1 text-[10px] font-semibold ring-2 ring-white">+{people.length - 4}</span>}</span>
@@ -47,12 +47,12 @@ export function AgendaStrip({ now, userId, days = 7, compact = false, className 
     };
 
     return (
-        <section aria-label="In agenda" className={cn('rounded-2xl border border-[#DCD8CE] bg-white', compact ? 'px-4 py-3' : 'px-5 py-4', className)}>
+        <section aria-label="In agenda" className={cn('rounded-2xl border border-[#DEDAD0] bg-white', compact ? 'px-4 py-3' : 'px-5 py-4', className)}>
             <div className="flex items-baseline justify-between gap-3">
                 <button type="button" onClick={toggle} aria-expanded={open} className="flex min-w-0 items-baseline gap-2 text-left">
-                    <span className={cn('inline-block text-xs text-[#5F626B] transition-transform', !open && '-rotate-90')} aria-hidden="true">▾</span>
+                    <span className={cn('inline-block text-xs text-[#5A5850] transition-transform', !open && '-rotate-90')} aria-hidden="true">▾</span>
                     <h2 className="whitespace-nowrap text-base font-semibold">In agenda</h2>
-                    {!open && <span className="truncate text-sm text-[#5F626B]">{summary}</span>}
+                    {!open && <span className="truncate text-sm text-[#5A5850]">{summary}</span>}
                 </button>
                 <span className="flex items-center gap-3 whitespace-nowrap text-sm font-semibold text-[#8A6A00]">
                     <Link href="/calendario?action=new-activity" className="hover:underline">+ attività</Link>
@@ -60,7 +60,7 @@ export function AgendaStrip({ now, userId, days = 7, compact = false, className 
                     <Link href="/calendario" className="hover:underline">Calendario</Link>
                 </span>
             </div>
-            {open && today.length === 0 && next.length === 0 && <p className="pt-1 text-sm text-[#5F626B]">Niente in agenda {userId ? 'per te' : ''} nei prossimi {days} giorni.</p>}
+            {open && today.length === 0 && next.length === 0 && <p className="pt-1 text-sm text-[#5A5850]">Niente in agenda {userId ? 'per te' : ''} nei prossimi {days} giorni.</p>}
             {open && today.length > 0 && (
                 <>
                     <span className="mt-1 block text-xs font-semibold text-[#8A6A00]">Oggi</span>
@@ -69,7 +69,7 @@ export function AgendaStrip({ now, userId, days = 7, compact = false, className 
             )}
             {open && next.length > 0 && (
                 <>
-                    <span className="mt-2 block text-xs font-semibold text-[#5F626B]">Prossimi giorni</span>
+                    <span className="mt-2 block text-xs font-semibold text-[#5A5850]">Prossimi giorni</span>
                     <ul className="divide-y divide-[#ECE9E1]">{next.slice(0, compact ? 4 : 8).map((a) => row(a, true))}</ul>
                     {next.length > (compact ? 4 : 8) && <Link href="/calendario?view=agenda" className="mt-1 block text-xs font-semibold text-[#8A6A00] hover:underline">e altre {next.length - (compact ? 4 : 8)} nel calendario</Link>}
                 </>
