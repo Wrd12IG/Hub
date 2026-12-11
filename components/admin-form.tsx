@@ -2,6 +2,7 @@
 
 'use client';
 import React from 'react';
+import { ACTIVITY_CATEGORIES } from '@/lib/activity-categories';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -276,6 +277,12 @@ export default function AdminForm({ modalOpen, editingUser, editingClient, editi
             {modalOpen === 'activity' && (
                 <>
                     <div><Label htmlFor="name">Nome Attività</Label><Input id="name" name="name" required /></div>
+                    <div>
+                        <Label htmlFor="category">Area</Label>
+                        <Input id="category" name="category" list="activity-categories" placeholder="Es. Sito web, Social…" />
+                        <datalist id="activity-categories">{ACTIVITY_CATEGORIES.map((c) => <option key={c} value={c} />)}</datalist>
+                        <p className="mt-1 text-xs text-muted-foreground">Raggruppa il tipo nel menu del task. Vuoto = «Altro».</p>
+                    </div>
                     <div><Label htmlFor="description">Descrizione</Label><Textarea id="description" name="description" /></div>
                     <div className="grid grid-cols-2 gap-4">
                         <div><Label htmlFor="hourlyRate">Costo Orario (€)</Label><Input id="hourlyRate" name="hourlyRate" type="number" step="0.01" required /></div>
@@ -290,6 +297,12 @@ export default function AdminForm({ modalOpen, editingUser, editingClient, editi
             {modalOpen === 'edit-activity' && editingActivity && (
                 <>
                     <div><Label htmlFor="name">Nome Attività</Label><Input id="name" name="name" required defaultValue={editingActivity.name} /></div>
+                    <div>
+                        <Label htmlFor="category">Area</Label>
+                        <Input id="category" name="category" list="activity-categories" placeholder="Es. Sito web, Social…" defaultValue={editingActivity.category ?? ""} />
+                        <datalist id="activity-categories">{ACTIVITY_CATEGORIES.map((c) => <option key={c} value={c} />)}</datalist>
+                        <p className="mt-1 text-xs text-muted-foreground">Raggruppa il tipo nel menu del task. Vuoto = «Altro».</p>
+                    </div>
                     <div><Label htmlFor="description">Descrizione</Label><Textarea id="description" name="description" defaultValue={editingActivity.description} /></div>
                     <div className="grid grid-cols-2 gap-4">
                         <div><Label htmlFor="hourlyRate">Costo Orario (€)</Label><Input id="hourlyRate" name="hourlyRate" type="number" step="0.01" required defaultValue={editingActivity.hourlyRate} /></div>

@@ -206,6 +206,8 @@ export interface ActivityType {
     hourlyRate: number;
     color?: string;
     hasDeadlineTask?: boolean;
+    /** Area del menu «Tipo di attività» (lib/activity-categories.ts). */
+    category?: string;
 }
 
 export interface Absence {
