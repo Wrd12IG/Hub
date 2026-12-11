@@ -182,14 +182,14 @@ export function UserWorkloadPreview({
 
   /* ─── Resa: niente sfere, barre su 8 h con la parte nuova a righe gialle; settimana e mese sotto (mockup del 2 dic). ─── */
   const fmtH = (h: number) => (h % 1 === 0 ? String(h) : h.toFixed(1).replace('.', ','));
-  const tone = (hours: number, max: number) => { const r = hours / max; return r >= 1 ? '#C4442A' : r >= 0.75 ? '#F5C518' : '#1F8A5B'; };
+  const tone = (hours: number, max: number) => { const r = hours / max; return r >= 1 ? '#C4442A' : r >= 0.75 ? '#FFD21F' : '#1F8A5B'; };
   const badgeOf = (hours: number, max: number) => { const r = hours / max; return r >= 1 ? { t: 'oltre', c: 'bg-[#FBEFEC] text-[#C4442A]' } : r >= 0.75 ? { t: 'quasi pieno', c: 'bg-[#FFF6D1] text-[#8A6A00]' } : { t: 'libero', c: 'bg-[#E3F4EA] text-[#1F8A5B]' }; };
-  const stripe = { backgroundImage: 'repeating-linear-gradient(135deg, #F5C518 0 5px, #fff 5px 8px)', outline: '1px solid #F5C518', outlineOffset: -1 } as React.CSSProperties;
+  const stripe = { backgroundImage: 'repeating-linear-gradient(135deg, #FFD21F 0 5px, #fff 5px 8px)', outline: '1px solid #FFD21F', outlineOffset: -1 } as React.CSSProperties;
   const Bar = ({ hours, preview, max, thin }: { hours: number; preview: number; max: number; thin?: boolean }) => (
     <div className={`relative flex w-full overflow-hidden rounded-full bg-[#ECE9E1] ${thin ? 'h-1.5' : 'h-2.5'}`} aria-hidden="true">
       <span style={{ width: `${pct(hours, max)}%`, background: tone(hours + preview, max) }} />
       {preview > 0 && <span style={{ width: `${Math.min(pct(preview, max), 100 - pct(hours, max))}%`, ...stripe }} />}
-      {!thin && <span className="absolute inset-y-[-2px] w-px bg-[#DCD8CE]" style={{ left: '50%' }} />}
+      {!thin && <span className="absolute inset-y-[-2px] w-px bg-[#DEDAD0]" style={{ left: '50%' }} />}
     </div>
   );
   const dayName = (d: Date, key: 'prev' | 'curr' | 'next') => key === 'curr' ? (isToday(d) ? 'Oggi' : 'Scelto') : key === 'prev' ? (isYesterday(d) ? 'Ieri' : 'Prima') : (isTomorrow(d) ? 'Domani' : 'Dopo');
@@ -198,14 +198,14 @@ export function UserWorkloadPreview({
   const monthLabel = format(baseDate, 'LLLL', { locale: it });
 
   return (
-    <div className="mt-3 rounded-2xl border border-[#DCD8CE] bg-white p-4 text-[#141518]" style={{ fontFamily: 'var(--font-instrument), ui-sans-serif, system-ui' }}>
+    <div className="mt-3 rounded-2xl border border-[#DEDAD0] bg-white p-4 text-[#0F0F0D]" style={{ fontFamily: 'var(--font-instrument), ui-sans-serif, system-ui' }}>
       <div className="mb-2 flex items-baseline justify-between gap-3">
         <h3 className="text-[15px] font-semibold">Carico</h3>
-        <span className="text-xs text-[#5F626B]">{WORK_HOURS_DAY} h al giorno · {totalActiveTasks} task aperti{undatedCount > 0 ? `, ${undatedCount} senza data` : ''}</span>
+        <span className="text-xs text-[#5A5850]">{WORK_HOURS_DAY} h al giorno · {totalActiveTasks} task aperti{undatedCount > 0 ? `, ${undatedCount} senza data` : ''}</span>
       </div>
       {dayStats.map((st) => (
         <div key={st.key} className={`grid grid-cols-[112px_1fr_118px] items-center gap-3 py-[7px] ${st.isSelected ? '-mx-2.5 rounded-xl bg-[#FFF6D1] px-2.5' : 'border-t border-[#ECE9E1]'}`}>
-          <div className="text-[13px] font-semibold leading-tight">{dayName(st.date, st.key)}<small className="block text-[11px] font-normal text-[#5F626B]">{dayDate(st.date)}</small></div>
+          <div className="text-[13px] font-semibold leading-tight">{dayName(st.date, st.key)}<small className="block text-[11px] font-normal text-[#5A5850]">{dayDate(st.date)}</small></div>
           <Bar hours={st.baseHours} preview={st.preview} max={WORK_HOURS_DAY} />
           <div className="text-right text-[13px] tabular-nums">
             <b className="font-semibold">{fmtH(st.baseHours)} h</b>{st.preview > 0 && <em className="ml-1 not-italic font-semibold text-[#8A6A00]">+{fmtH(st.preview)} h</em>}
@@ -218,14 +218,14 @@ export function UserWorkloadPreview({
           const b = badgeOf(x.h + x.p, x.max);
           return (
             <div key={x.k}>
-              <div className="text-[11px] text-[#5F626B]">{x.k}</div>
-              <div className="my-1 flex items-baseline gap-1.5 text-xl font-semibold tracking-[-0.3px]">{fmtH(Math.round((x.h + x.p) * 10) / 10)} h<small className="text-xs font-normal text-[#5F626B]">su {x.max}</small><span className={`ml-1 rounded-full px-2 text-[11px] font-semibold ${b.c}`}>{b.t}</span></div>
+              <div className="text-[11px] text-[#5A5850]">{x.k}</div>
+              <div className="my-1 flex items-baseline gap-1.5 text-xl font-semibold tracking-[-0.3px]">{fmtH(Math.round((x.h + x.p) * 10) / 10)} h<small className="text-xs font-normal text-[#5A5850]">su {x.max}</small><span className={`ml-1 rounded-full px-2 text-[11px] font-semibold ${b.c}`}>{b.t}</span></div>
               <Bar hours={x.h} preview={x.p} max={x.max} thin />
             </div>
           );
         })}
       </div>
-      {hasPreview && <p className="mt-2 text-[11px] text-[#5F626B]">A righe gialle: quello che stai aggiungendo ({fmtH(previewHours)} h).</p>}
+      {hasPreview && <p className="mt-2 text-[11px] text-[#5A5850]">A righe gialle: quello che stai aggiungendo ({fmtH(previewHours)} h).</p>}
     </div>
   );
 }

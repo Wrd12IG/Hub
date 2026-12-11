@@ -12,7 +12,7 @@ import { motion } from 'framer-motion';
 
 const INK = '#1e232b';
 const MUTED = '#67707d';
-const AMBER = '#f5c518';
+const AMBER = '#FFD21F';
 
 /* --- guscio di vetro: bordo spesso, smusso in alto, rifrazione in basso ---- */
 function shell(radius: number): React.CSSProperties {
@@ -53,7 +53,7 @@ const Caustic = ({ style, tone }: { style: React.CSSProperties; tone?: string })
       zIndex: -1,
       filter: 'blur(13px)',
       background:
-        tone ?? 'radial-gradient(62% 62% at 50% 50%, rgba(245,197,24,0.3) 0%, rgba(150,200,255,0.18) 55%, rgba(255,255,255,0) 86%)',
+        tone ?? 'radial-gradient(62% 62% at 50% 50%, rgba(255,210,31,0.3) 0%, rgba(150,200,255,0.18) 55%, rgba(255,255,255,0) 86%)',
       ...style,
     }}
   />
@@ -92,7 +92,7 @@ const TASK = [
 
 const STATO_COLORE: Record<string, { bg: string; ink: string }> = {
   'In corso': { bg: 'linear-gradient(180deg, #7ad3ff 0%, #3ba6e8 100%)', ink: '#06324f' },
-  'In revisione': { bg: 'linear-gradient(180deg, #ffd95c 0%, #f5c518 100%)', ink: '#4a3800' },
+  'In revisione': { bg: 'linear-gradient(180deg, #ffd95c 0%, #FFD21F 100%)', ink: '#4a3800' },
   'Da fare': { bg: 'linear-gradient(180deg, #e6ecf5 0%, #cdd7e6 100%)', ink: '#3c4654' },
   Bloccato: { bg: 'linear-gradient(180deg, #ff9a8d 0%, #ef5f4c 100%)', ink: '#5c1208' },
 };
@@ -194,7 +194,7 @@ export default function GlassHubDemo() {
                       fontSize: 13.5,
                       fontWeight: on ? 600 : 500,
                       color: on ? '#4a3800' : MUTED,
-                      background: on ? 'linear-gradient(180deg, #ffdf6e 0%, #f5c518 100%)' : 'transparent',
+                      background: on ? 'linear-gradient(180deg, #ffdf6e 0%, #FFD21F 100%)' : 'transparent',
                       boxShadow: on ? 'inset 0 1px 0 rgba(255,255,255,0.65), 0 1px 3px -1px rgba(190,145,0,0.45)' : 'none',
                       whiteSpace: 'nowrap',
                     }}
@@ -258,7 +258,7 @@ export default function GlassHubDemo() {
                 className="relative flex h-full items-center justify-center overflow-hidden px-7"
                 style={{
                   borderRadius: 999,
-                  background: 'linear-gradient(180deg, #ffd43f 0%, #f5c518 100%)',
+                  background: 'linear-gradient(180deg, #ffd43f 0%, #FFD21F 100%)',
                   boxShadow:
                     'inset 0 1px 0 rgba(255,255,255,0.7), 0 1px 2px rgba(120,86,0,0.18), 0 8px 18px -10px rgba(190,145,0,0.6)',
                 }}
@@ -354,7 +354,7 @@ export default function GlassHubDemo() {
                           width: '34%',
                           height: `${(d.task / 15) * 100}%`,
                           borderRadius: '7px 7px 3px 3px',
-                          background: 'linear-gradient(180deg, #ffe275 0%, #f5c518 55%, #daa800 100%)',
+                          background: 'linear-gradient(180deg, #ffe275 0%, #FFD21F 55%, #daa800 100%)',
                           boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.55)',
                         }}
                       />
@@ -388,7 +388,7 @@ export default function GlassHubDemo() {
               <div className="flex flex-col gap-2">
                 {CLIENTI.map((c) => {
                   const col =
-                    c.stato === 'ok' ? '#1fae7a' : c.stato === 'attenzione' ? '#f5c518' : '#e2663f';
+                    c.stato === 'ok' ? '#1fae7a' : c.stato === 'attenzione' ? '#FFD21F' : '#e2663f';
                   return (
                     <div
                       key={c.nome}
@@ -418,7 +418,7 @@ export default function GlassHubDemo() {
                           fontSize: 14,
                           fontWeight: 600,
                           fontFamily: 'var(--font-dm-mono), ui-monospace, monospace',
-                          color: col === '#f5c518' ? '#9a7b00' : col,
+                          color: col === '#FFD21F' ? '#9a7b00' : col,
                         }}
                       >
                         {c.salute}

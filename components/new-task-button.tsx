@@ -36,7 +36,7 @@ export function NewTaskButton({ className, children = 'Nuovo task', defaultClien
     const { toast } = useToast();
     return (
         <>
-            <button type="button" onClick={() => setOpen(true)} className={cn('inline-flex h-10 items-center rounded-[10px] bg-[#F5C518] px-3.5 text-sm font-semibold text-[#141518] hover:bg-[#E9BA12]', className)}>
+            <button type="button" onClick={() => setOpen(true)} className={cn('inline-flex h-10 items-center rounded-[10px] bg-[#FFD21F] px-3.5 text-sm font-semibold text-[#0F0F0D] hover:bg-[#F0C30F]', className)}>
                 {children}
             </button>
             {open && (

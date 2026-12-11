@@ -837,7 +837,7 @@ export default function CalendarPage() {
                                                                 {item.title}
                                                             </span>
                                                             {item.type === 'activity' && item.people?.length > 0 && (
-                                                                <span className="ml-auto flex shrink-0 -space-x-1">{item.people.slice(0, 3).map((u: any) => <span key={u.id} className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-white/90 text-[8px] font-bold text-[#141518] ring-1 ring-black/10" title={u.name}>{getInitials(u.name)}</span>)}{item.people.length > 3 && <span className="inline-flex h-4 items-center rounded-full bg-white/90 px-1 text-[8px] font-bold text-[#141518]">+{item.people.length - 3}</span>}</span>
+                                                                <span className="ml-auto flex shrink-0 -space-x-1">{item.people.slice(0, 3).map((u: any) => <span key={u.id} className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-white/90 text-[8px] font-bold text-[#0F0F0D] ring-1 ring-black/10" title={u.name}>{getInitials(u.name)}</span>)}{item.people.length > 3 && <span className="inline-flex h-4 items-center rounded-full bg-white/90 px-1 text-[8px] font-bold text-[#0F0F0D]">+{item.people.length - 3}</span>}</span>
                                                             )}
                                                         </div>
                                                     </TooltipTrigger>
@@ -978,7 +978,7 @@ export default function CalendarPage() {
                                                                 {item.title}
                                                             </span>
                                                             {item.type === 'activity' && item.people?.length > 0 && (
-                                                                <span className="ml-auto flex shrink-0 -space-x-1">{item.people.slice(0, 3).map((u: any) => <span key={u.id} className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-white/90 text-[8px] font-bold text-[#141518] ring-1 ring-black/10" title={u.name}>{getInitials(u.name)}</span>)}{item.people.length > 3 && <span className="inline-flex h-4 items-center rounded-full bg-white/90 px-1 text-[8px] font-bold text-[#141518]">+{item.people.length - 3}</span>}</span>
+                                                                <span className="ml-auto flex shrink-0 -space-x-1">{item.people.slice(0, 3).map((u: any) => <span key={u.id} className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-white/90 text-[8px] font-bold text-[#0F0F0D] ring-1 ring-black/10" title={u.name}>{getInitials(u.name)}</span>)}{item.people.length > 3 && <span className="inline-flex h-4 items-center rounded-full bg-white/90 px-1 text-[8px] font-bold text-[#0F0F0D]">+{item.people.length - 3}</span>}</span>
                                                             )}
                                                         </div>
                                                     </TooltipTrigger>

@@ -43,15 +43,15 @@ function LoadingNote({ label, seconds, onRetry }: { label: string; seconds: numb
     const m = loadingMessage(label, seconds);
     return (
         <div role="status" aria-live="polite"
-            className={`flex items-center gap-3 rounded-xl border px-4 py-3 ${m.slow ? 'border-[#F5C518] bg-[#FFF8DC]' : 'border-[#DCD8CE] bg-white'}`}>
+            className={`flex items-center gap-3 rounded-xl border px-4 py-3 ${m.slow ? 'border-[#FFD21F] bg-[#FFF8DC]' : 'border-[#DEDAD0] bg-white'}`}>
             <Loader2 className="h-5 w-5 shrink-0 animate-spin text-[#8A6A00]" aria-hidden />
             <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-[#141518]">{m.title}</p>
-                <p className="text-xs text-[#5F626B]">{m.detail}</p>
+                <p className="text-sm font-semibold text-[#0F0F0D]">{m.title}</p>
+                <p className="text-xs text-[#5A5850]">{m.detail}</p>
             </div>
             {m.slow && onRetry && (
                 <button type="button" onClick={onRetry}
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#DCD8CE] bg-white px-3 py-1.5 text-xs font-semibold text-[#141518] hover:bg-[#F3F1EB]">
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#DEDAD0] bg-white px-3 py-1.5 text-xs font-semibold text-[#0F0F0D] hover:bg-[#F3F1EA]">
                     <RotateCw className="h-3.5 w-3.5" aria-hidden />Riprova
                 </button>
             )}

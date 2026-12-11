@@ -101,34 +101,34 @@ export function useTaskDecision(onDone?: (task: Task, decision: TaskDecision) =>
 
     const dialog = pending ? (
         <Dialog open onOpenChange={(o) => !o && !busy && setPending(null)}>
-            <DialogContent className="max-w-md border-[#DCD8CE] bg-white text-[#141518]" style={{ fontFamily: 'var(--font-instrument), ui-sans-serif, system-ui' }} onClick={(e) => e.stopPropagation()}>
+            <DialogContent className="max-w-md border-[#DEDAD0] bg-white text-[#0F0F0D]" style={{ fontFamily: 'var(--font-instrument), ui-sans-serif, system-ui' }} onClick={(e) => e.stopPropagation()}>
                 <DialogTitle className="text-lg font-semibold">{pending.decision === 'choose-send' ? 'A chi lo mandi?' : DECISION_LABEL[pending.decision]}</DialogTitle>
-                <p className="-mt-1 truncate text-sm text-[#5F626B]">{pending.task.title}</p>
+                <p className="-mt-1 truncate text-sm text-[#5A5850]">{pending.task.title}</p>
                 {pending.decision === 'choose-send' ? (
                     <div className="flex flex-col gap-3 pt-1">
                         <div className="grid grid-cols-2 gap-2">
                             <button type="button" disabled={busy} onClick={() => run('send-approval')} className="flex flex-col items-start gap-1 rounded-xl border-2 border-[#2E63E8] bg-white p-3 text-left hover:bg-[#EEF3FD] disabled:opacity-60">
                                 <span className="flex items-center gap-1.5 text-sm font-semibold text-[#2E63E8]"><Send className="h-3.5 w-3.5" />In approvazione</span>
-                                <span className="text-xs leading-snug text-[#5F626B]">Lo controlla chi approva in agenzia.</span>
+                                <span className="text-xs leading-snug text-[#5A5850]">Lo controlla chi approva in agenzia.</span>
                             </button>
                             <button type="button" disabled={busy} onClick={() => run('send-client')} className="flex flex-col items-start gap-1 rounded-xl border-2 border-[#7B4FE0] bg-white p-3 text-left hover:bg-[#F3EEFC] disabled:opacity-60">
                                 <span className="flex items-center gap-1.5 text-sm font-semibold text-[#7B4FE0]"><Send className="h-3.5 w-3.5" />Al cliente</span>
-                                <span className="text-xs leading-snug text-[#5F626B]">Passa in «In attesa cliente».</span>
+                                <span className="text-xs leading-snug text-[#5A5850]">Passa in «In attesa cliente».</span>
                             </button>
                         </div>
                         {needsAttachmentToSend(pending.task) && (
                             <>
-                                <label className="flex flex-col gap-1 text-xs text-[#5F626B]">Link a cosa va visto (facoltativo)<input type="text" inputMode="url" value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} placeholder="https://… oppure smb://WRD-NAS… (Drive, Canva, NAS)" className="h-10 rounded-lg border border-[#DCD8CE] px-3 text-sm text-[#141518]" /></label>
-                                {form.url.trim() && <label className="flex flex-col gap-1 text-xs text-[#5F626B]">Nome (facoltativo)<input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Bozza v2" className="h-10 rounded-lg border border-[#DCD8CE] px-3 text-sm text-[#141518]" /></label>}
+                                <label className="flex flex-col gap-1 text-xs text-[#5A5850]">Link a cosa va visto (facoltativo)<input type="text" inputMode="url" value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} placeholder="https://… oppure smb://WRD-NAS… (Drive, Canva, NAS)" className="h-10 rounded-lg border border-[#DEDAD0] px-3 text-sm text-[#0F0F0D]" /></label>
+                                {form.url.trim() && <label className="flex flex-col gap-1 text-xs text-[#5A5850]">Nome (facoltativo)<input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Bozza v2" className="h-10 rounded-lg border border-[#DEDAD0] px-3 text-sm text-[#0F0F0D]" /></label>}
                             </>
                         )}
-                        <div className="flex justify-end"><button type="button" disabled={busy} onClick={() => setPending(null)} className="h-9 rounded-lg px-3 text-sm font-semibold text-[#5F626B] hover:bg-[#F3F1EB]">Annulla</button></div>
+                        <div className="flex justify-end"><button type="button" disabled={busy} onClick={() => setPending(null)} className="h-9 rounded-lg px-3 text-sm font-semibold text-[#5A5850] hover:bg-[#F3F1EA]">Annulla</button></div>
                     </div>
                 ) : (<>
                 <DecisionBody task={pending.task} decision={pending.decision} form={form} setForm={setForm} />
                 <div className="flex justify-end gap-2 pt-2">
-                    <button type="button" disabled={busy} onClick={() => setPending(null)} className="h-9 rounded-lg px-3 text-sm font-semibold text-[#5F626B] hover:bg-[#F3F1EB]">Annulla</button>
-                    <button type="button" disabled={busy} onClick={() => run()} className={cn('h-9 rounded-lg px-4 text-sm font-semibold text-white disabled:opacity-60', pending.decision === 'delete' || pending.decision === 'reject' ? 'bg-[#C4442A] hover:bg-[#A93A23]' : pending.decision === 'approve' ? 'bg-[#1F8A5B] hover:bg-[#19744C]' : 'bg-[#141518] hover:bg-[#2B2D33]')}>{busy ? 'Un attimo…' : DECISION_LABEL[pending.decision]}</button>
+                    <button type="button" disabled={busy} onClick={() => setPending(null)} className="h-9 rounded-lg px-3 text-sm font-semibold text-[#5A5850] hover:bg-[#F3F1EA]">Annulla</button>
+                    <button type="button" disabled={busy} onClick={() => run()} className={cn('h-9 rounded-lg px-4 text-sm font-semibold text-white disabled:opacity-60', pending.decision === 'delete' || pending.decision === 'reject' ? 'bg-[#C4442A] hover:bg-[#A93A23]' : pending.decision === 'approve' ? 'bg-[#1F8A5B] hover:bg-[#19744C]' : 'bg-[#0F0F0D] hover:bg-[#2A2A26]')}>{busy ? 'Un attimo…' : DECISION_LABEL[pending.decision]}</button>
                 </div>
                 </>)}
             </DialogContent>
@@ -146,21 +146,21 @@ function DecisionBody({ task, decision, form, setForm }: { task: Task; decision:
             {(decision === 'send-approval' || decision === 'send-client') && (needsAttachmentToSend(task) ? (
                 <>
                     <p className="text-sm">Se c'è qualcosa da vedere, incolla il link (Drive, Canva, bozza del sito…). Altrimenti manda e basta.</p>
-                    <label className="flex flex-col gap-1 text-xs text-[#5F626B]">Link (facoltativo)<input type="text" inputMode="url" autoFocus value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} placeholder="https://… oppure smb://WRD-NAS…" className="h-10 rounded-lg border border-[#DCD8CE] px-3 text-sm text-[#141518]" /></label>
-                    <label className="flex flex-col gap-1 text-xs text-[#5F626B]">Nome (facoltativo)<input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Bozza v2" className="h-10 rounded-lg border border-[#DCD8CE] px-3 text-sm text-[#141518]" /></label>
+                    <label className="flex flex-col gap-1 text-xs text-[#5A5850]">Link (facoltativo)<input type="text" inputMode="url" autoFocus value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} placeholder="https://… oppure smb://WRD-NAS…" className="h-10 rounded-lg border border-[#DEDAD0] px-3 text-sm text-[#0F0F0D]" /></label>
+                    <label className="flex flex-col gap-1 text-xs text-[#5A5850]">Nome (facoltativo)<input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Bozza v2" className="h-10 rounded-lg border border-[#DEDAD0] px-3 text-sm text-[#0F0F0D]" /></label>
                 </>
             ) : <p className="text-sm">{decision === 'send-client' ? 'Il task passa in «In attesa cliente» e chi segue il cliente riceve l\'avviso.' : 'Il task passa in «In Approvazione» con gli allegati già presenti.'}</p>)}
             {decision === 'approve' && <p className="text-sm">Il task si chiude come <b>Approvato</b>{task.publicationDate ? ' e resta in programma per la pubblicazione' : ''}.</p>}
             {decision === 'reject' && (
                 <>
-                    <label className="flex flex-col gap-1 text-xs text-[#5F626B]">Cosa va cambiato<textarea autoFocus rows={4} value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} className="rounded-lg border border-[#DCD8CE] p-3 text-sm leading-relaxed text-[#141518]" /></label>
-                    <label className="flex flex-col gap-1 text-xs text-[#5F626B]">Nuova scadenza (facoltativa)<input type="date" value={form.newDueDate} onChange={(e) => setForm({ ...form, newDueDate: e.target.value })} className="h-10 rounded-lg border border-[#DCD8CE] px-3 text-sm text-[#141518]" /></label>
-                    <p className="text-xs text-[#5F626B]">Torna in Da Fare e gli allegati di approvazione vengono tolti.</p>
+                    <label className="flex flex-col gap-1 text-xs text-[#5A5850]">Cosa va cambiato<textarea autoFocus rows={4} value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} className="rounded-lg border border-[#DEDAD0] p-3 text-sm leading-relaxed text-[#0F0F0D]" /></label>
+                    <label className="flex flex-col gap-1 text-xs text-[#5A5850]">Nuova scadenza (facoltativa)<input type="date" value={form.newDueDate} onChange={(e) => setForm({ ...form, newDueDate: e.target.value })} className="h-10 rounded-lg border border-[#DEDAD0] px-3 text-sm text-[#0F0F0D]" /></label>
+                    <p className="text-xs text-[#5A5850]">Torna in Da Fare e gli allegati di approvazione vengono tolti.</p>
                 </>
             )}
             {decision === 'delete' && <p className="text-sm">Viene eliminato per tutti, con tempo registrato e commenti. <b>Non si può annullare.</b></p>}
             {(decision === 'approve' || decision === 'reject') && (
-                <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.sendEmail} onChange={(e) => setForm({ ...form, sendEmail: e.target.checked })} className="h-4 w-4 accent-[#F5C518]" />Avvisa via mail chi ci lavora</label>
+                <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.sendEmail} onChange={(e) => setForm({ ...form, sendEmail: e.target.checked })} className="h-4 w-4 accent-[#FFD21F]" />Avvisa via mail chi ci lavora</label>
             )}
         </div>
     );
@@ -185,7 +185,7 @@ export function DecisionButtons({ task, decisions, ask, compact }: { task: Task;
             {decisions.includes('reject') && <button type="button" onClick={on('reject')} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E8B4A6] bg-white px-3 text-sm font-semibold text-[#C4442A] hover:bg-[#FBEFEC]"><X className="h-3.5 w-3.5" />Rifiuta</button>}
             {decisions.includes('send-approval') && <button type="button" onClick={on('send-approval')} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#2E63E8] bg-white px-3 text-sm font-semibold text-[#2E63E8] hover:bg-[#EEF3FD]"><Send className="h-3.5 w-3.5" />In approvazione</button>}
             {decisions.includes('send-client') && <button type="button" onClick={on('send-client')} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#7B4FE0] bg-white px-3 text-sm font-semibold text-[#7B4FE0] hover:bg-[#F3EEFC]"><Send className="h-3.5 w-3.5" />Al cliente</button>}
-            {decisions.includes('delete') && <button type="button" onClick={on('delete')} aria-label="Elimina task" title="Elimina" className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#DCD8CE] bg-white text-[#5F626B] hover:border-[#E8B4A6] hover:text-[#C4442A]"><Trash2 className="h-4 w-4" /></button>}
+            {decisions.includes('delete') && <button type="button" onClick={on('delete')} aria-label="Elimina task" title="Elimina" className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#DEDAD0] bg-white text-[#5A5850] hover:border-[#E8B4A6] hover:text-[#C4442A]"><Trash2 className="h-4 w-4" /></button>}
         </span>
     );
 }

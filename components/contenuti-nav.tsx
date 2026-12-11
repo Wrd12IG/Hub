@@ -24,7 +24,7 @@ export function ContenutiNav({ className }: { className?: string }) {
             {SECTIONS.map((s) => {
                 const active = s.exact ? pathname === s.href : pathname === s.href || pathname.startsWith(`${s.href}/`);
                 return (
-                    <Link key={s.href} href={s.href} aria-current={active ? 'page' : undefined} className={cn('h-8 rounded-full px-3 text-[13px] font-semibold leading-8', active ? 'bg-[#141518] text-white' : 'text-[#5F626B] hover:bg-[#ECE9E1] hover:text-[#141518]')}>{s.label}</Link>
+                    <Link key={s.href} href={s.href} aria-current={active ? 'page' : undefined} className={cn('h-8 rounded-full px-3 text-[13px] font-semibold leading-8', active ? 'bg-[#0F0F0D] text-white' : 'text-[#5A5850] hover:bg-[#ECE9E1] hover:text-[#0F0F0D]')}>{s.label}</Link>
                 );
             })}
         </nav>

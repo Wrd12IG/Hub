@@ -5,47 +5,47 @@
 @layer base {
   /* ============================================
      PRECISION INDUSTRIAL DARK — Design System
-     Primary: Amber #F5C518 | One accent rule
+     Primary: Amber #FFD21F | One accent rule
      ============================================ */
   :root {
     /* Light mode: clean, professional, warm-neutral */
-    --background: 220 14% 96%;
-    --foreground: 220 25% 12%;
+    --background: 47 27% 94%;
+    --foreground: 60 7% 5%;
     --card: 0 0% 100%;
-    --card-foreground: 220 25% 12%;
+    --card-foreground: 60 7% 5%;
     --popover: 0 0% 100%;
-    --popover-foreground: 220 25% 12%;
+    --popover-foreground: 60 7% 5%;
 
     /* PRIMARY = Amber — The One Accent Rule */
-    --primary: 45 93% 47%;
-    --primary-foreground: 220 25% 10%;
+    --primary: 48 100% 56%;
+    --primary-foreground: 60 7% 5%;
 
-    --secondary: 220 14% 92%;
-    --secondary-foreground: 220 25% 20%;
-    --muted: 220 12% 93%;
-    --muted-foreground: 220 10% 46%;
-    --accent: 220 14% 92%;
-    --accent-foreground: 220 25% 12%;
+    --secondary: 45 18% 89%;
+    --secondary-foreground: 60 6% 15%;
+    --muted: 45 18% 90%;
+    --muted-foreground: 48 6% 33%;
+    --accent: 45 18% 89%;
+    --accent-foreground: 60 7% 5%;
     --destructive: 0 78% 55%;
     --destructive-foreground: 0 0% 100%;
-    --border: 220 14% 88%;
-    --input: 220 14% 88%;
-    --ring: 45 93% 47%;
+    --border: 43 18% 84%;
+    --input: 43 18% 84%;
+    --ring: 48 100% 56%;
     /* Scala unica: controlli (bottoni, campi, badge) a pillola; contenitori e riquadri 12px (lg), interni 10px (md), 8px (sm) */
     --radius: 0.75rem;
 
     /* Sidebar: stays dark in light mode for contrast */
-    --sidebar-background: 220 18% 10%;
-    --sidebar-foreground: 220 10% 82%;
-    --sidebar-primary: 45 93% 47%;
-    --sidebar-primary-foreground: 220 18% 8%;
-    --sidebar-accent: 220 15% 17%;
-    --sidebar-accent-foreground: 220 10% 90%;
-    --sidebar-border: 220 15% 14%;
-    --sidebar-ring: 45 93% 47%;
+    --sidebar-background: 60 7% 5%;
+    --sidebar-foreground: 45 10% 80%;
+    --sidebar-primary: 48 100% 56%;
+    --sidebar-primary-foreground: 60 7% 5%;
+    --sidebar-accent: 60 5% 14%;
+    --sidebar-accent-foreground: 47 27% 93%;
+    --sidebar-border: 60 5% 12%;
+    --sidebar-ring: 48 100% 56%;
 
     /* Semantic chart palette — amber-anchored */
-    --chart-1: 45 93% 47%;
+    --chart-1: 48 100% 56%;
     --chart-2: 200 70% 50%;
     --chart-3: 330 70% 55%;
     --chart-4: 142 60% 44%;
@@ -54,7 +54,7 @@
     /* Status semantic tokens */
     --status-todo: 220 10% 55%;
     --status-inprogress: 200 70% 50%;
-    --status-review: 45 93% 47%;
+    --status-review: 48 100% 56%;
     --status-done: 142 60% 44%;
     --status-blocked: 0 78% 55%;
     --status-paused: 38 90% 52%;
@@ -62,42 +62,42 @@
 
   .dark {
     /* DARK MODE: Precision Industrial — warm near-black */
-    --background: 220 13% 9%;
-    --foreground: 210 18% 93%;
-    --card: 220 12% 13%;
-    --card-foreground: 210 18% 93%;
-    --popover: 220 13% 11%;
-    --popover-foreground: 210 18% 93%;
+    --background: 60 7% 5%;
+    --foreground: 47 27% 93%;
+    --card: 60 5% 9%;
+    --card-foreground: 47 27% 93%;
+    --popover: 60 6% 8%;
+    --popover-foreground: 47 27% 93%;
 
     /* PRIMARY = Amber stays the same in dark */
-    --primary: 45 93% 47%;
-    --primary-foreground: 220 13% 9%;
+    --primary: 48 100% 56%;
+    --primary-foreground: 60 7% 5%;
 
-    --secondary: 220 12% 18%;
-    --secondary-foreground: 210 15% 88%;
-    --muted: 220 11% 16%;
+    --secondary: 60 5% 14%;
+    --secondary-foreground: 45 10% 88%;
+    --muted: 60 5% 12%;
     /* 62%: contrasto 5,9:1 su card (prima 4,6:1, al limite AA per testi da 12px) */
-    --muted-foreground: 220 10% 62%;
-    --accent: 220 12% 18%;
-    --accent-foreground: 210 18% 93%;
+    --muted-foreground: 45 6% 61%;
+    --accent: 60 5% 14%;
+    --accent-foreground: 47 27% 93%;
     --destructive: 0 65% 50%;
     --destructive-foreground: 0 0% 100%;
-    --border: 220 12% 20%;
-    --input: 220 12% 18%;
-    --ring: 45 93% 47%;
+    --border: 60 5% 16%;
+    --input: 60 5% 14%;
+    --ring: 48 100% 56%;
 
     /* Sidebar: even darker than background */
-    --sidebar-background: 220 15% 7%;
-    --sidebar-foreground: 220 10% 78%;
-    --sidebar-primary: 45 93% 47%;
-    --sidebar-primary-foreground: 220 15% 7%;
-    --sidebar-accent: 220 13% 14%;
-    --sidebar-accent-foreground: 220 10% 90%;
-    --sidebar-border: 220 13% 12%;
-    --sidebar-ring: 45 93% 47%;
+    --sidebar-background: 60 7% 4%;
+    --sidebar-foreground: 45 10% 80%;
+    --sidebar-primary: 48 100% 56%;
+    --sidebar-primary-foreground: 60 7% 5%;
+    --sidebar-accent: 60 5% 12%;
+    --sidebar-accent-foreground: 47 27% 93%;
+    --sidebar-border: 60 5% 10%;
+    --sidebar-ring: 48 100% 56%;
 
     /* Chart palette — amber-anchored, high contrast on dark */
-    --chart-1: 45 93% 47%;
+    --chart-1: 48 100% 56%;
     --chart-2: 200 75% 55%;
     --chart-3: 330 72% 60%;
     --chart-4: 142 62% 48%;
@@ -106,7 +106,7 @@
     /* Status semantic tokens */
     --status-todo: 220 10% 55%;
     --status-inprogress: 200 70% 55%;
-    --status-review: 45 93% 47%;
+    --status-review: 48 100% 56%;
     --status-done: 142 62% 48%;
     --status-blocked: 0 70% 55%;
     --status-paused: 38 88% 55%;
@@ -2899,7 +2899,7 @@ button, a, [role="button"] {
 
 .glass-card-accent {
   border-color: hsl(45 93% 47% / 0.22) !important;
-  background: rgba(245, 197, 24, 0.05) !important;
+  background: rgba(255, 210, 31, 0.05) !important;
 }
 
 .glass-card-shine {
@@ -3140,17 +3140,17 @@ button, a, [role="button"] {
    Le pagine nuove usano colori fissi (carta, bianco, inchiostro). Con «Tema scuro» acceso (staff-shell imposta
    html[data-paper-theme="dark"]) qui si rimappano sui toni scuri. La sidebar, già scura, resta com'è.
    File generato: per aggiungere un colore, aggiungerlo qui con lo stesso schema. */
-html[data-paper-theme="dark"] .bg-\[\#F3F1EB\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { background-color: #121316; }
-html[data-paper-theme="dark"] .bg-white:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { background-color: #1C1E23; }
-html[data-paper-theme="dark"] .bg-\[\#FAF9F5\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { background-color: #23252B; }
-html[data-paper-theme="dark"] .bg-\[\#FCFBF8\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { background-color: #23252B; }
+html[data-paper-theme="dark"] .bg-\[\#F3F1EA\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { background-color: #131311; }
+html[data-paper-theme="dark"] .bg-white:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { background-color: #1C1C19; }
+html[data-paper-theme="dark"] .bg-\[\#FAF9F5\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { background-color: #232320; }
+html[data-paper-theme="dark"] .bg-\[\#FCFBF8\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { background-color: #232320; }
 html[data-paper-theme="dark"] .bg-\[\#FFFDF4\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { background-color: #2A2618; }
-html[data-paper-theme="dark"] .bg-\[\#FBFAFE\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { background-color: #23252B; }
-html[data-paper-theme="dark"] .bg-\[\#ECE9E1\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { background-color: #2B2D33; }
-html[data-paper-theme="dark"] .bg-\[\#DCD8CE\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { background-color: #3A3D45; }
-html[data-paper-theme="dark"] .bg-\[\#B9BBC2\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { background-color: #5F626B; }
-html[data-paper-theme="dark"] .bg-\[\#FFF6D1\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { background-color: rgba(245,197,24,.14); }
-html[data-paper-theme="dark"] .bg-\[\#FFF6D1\]\/50:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { background-color: rgba(245,197,24,.08); }
+html[data-paper-theme="dark"] .bg-\[\#FBFAFE\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { background-color: #232320; }
+html[data-paper-theme="dark"] .bg-\[\#ECE9E1\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { background-color: #2A2A26; }
+html[data-paper-theme="dark"] .bg-\[\#DEDAD0\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { background-color: #3A3A35; }
+html[data-paper-theme="dark"] .bg-\[\#B8B5AC\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { background-color: #5A5850; }
+html[data-paper-theme="dark"] .bg-\[\#FFF6D1\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { background-color: rgba(255,210,31,.14); }
+html[data-paper-theme="dark"] .bg-\[\#FFF6D1\]\/50:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { background-color: rgba(255,210,31,.08); }
 html[data-paper-theme="dark"] .bg-\[\#FBEFEC\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { background-color: rgba(196,68,42,.18); }
 html[data-paper-theme="dark"] .bg-\[\#FBEFEC\]\/50:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { background-color: rgba(196,68,42,.10); }
 html[data-paper-theme="dark"] .bg-\[\#E3F3EA\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { background-color: rgba(76,195,138,.14); }
@@ -3164,35 +3164,35 @@ html[data-paper-theme="dark"] .bg-\[\#F3EEFC\]:not([data-paper-sidebar] *):not([
 html[data-paper-theme="dark"] .bg-\[\#F2FAF8\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { background-color: rgba(14,138,126,.12); }
 html[data-paper-theme="dark"] .bg-\[\#F7FBF9\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { background-color: rgba(14,138,126,.08); }
 html[data-paper-theme="dark"] .bg-\[\#F7FBF8\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { background-color: rgba(31,138,91,.08); }
-html[data-paper-theme="dark"] .hover\:bg-white:hover:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { background-color: #23252B; }
-html[data-paper-theme="dark"] .hover\:bg-\[\#FAF9F5\]:hover:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { background-color: #2B2D33; }
-html[data-paper-theme="dark"] .hover\:bg-\[\#F3F1EB\]:hover:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { background-color: #23252B; }
-html[data-paper-theme="dark"] .hover\:bg-\[\#ECE9E1\]:hover:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { background-color: #33363E; }
-html[data-paper-theme="dark"] .bg-\[\#141518\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { background-color: #ECEDEF; color: #141518; }
-html[data-paper-theme="dark"] .bg-\[\#141518\]\/90:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { background-color: rgba(236,237,239,.9); color: #141518; }
-html[data-paper-theme="dark"] .bg-\[\#141518\]\/70:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { background-color: rgba(236,237,239,.7); color: #141518; }
-html[data-paper-theme="dark"] .bg-\[\#141518\].text-white:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { color: #141518; }
-html[data-paper-theme="dark"] .hover\:bg-\[\#2B2D33\]:hover:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { background-color: #C8CAD0; }
-html[data-paper-theme="dark"] .text-\[\#141518\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { color: #ECEDEF; }
-html[data-paper-theme="dark"] .text-\[\#5F626B\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { color: #A3A6AE; }
-html[data-paper-theme="dark"] .text-\[\#3E424D\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { color: #C8CAD0; }
-html[data-paper-theme="dark"] .text-\[\#9A9DA6\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { color: #8A8D96; }
-html[data-paper-theme="dark"] .text-\[\#7E818A\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { color: #8A8D96; }
-html[data-paper-theme="dark"] .text-\[\#8A6A00\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { color: #F5C518; }
+html[data-paper-theme="dark"] .hover\:bg-white:hover:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { background-color: #232320; }
+html[data-paper-theme="dark"] .hover\:bg-\[\#FAF9F5\]:hover:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { background-color: #2A2A26; }
+html[data-paper-theme="dark"] .hover\:bg-\[\#F3F1EA\]:hover:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { background-color: #232320; }
+html[data-paper-theme="dark"] .hover\:bg-\[\#ECE9E1\]:hover:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { background-color: #33332E; }
+html[data-paper-theme="dark"] .bg-\[\#0F0F0D\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { background-color: #F3F1EA; color: #0F0F0D; }
+html[data-paper-theme="dark"] .bg-\[\#0F0F0D\]\/90:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { background-color: rgba(236,237,239,.9); color: #0F0F0D; }
+html[data-paper-theme="dark"] .bg-\[\#0F0F0D\]\/70:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { background-color: rgba(236,237,239,.7); color: #0F0F0D; }
+html[data-paper-theme="dark"] .bg-\[\#0F0F0D\].text-white:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { color: #0F0F0D; }
+html[data-paper-theme="dark"] .hover\:bg-\[\#2A2A26\]:hover:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { background-color: #CFCCC3; }
+html[data-paper-theme="dark"] .text-\[\#0F0F0D\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { color: #F3F1EA; }
+html[data-paper-theme="dark"] .text-\[\#5A5850\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { color: #A3A097; }
+html[data-paper-theme="dark"] .text-\[\#3F3D38\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { color: #CFCCC3; }
+html[data-paper-theme="dark"] .text-\[\#8C897F\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { color: #8C897F; }
+html[data-paper-theme="dark"] .text-\[\#77746B\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { color: #8C897F; }
+html[data-paper-theme="dark"] .text-\[\#8A6A00\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { color: #FFD21F; }
 html[data-paper-theme="dark"] .text-\[\#C4442A\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { color: #F08A72; }
 html[data-paper-theme="dark"] .text-\[\#1F8A5B\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { color: #4CC38A; }
 html[data-paper-theme="dark"] .text-\[\#2E63E8\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { color: #7FA3F5; }
 html[data-paper-theme="dark"] .text-\[\#7B4FE0\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { color: #B49BF5; }
 html[data-paper-theme="dark"] .text-\[\#0E8A7E\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { color: #4FC7BA; }
-html[data-paper-theme="dark"] .hover\:text-\[\#141518\]:hover:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { color: #FFFFFF; }
-html[data-paper-theme="dark"] .border-\[\#DCD8CE\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { border-color: #33363E; }
-html[data-paper-theme="dark"] .border-\[\#ECE9E1\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { border-color: #2B2D33; }
+html[data-paper-theme="dark"] .hover\:text-\[\#0F0F0D\]:hover:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { color: #FFFFFF; }
+html[data-paper-theme="dark"] .border-\[\#DEDAD0\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { border-color: #33332E; }
+html[data-paper-theme="dark"] .border-\[\#ECE9E1\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { border-color: #2A2A26; }
 html[data-paper-theme="dark"] .border-\[\#E8B4A6\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { border-color: #7A3A2C; }
-html[data-paper-theme="dark"] .border-\[\#B9BBC2\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { border-color: #4A4D55; }
-html[data-paper-theme="dark"] .border-\[\#141518\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { border-color: #ECEDEF; }
-html[data-paper-theme="dark"] .border-\[\#5F626B\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { border-color: #6B6E77; }
-html[data-paper-theme="dark"] .divide-\[\#ECE9E1\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) > :not([hidden]) ~ :not([hidden]) { border-color: #2B2D33; }
-html[data-paper-theme="dark"] .ring-\[\#DCD8CE\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { --tw-ring-color: #33363E; }
-html[data-paper-theme="dark"] .ring-\[\#141518\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { --tw-ring-color: #ECEDEF; }
+html[data-paper-theme="dark"] .border-\[\#B8B5AC\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { border-color: #4A4D55; }
+html[data-paper-theme="dark"] .border-\[\#0F0F0D\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { border-color: #F3F1EA; }
+html[data-paper-theme="dark"] .border-\[\#5A5850\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { border-color: #6B6E77; }
+html[data-paper-theme="dark"] .divide-\[\#ECE9E1\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) > :not([hidden]) ~ :not([hidden]) { border-color: #2A2A26; }
+html[data-paper-theme="dark"] .ring-\[\#DEDAD0\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { --tw-ring-color: #33332E; }
+html[data-paper-theme="dark"] .ring-\[\#0F0F0D\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { --tw-ring-color: #F3F1EA; }
 html[data-paper-theme="dark"] main input:not([type=checkbox]):not([type=radio]):not([type=color]), html[data-paper-theme="dark"] main textarea, html[data-paper-theme="dark"] main select { color-scheme: dark; }
-html[data-paper-theme="dark"] [data-logo-tile] { background-color: #FFFFFF; border-color: #33363E; }
+html[data-paper-theme="dark"] [data-logo-tile] { background-color: #FFFFFF; border-color: #33332E; }

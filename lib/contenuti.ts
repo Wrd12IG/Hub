@@ -38,7 +38,7 @@ export function statoTone(stato: string): { bg: string; fg: string } {
         case 'In Approvazione': case 'In Approvazione Cliente': return { bg: '#FFF6D1', fg: '#8A6A00' };
         case 'In grafica': return { bg: '#F1ECFD', fg: '#7B4FE0' };
         case 'Non Approvato': case 'Spostato': return { bg: '#FBEFEC', fg: '#C4442A' };
-        default: return { bg: '#ECE9E1', fg: '#5F626B' };
+        default: return { bg: '#ECE9E1', fg: '#5A5850' };
     }
 }
 

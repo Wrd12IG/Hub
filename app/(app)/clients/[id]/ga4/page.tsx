@@ -78,11 +78,11 @@ export default function Ga4DetailPage() {
 
   if ((error || !data) && inScheda) {
     return (
-      <div className="flex items-start gap-3 rounded-xl border border-[#C4442A]/30 bg-[#FBEFEC] px-4 py-3 text-sm text-[#141518]">
+      <div className="flex items-start gap-3 rounded-xl border border-[#C4442A]/30 bg-[#FBEFEC] px-4 py-3 text-sm text-[#0F0F0D]">
         <AlertCircle size={16} className="mt-0.5 shrink-0 text-[#C4442A]" />
         <div>
           <p className="font-semibold">Non riesco a leggere Google Analytics</p>
-          <p className="text-[#5F626B]">{error || 'Nessun dato disponibile.'}</p>
+          <p className="text-[#5A5850]">{error || 'Nessun dato disponibile.'}</p>
           <button onClick={() => setReload((k) => k + 1)} className={`${PAPER.button} mt-2`}>Riprova</button>
         </div>
       </div>
@@ -105,7 +105,7 @@ export default function Ga4DetailPage() {
     return (
       <div className="space-y-6 pb-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-[#5F626B]">Proprietà {data.propertyId} · ultimi {days} giorni</p>
+          <p className="text-sm text-[#5A5850]">Proprietà {data.propertyId} · ultimi {days} giorni</p>
           <div className={PAPER.pillGroup} role="group" aria-label="Periodo">
             {(['7', '30', '90'] as const).map((d) => (
               <button key={d} type="button" onClick={() => setDays(d)} aria-pressed={days === d} className={PAPER.pill(days === d)}>{d} giorni</button>
@@ -142,9 +142,9 @@ export default function Ga4DetailPage() {
             <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
               {data.events.map((e) => (
                 <div key={e.event} className={`${PAPER.card} space-y-0.5 px-3.5 py-3`}>
-                  <p className="truncate text-xs text-[#5F626B]">{e.event}</p>
-                  <p className="text-lg font-semibold tabular-nums text-[#141518]">{n(e.count)}</p>
-                  <p className="text-[11px] text-[#7E818A]">{e.per_session}% delle sessioni</p>
+                  <p className="truncate text-xs text-[#5A5850]">{e.event}</p>
+                  <p className="text-lg font-semibold tabular-nums text-[#0F0F0D]">{n(e.count)}</p>
+                  <p className="text-[11px] text-[#77746B]">{e.per_session}% delle sessioni</p>
                 </div>
               ))}
             </div>
