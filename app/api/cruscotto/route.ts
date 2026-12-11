@@ -15,6 +15,11 @@ function monthKeyOf(now: Date): string {
     return `${parts.find((p) => p.type === 'year')!.value}-${parts.find((p) => p.type === 'month')!.value}`;
 }
 
+// Copia di 30 secondi per istanza: è uguale per tutto lo staff e la leggono Cruscotto e Clienti a ogni apertura.
+// ?fresh=1 la salta (es. dopo una modifica).
+let cache: { at: number; payload: CruscottoPayload } | null = null;
+const CACHE_MS = 30_000;
+
 /** GET → tutto ciò che la home dello staff mostra, in una chiamata. Solo staff. */
 export async function GET(request: NextRequest) {
     const auth = await verifyAuth(request);
@@ -22,6 +27,7 @@ export async function GET(request: NextRequest) {
     const denied = await denyUnlessStaff(auth.uid);
     if (denied) return denied;
 
+    if (cache && Date.now() - cache.at < CACHE_MS && request.nextUrl.searchParams.get('fresh') !== '1') return NextResponse.json(cache.payload);
     try {
         const now = new Date();
         const clientSnap = await adminDb.collection('clients')
@@ -134,6 +140,7 @@ export async function GET(request: NextRequest) {
             recent,
             production,
         };
+        cache = { at: Date.now(), payload };
         return NextResponse.json(payload);
     } catch (e: any) {
         console.error('[cruscotto]', e?.message);

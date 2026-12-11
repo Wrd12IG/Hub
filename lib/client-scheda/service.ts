@@ -50,11 +50,14 @@ async function authorize(deps: SchedaDeps, uid: string, clientId: string) {
 export async function getScheda(deps: SchedaDeps, uid: string, clientId: string, opts: Partial<ListOptions> = {}): Promise<Result<{ client: SchedaClient; entries: LogEntry[]; nextBefore: string | null; canDecide: boolean }>> {
     const a = await authorize(deps, uid, clientId);
     if (!a.ok) return a.error;
-    const canSeeNotes = await deps.canSeeNotes(a.actor.role);
+    const limit = Math.min(Math.max(opts.limit ?? PAGE_SIZE, 1), 100);
+    // Permesso sulle note e registro insieme (prima in fila); le note solo a chi può vederle
+    const [canSeeNotes, rows] = await Promise.all([
+        deps.canSeeNotes(a.actor.role),
+        deps.listLogs(clientId, { limit: limit + 1, before: opts.before, pendingOnly: opts.pendingOnly === true && a.actor.role === 'Amministratore' }),
+    ]);
     const names = Object.fromEntries(a.users.map((u) => [u.id, u.name]));
     const client = buildSchedaClient(clientId, a.raw, { userNames: names, notes: canSeeNotes ? await deps.loadNotes(clientId) : null, canSeeNotes });
-    const limit = Math.min(Math.max(opts.limit ?? PAGE_SIZE, 1), 100);
-    const rows = await deps.listLogs(clientId, { limit: limit + 1, before: opts.before, pendingOnly: opts.pendingOnly === true && a.actor.role === 'Amministratore' });
     const entries = rows.slice(0, limit);
     return { status: 200, body: { client, entries, nextBefore: rows.length > limit ? entries[entries.length - 1].createdAt : null, canDecide: a.actor.role === 'Amministratore' } };
 }
