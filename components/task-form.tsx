@@ -65,6 +65,7 @@ import { getAttachmentUrl } from "@/lib/attachment-url"
 import { RichTextEditor } from "@/components/ui/rich-text-editor"
 import { duplicateFields } from "@/lib/task-people"
 import { suggestActivities } from "@/lib/activity-suggest"
+import { groupByCategory } from "@/lib/activity-categories"
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
 
 const formSchema = z.object({
@@ -868,14 +869,16 @@ export default function TaskForm({ task, copyOf, defaultClientId, initialDate, o
                                                         ))}
                                                     </CommandGroup>
                                                 )}
-                                                <CommandGroup heading="Tutte">
-                                                    {filteredActivityTypes.map((type) => (
-                                                        <CommandItem key={type.name} value={type.name} onSelect={() => { field.onChange(type.name); setActivityOpen(false) }}>
-                                                            {type.name}
-                                                            {field.value === type.name && <Check className="ml-auto h-4 w-4" aria-hidden />}
-                                                        </CommandItem>
-                                                    ))}
-                                                </CommandGroup>
+                                                {groupByCategory(filteredActivityTypes).map((g) => (
+                                                    <CommandGroup key={g.category} heading={g.category}>
+                                                        {g.items.map((type) => (
+                                                            <CommandItem key={type.name} value={`${type.name} ${g.category}`} onSelect={() => { field.onChange(type.name); setActivityOpen(false) }}>
+                                                                {type.name}
+                                                                {field.value === type.name && <Check className="ml-auto h-4 w-4" aria-hidden />}
+                                                            </CommandItem>
+                                                        ))}
+                                                    </CommandGroup>
+                                                ))}
                                             </CommandList>
                                         </Command>
                                     </PopoverContent>
