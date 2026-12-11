@@ -9,7 +9,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { format } from "date-fns"
 import { it } from "date-fns/locale"
-import { CalendarIcon, PlusCircle, Link as LinkIcon, FileText, Check, X, Upload, File as FileIcon, Zap, Trash2, AlertCircle, Plus, Loader2 } from "lucide-react"
+import { CalendarIcon, PlusCircle, Link as LinkIcon, FileText, Check, X, Upload, File as FileIcon, Zap, Trash2, AlertCircle, Plus, Loader2, ChevronDown } from "lucide-react"
 import { useRouter } from 'next/navigation';
 
 import { Button } from "@/components/ui/button"
@@ -64,6 +64,8 @@ import { useAuthToken } from "@/hooks/use-auth-token"
 import { getAttachmentUrl } from "@/lib/attachment-url"
 import { RichTextEditor } from "@/components/ui/rich-text-editor"
 import { duplicateFields } from "@/lib/task-people"
+import { suggestActivities } from "@/lib/activity-suggest"
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
 
 const formSchema = z.object({
     title: z.string().min(2, {
@@ -352,6 +354,14 @@ export default function TaskForm({ task, copyOf, defaultClientId, initialDate, o
             )
             .sort((a, b) => (a.title || '').localeCompare(b.title || '', 'it', { sensitivity: 'base' }));
     }, [allTasks, watchedClientId, task?.id]);
+
+    // Tipi di attività suggeriti dal titolo e dai task già fatti (in cima al menu e come scorciatoie sotto il campo)
+    const watchedTitleForActivity = useDebounce(form.watch("title") || '', 250)
+    const suggestedActivities = React.useMemo(
+        () => suggestActivities({ title: watchedTitleForActivity, clientId: watchedClientId, tasks: allTasks, available: filteredActivityTypes.map((t) => t.name) }),
+        [watchedTitleForActivity, watchedClientId, allTasks, filteredActivityTypes],
+    )
+    const [activityOpen, setActivityOpen] = React.useState(false)
 
     //  AI: Calcola tempo suggerito basato su task simili (stesso tipo attività e cliente)
     const watchedActivityType = form.watch("activityType")
@@ -833,26 +843,54 @@ export default function TaskForm({ task, copyOf, defaultClientId, initialDate, o
                         render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Tipo di Attività</FormLabel>
-                                <Select onValueChange={field.onChange} defaultValue={field.value} disabled={!watchedClientId}>
-                                    <FormControl>
-                                        <SelectTrigger className="rounded-full">
-                                            <SelectValue placeholder={!watchedClientId ? "Seleziona prima un cliente" : "Seleziona un'attività"} />
-                                        </SelectTrigger>
-                                    </FormControl>
-                                    <SelectContent>
-                                        {filteredActivityTypes.length === 0 ? (
-                                            <div className="p-2 text-sm text-muted-foreground text-center">
-                                                {watchedClientId ? "Nessuna attività disponibile per questo cliente" : "Seleziona un cliente"}
-                                            </div>
-                                        ) : (
-                                            filteredActivityTypes.map((type) => (
-                                                <SelectItem key={type.name} value={type.name}>
-                                                    {type.name}
-                                                </SelectItem>
-                                            ))
-                                        )}
-                                    </SelectContent>
-                                </Select>
+                                <Popover open={activityOpen} onOpenChange={setActivityOpen}>
+                                    <PopoverTrigger asChild>
+                                        <FormControl>
+                                            <Button type="button" variant="outline" role="combobox" aria-expanded={activityOpen} disabled={!watchedClientId}
+                                                className={cn("w-full justify-between rounded-full font-normal", !field.value && "text-muted-foreground")}>
+                                                <span className="truncate">{field.value || (!watchedClientId ? "Seleziona prima un cliente" : "Scrivi o scegli un'attività")}</span>
+                                                <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" aria-hidden />
+                                            </Button>
+                                        </FormControl>
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-[--radix-popover-trigger-width] min-w-[280px] p-0" align="start">
+                                        <Command>
+                                            <CommandInput placeholder="Scrivi per cercare (es. banner, articolo, video)…" />
+                                            <CommandList className="max-h-[300px]">
+                                                <CommandEmpty>{watchedClientId ? "Nessuna attività con questo nome" : "Seleziona un cliente"}</CommandEmpty>
+                                                {suggestedActivities.length > 0 && (
+                                                    <CommandGroup heading="Suggerite per questo task">
+                                                        {suggestedActivities.map((name) => (
+                                                            <CommandItem key={`s-${name}`} value={`suggerita ${name}`} onSelect={() => { field.onChange(name); setActivityOpen(false) }}>
+                                                                <Zap className="mr-2 h-3.5 w-3.5 text-amber-500" aria-hidden />{name}
+                                                                {field.value === name && <Check className="ml-auto h-4 w-4" aria-hidden />}
+                                                            </CommandItem>
+                                                        ))}
+                                                    </CommandGroup>
+                                                )}
+                                                <CommandGroup heading="Tutte">
+                                                    {filteredActivityTypes.map((type) => (
+                                                        <CommandItem key={type.name} value={type.name} onSelect={() => { field.onChange(type.name); setActivityOpen(false) }}>
+                                                            {type.name}
+                                                            {field.value === type.name && <Check className="ml-auto h-4 w-4" aria-hidden />}
+                                                        </CommandItem>
+                                                    ))}
+                                                </CommandGroup>
+                                            </CommandList>
+                                        </Command>
+                                    </PopoverContent>
+                                </Popover>
+                                {!field.value && suggestedActivities.length > 0 && (
+                                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                        <span className="text-xs text-muted-foreground">Suggerite:</span>
+                                        {suggestedActivities.map((name) => (
+                                            <button key={name} type="button" onClick={() => field.onChange(name)}
+                                                className="rounded-full border border-border bg-background px-2.5 py-0.5 text-xs hover:border-foreground">
+                                                {name}
+                                            </button>
+                                        ))}
+                                    </div>
+                                )}
                                 {/* Task social creato a mano: il suo posto è il Piano editoriale, da cui nascono i task di produzione */}
                                 {!task?.id && !task?.editorialContentId && watchedClientId && isSocialContentActivity(field.value) && (
                                     <p className="text-xs text-muted-foreground mt-1.5">
