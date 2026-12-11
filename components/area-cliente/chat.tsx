@@ -100,7 +100,7 @@ export function AreaClienteChat({ clientId }: { clientId: string }) {
                 )}
             </header>
 
-            <section className="flex h-[calc(100vh-15rem)] min-h-[420px] flex-col rounded-2xl border border-[#DEDAD0] bg-white">
+            <section className="flex h-[calc(100vh-15rem)] min-h-[420px] md:h-[calc(100vh-11rem)] flex-col rounded-2xl border border-[#DEDAD0] bg-white">
                 <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4 sm:p-6" aria-live="polite">
                     {!data && !error && <div className="flex flex-1 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-[#8A6A00]" /></div>}
                     {data && data.messages.length === 0 && (
