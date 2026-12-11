@@ -2,7 +2,7 @@
 
 import { authFetch } from '@/lib/client-api-auth';
 import React, { useCallback, useEffect, useState } from 'react';
-import { AlertCircle, Check, ChevronDown, Loader2, Send } from 'lucide-react';
+import { AlertCircle, Check, Loader2, Send } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -100,114 +100,126 @@ export function ClientBriefsView({ clientId }: { clientId: string }) {
     const compilati = (campi: { k: ClientBriefTextField }[]) => campi.filter((c) => testi[c.k].trim()).length;
 
     return (
-        <div className="mx-auto max-w-3xl space-y-8 px-4 py-6 sm:px-8 sm:py-8">
+        <div className="mx-auto flex w-full max-w-[1520px] flex-col gap-6 px-4 py-6 sm:px-8 sm:py-8 xl:px-12">
             <header>
                 <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-[#141518]">Chiedi una lavorazione</h1>
                 <p className="mt-1 text-sm text-[#5F626B]">Servono solo titolo e obiettivo. Più dettagli aggiungi, meno domande ti faremo dopo.</p>
             </header>
 
-            <form onSubmit={submit} className="space-y-6 rounded-2xl border border-[#DCD8CE] bg-white p-5">
-                <fieldset className="space-y-4">
-                    <legend className="mb-1 text-base font-semibold text-[#141518]">La richiesta</legend>
-                    <div className="space-y-1.5">
-                        <Label htmlFor="brief-title">Titolo</Label>
-                        <Input id="brief-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} required placeholder="Es. Video di presentazione nuova gamma" />
-                    </div>
-                    <div className="space-y-1.5">
-                        <Label htmlFor="brief-request">Obiettivo</Label>
-                        <Textarea id="brief-request" value={request} onChange={(e) => setRequest(e.target.value)} maxLength={4000} rows={4} required placeholder="Cosa volete ottenere e a chi è rivolto" />
-                    </div>
-                    <div className="grid gap-4 sm:grid-cols-3">
-                        <div className="space-y-1.5">
-                            <Label htmlFor="brief-deadline">Entro quando</Label>
-                            <Input id="brief-deadline" type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} />
-                        </div>
-                        <div className="space-y-1.5">
-                            <Label htmlFor="brief-budget">Budget indicativo (€)</Label>
-                            <Input id="brief-budget" inputMode="decimal" value={budget} onChange={(e) => setBudget(e.target.value.replace(/[^0-9.,]/g, ''))} placeholder="Facoltativo" />
-                        </div>
-                        <div className="space-y-1.5">
-                            <Label htmlFor="brief-contact">Referente</Label>
-                            <Input id="brief-contact" value={testi.contactPerson} onChange={(e) => setTesto('contactPerson', e.target.value)} maxLength={120} placeholder="Chi seguirà la richiesta" />
-                        </div>
-                    </div>
-                </fieldset>
-
-                {groups.length > 0 && (
-                    <fieldset className="space-y-3 border-t border-[#ECE9E1] pt-5">
-                        <legend className="text-base font-semibold text-[#141518]">Cosa serve</legend>
-                        <p className="-mt-1 text-xs text-[#5F626B]">Scegli uno o più servizi{serviceIds.length ? ` · ${serviceIds.length} scelti` : ''}.</p>
-                        {groups.map((g) => (
-                            <div key={g.id} className="space-y-2">
-                                <p className="text-xs font-semibold text-[#5F626B]">{g.name}</p>
-                                <div className="flex flex-wrap gap-2">
-                                    {g.services.map((sv) => {
-                                        const on = serviceIds.includes(sv.id);
-                                        return (
-                                            <button key={sv.id} type="button" aria-pressed={on} onClick={() => toggleService(sv.id)}
-                                                className={`rounded-full border px-3 py-1.5 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#141518] ${on ? 'border-[#141518] bg-[#141518] text-white' : 'border-[#DCD8CE] bg-[#FAF9F5] text-[#141518] hover:border-[#7E818A]'}`}>
-                                                {on && <Check className="mr-1 inline h-3.5 w-3.5" aria-hidden />}{sv.name}
-                                            </button>
-                                        );
-                                    })}
+            <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+                <form onSubmit={submit} className="min-w-0 rounded-2xl border border-[#DCD8CE] bg-white">
+                    <fieldset className="grid gap-4 p-5 sm:p-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+                        <legend className="sr-only">La richiesta</legend>
+                        <div className="space-y-4">
+                            <h2 className="text-base font-semibold text-[#141518]">La richiesta</h2>
+                            <div className="space-y-1.5">
+                                <Label htmlFor="brief-title">Titolo</Label>
+                                <Input id="brief-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} required placeholder="Es. Video di presentazione nuova gamma" />
+                            </div>
+                            <div className="grid gap-4 sm:grid-cols-3">
+                                <div className="space-y-1.5">
+                                    <Label htmlFor="brief-deadline">Entro quando</Label>
+                                    <Input id="brief-deadline" type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} />
+                                </div>
+                                <div className="space-y-1.5">
+                                    <Label htmlFor="brief-budget">Budget indicativo (€)</Label>
+                                    <Input id="brief-budget" inputMode="decimal" value={budget} onChange={(e) => setBudget(e.target.value.replace(/[^0-9.,]/g, ''))} placeholder="Facoltativo" />
+                                </div>
+                                <div className="space-y-1.5">
+                                    <Label htmlFor="brief-contact">Referente</Label>
+                                    <Input id="brief-contact" value={testi.contactPerson} onChange={(e) => setTesto('contactPerson', e.target.value)} maxLength={120} placeholder="Chi la segue" />
                                 </div>
                             </div>
-                        ))}
+                        </div>
+                        <div className="flex flex-col space-y-1.5 xl:pt-[2.125rem]">
+                            <Label htmlFor="brief-request">Obiettivo</Label>
+                            <Textarea id="brief-request" value={request} onChange={(e) => setRequest(e.target.value)} maxLength={4000} rows={5} required className="min-h-[136px] flex-1" placeholder="Cosa volete ottenere e a chi è rivolto" />
+                        </div>
                     </fieldset>
-                )}
 
-                {SEZIONI.map((sez) => {
-                    const n = compilati(sez.campi);
-                    return (
-                        <details key={sez.titolo} className="group border-t border-[#ECE9E1] pt-5">
-                            <summary className="flex cursor-pointer list-none items-start justify-between gap-3 [&::-webkit-details-marker]:hidden">
-                                <span>
-                                    <span className="block text-base font-semibold text-[#141518]">{sez.titolo} <span className="text-xs font-normal text-[#7E818A]">facoltativo</span></span>
-                                    <span className="block text-xs text-[#5F626B]">{sez.aiuto}{n ? ` · ${n} compilat${n === 1 ? 'o' : 'i'}` : ''}</span>
-                                </span>
-                                <ChevronDown className="mt-1 h-4 w-4 shrink-0 text-[#5F626B] transition-transform group-open:rotate-180" aria-hidden />
-                            </summary>
-                            <div className="mt-4 space-y-4">
-                                {sez.campi.map((c) => (
-                                    <div key={c.k} className="space-y-1.5">
-                                        <Label htmlFor={`brief-${c.k}`}>{c.label}</Label>
-                                        {c.righe
-                                            ? <textarea id={`brief-${c.k}`} className={campo} rows={c.righe} maxLength={CLIENT_BRIEF_TEXT_FIELDS[c.k]} value={testi[c.k]} onChange={(e) => setTesto(c.k, e.target.value)} placeholder={c.placeholder} />
-                                            : <input id={`brief-${c.k}`} className={campo} maxLength={CLIENT_BRIEF_TEXT_FIELDS[c.k]} value={testi[c.k]} onChange={(e) => setTesto(c.k, e.target.value)} placeholder={c.placeholder} />}
+                    {groups.length > 0 && (
+                        <fieldset className="border-t border-[#ECE9E1] p-5 sm:p-6">
+                            <legend className="sr-only">Cosa serve</legend>
+                            <div className="mb-4 flex flex-wrap items-baseline gap-x-3">
+                                <h2 className="text-base font-semibold text-[#141518]">Cosa serve</h2>
+                                <p className="text-xs text-[#5F626B]">Scegli uno o più servizi{serviceIds.length ? ` · ${serviceIds.length} scelt${serviceIds.length === 1 ? 'o' : 'i'}` : ''}</p>
+                            </div>
+                            <div className="grid gap-x-6 gap-y-5 md:grid-cols-2 2xl:grid-cols-3">
+                                {groups.map((g) => (
+                                    <div key={g.id} className="min-w-0 space-y-2">
+                                        <p className="text-xs font-semibold text-[#5F626B]">{g.name}</p>
+                                        <div className="flex flex-wrap gap-1.5">
+                                            {g.services.map((sv) => {
+                                                const on = serviceIds.includes(sv.id);
+                                                return (
+                                                    <button key={sv.id} type="button" aria-pressed={on} onClick={() => toggleService(sv.id)}
+                                                        className={`rounded-full border px-2.5 py-1 text-[13px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#141518] ${on ? 'border-[#141518] bg-[#141518] text-white' : 'border-[#DCD8CE] bg-[#FAF9F5] text-[#141518] hover:border-[#7E818A]'}`}>
+                                                        {on && <Check className="mr-1 inline h-3 w-3" aria-hidden />}{sv.name}
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
                                     </div>
                                 ))}
                             </div>
-                        </details>
-                    );
-                })}
+                        </fieldset>
+                    )}
 
-                <div className="flex items-center gap-3 border-t border-[#ECE9E1] pt-5">
-                    <Button type="submit" disabled={sending || !title.trim() || !request.trim()}>
-                        {sending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}Invia richiesta
-                    </Button>
-                    {message && <p role="status" className="text-sm text-muted-foreground">{message}</p>}
-                </div>
-            </form>
+                    <div className="grid border-t border-[#ECE9E1] lg:grid-cols-3 lg:divide-x lg:divide-[#ECE9E1]">
+                        {SEZIONI.map((sez) => {
+                            const n = compilati(sez.campi);
+                            return (
+                                <fieldset key={sez.titolo} className="min-w-0 space-y-4 border-b border-[#ECE9E1] p-5 last:border-b-0 sm:p-6 lg:border-b-0">
+                                    <legend className="sr-only">{sez.titolo}</legend>
+                                    <div>
+                                        <h2 className="text-base font-semibold text-[#141518]">{sez.titolo} <span className="text-xs font-normal text-[#7E818A]">facoltativo</span></h2>
+                                        <p className="text-xs text-[#5F626B]">{sez.aiuto}{n ? ` · ${n} compilat${n === 1 ? 'o' : 'i'}` : ''}</p>
+                                    </div>
+                                    {sez.campi.map((c) => (
+                                        <div key={c.k} className="space-y-1.5">
+                                            <Label htmlFor={`brief-${c.k}`}>{c.label}</Label>
+                                            {c.righe
+                                                ? <textarea id={`brief-${c.k}`} className={campo} rows={c.righe} maxLength={CLIENT_BRIEF_TEXT_FIELDS[c.k]} value={testi[c.k]} onChange={(e) => setTesto(c.k, e.target.value)} placeholder={c.placeholder} />
+                                                : <input id={`brief-${c.k}`} className={campo} maxLength={CLIENT_BRIEF_TEXT_FIELDS[c.k]} value={testi[c.k]} onChange={(e) => setTesto(c.k, e.target.value)} placeholder={c.placeholder} />}
+                                        </div>
+                                    ))}
+                                </fieldset>
+                            );
+                        })}
+                    </div>
 
-            <section className="space-y-3">
-                <h2 className="text-lg font-bold text-foreground">Le tue richieste</h2>
-                {error && <p className="flex items-center gap-2 text-sm text-muted-foreground"><AlertCircle className="h-4 w-4" />{error}</p>}
-                {!items && !error && <Loader2 className="h-6 w-6 animate-spin text-primary" />}
-                {items && items.length === 0 && <p className="text-sm text-muted-foreground">Non hai ancora inviato richieste.</p>}
-                {items?.map((b) => (
-                    <article key={b.id} className="rounded-xl border bg-card p-4">
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                            <h3 className="font-semibold text-foreground">{b.title}</h3>
-                            <Badge variant={b.status === 'Consegnato' ? 'default' : 'secondary'}>{STATUS_LABEL[b.status] || b.status}</Badge>
-                        </div>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                            {b.createdAt ? `Inviata il ${new Date(b.createdAt).toLocaleDateString('it-IT')}` : ''}
-                            {b.deadline ? ` · entro il ${new Date(b.deadline).toLocaleDateString('it-IT')}` : ''}
-                        </p>
-                        {b.request && <p className="mt-2 line-clamp-3 whitespace-pre-wrap text-sm text-foreground">{b.request}</p>}
-                    </article>
-                ))}
-            </section>
+                    <div className="sticky bottom-0 flex flex-wrap items-center gap-3 rounded-b-2xl border-t border-[#ECE9E1] bg-white/95 px-5 py-4 backdrop-blur sm:px-6">
+                        <Button type="submit" disabled={sending || !title.trim() || !request.trim()}>
+                            {sending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}Invia richiesta
+                        </Button>
+                        {message
+                            ? <p role="status" className="text-sm text-[#5F626B]">{message}</p>
+                            : (!title.trim() || !request.trim()) && <p className="text-xs text-[#7E818A]">Compila titolo e obiettivo per inviare</p>}
+                    </div>
+                </form>
+
+                <aside className="min-w-0 space-y-3 lg:sticky lg:top-6">
+                    <h2 className="text-base font-semibold text-[#141518]">Le tue richieste{items?.length ? <span className="ml-1.5 text-xs font-normal text-[#7E818A]">{items.length}</span> : null}</h2>
+                    {error && <p className="flex items-center gap-2 text-sm text-[#5F626B]"><AlertCircle className="h-4 w-4" />{error}</p>}
+                    {!items && !error && <Loader2 className="h-5 w-5 animate-spin text-[#7E818A]" />}
+                    {items && items.length === 0 && <p className="rounded-2xl border border-dashed border-[#DCD8CE] p-4 text-sm text-[#5F626B]">Non hai ancora inviato richieste. Quelle che invii compaiono qui con il loro stato.</p>}
+                    <div className="space-y-2 lg:max-h-[calc(100vh-10rem)] lg:overflow-y-auto">
+                        {items?.map((b) => (
+                            <article key={b.id} className="rounded-2xl border border-[#DCD8CE] bg-white p-4">
+                                <div className="flex items-start justify-between gap-2">
+                                    <h3 className="min-w-0 text-sm font-semibold text-[#141518]">{b.title}</h3>
+                                    <Badge variant={b.status === 'Consegnato' ? 'default' : 'secondary'} className="shrink-0">{STATUS_LABEL[b.status] || b.status}</Badge>
+                                </div>
+                                <p className="mt-1 text-xs text-[#7E818A]">
+                                    {b.createdAt ? `Inviata il ${new Date(b.createdAt).toLocaleDateString('it-IT')}` : ''}
+                                    {b.deadline ? ` · entro il ${new Date(b.deadline).toLocaleDateString('it-IT')}` : ''}
+                                </p>
+                                {b.request && <p className="mt-2 line-clamp-3 whitespace-pre-wrap text-sm text-[#5F626B]">{b.request}</p>}
+                            </article>
+                        ))}
+                    </div>
+                </aside>
+            </div>
         </div>
     );
 }
