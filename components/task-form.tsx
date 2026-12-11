@@ -47,7 +47,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog"
-import { cn } from "@/lib/utils"
+import { cn, getInitials, getUserAvatar } from "@/lib/utils"
 import { useUnsavedGuard } from "@/hooks/use-unsaved-guard"
 import { useFormDraft } from "@/hooks/use-form-draft"
 import { useDebounce } from "@/hooks/use-debounce"
@@ -66,7 +66,9 @@ import { RichTextEditor } from "@/components/ui/rich-text-editor"
 import { duplicateFields } from "@/lib/task-people"
 import { suggestActivities } from "@/lib/activity-suggest"
 import { groupByCategory } from "@/lib/activity-categories"
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
+import { SearchSelect } from "@/components/search-select"
+import { ClientMark } from "@/components/client-mark"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 
 const formSchema = z.object({
     title: z.string().min(2, {
@@ -362,7 +364,6 @@ export default function TaskForm({ task, copyOf, defaultClientId, initialDate, o
         () => suggestActivities({ title: watchedTitleForActivity, clientId: watchedClientId, tasks: allTasks, available: filteredActivityTypes.map((t) => t.name) }),
         [watchedTitleForActivity, watchedClientId, allTasks, filteredActivityTypes],
     )
-    const [activityOpen, setActivityOpen] = React.useState(false)
 
     //  AI: Calcola tempo suggerito basato su task simili (stesso tipo attività e cliente)
     const watchedActivityType = form.watch("activityType")
@@ -648,20 +649,13 @@ export default function TaskForm({ task, copyOf, defaultClientId, initialDate, o
                         render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Cliente</FormLabel>
-                                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                    <FormControl>
-                                        <SelectTrigger className="rounded-full">
-                                            <SelectValue placeholder="Seleziona un cliente" />
-                                        </SelectTrigger>
-                                    </FormControl>
-                                    <SelectContent>
-                                        {sortedClients.map((client) => (
-                                            <SelectItem key={client.id} value={client.id}>
-                                                {client.name}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
+                                <FormControl>
+                                    <SearchSelect
+                                        value={field.value} onChange={field.onChange}
+                                        placeholder="Seleziona un cliente" searchPlaceholder="Cerca un cliente…" emptyText="Nessun cliente con questo nome"
+                                        groups={[{ items: sortedClients.map((c) => ({ value: c.id, label: c.name, icon: <ClientMark client={c} size={20} /> })) }]}
+                                    />
+                                </FormControl>
                                 <FormMessage />
                             </FormItem>
                         )}
@@ -844,45 +838,17 @@ export default function TaskForm({ task, copyOf, defaultClientId, initialDate, o
                         render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Tipo di Attività</FormLabel>
-                                <Popover open={activityOpen} onOpenChange={setActivityOpen}>
-                                    <PopoverTrigger asChild>
-                                        <FormControl>
-                                            <Button type="button" variant="outline" role="combobox" aria-expanded={activityOpen} disabled={!watchedClientId}
-                                                className={cn("w-full justify-between rounded-full font-normal", !field.value && "text-muted-foreground")}>
-                                                <span className="truncate">{field.value || (!watchedClientId ? "Seleziona prima un cliente" : "Scrivi o scegli un'attività")}</span>
-                                                <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" aria-hidden />
-                                            </Button>
-                                        </FormControl>
-                                    </PopoverTrigger>
-                                    <PopoverContent className="w-[--radix-popover-trigger-width] min-w-[280px] p-0" align="start">
-                                        <Command>
-                                            <CommandInput placeholder="Scrivi per cercare (es. banner, articolo, video)…" />
-                                            <CommandList className="max-h-[300px]">
-                                                <CommandEmpty>{watchedClientId ? "Nessuna attività con questo nome" : "Seleziona un cliente"}</CommandEmpty>
-                                                {suggestedActivities.length > 0 && (
-                                                    <CommandGroup heading="Suggerite per questo task">
-                                                        {suggestedActivities.map((name) => (
-                                                            <CommandItem key={`s-${name}`} value={`suggerita ${name}`} onSelect={() => { field.onChange(name); setActivityOpen(false) }}>
-                                                                <Zap className="mr-2 h-3.5 w-3.5 text-amber-500" aria-hidden />{name}
-                                                                {field.value === name && <Check className="ml-auto h-4 w-4" aria-hidden />}
-                                                            </CommandItem>
-                                                        ))}
-                                                    </CommandGroup>
-                                                )}
-                                                {groupByCategory(filteredActivityTypes).map((g) => (
-                                                    <CommandGroup key={g.category} heading={g.category}>
-                                                        {g.items.map((type) => (
-                                                            <CommandItem key={type.name} value={`${type.name} ${g.category}`} onSelect={() => { field.onChange(type.name); setActivityOpen(false) }}>
-                                                                {type.name}
-                                                                {field.value === type.name && <Check className="ml-auto h-4 w-4" aria-hidden />}
-                                                            </CommandItem>
-                                                        ))}
-                                                    </CommandGroup>
-                                                ))}
-                                            </CommandList>
-                                        </Command>
-                                    </PopoverContent>
-                                </Popover>
+                                <FormControl>
+                                    <SearchSelect
+                                        value={field.value} onChange={field.onChange} disabled={!watchedClientId}
+                                        placeholder={!watchedClientId ? "Seleziona prima un cliente" : "Scrivi o scegli un'attività"}
+                                        searchPlaceholder="Cerca (es. banner, articolo, video, social)…" emptyText="Nessuna attività con questo nome"
+                                        groups={[
+                                            { heading: 'Suggerite per questo task', items: suggestedActivities.map((n) => ({ value: n, label: n, icon: <Zap className="h-3.5 w-3.5 shrink-0 text-[#C99A00]" aria-hidden /> })) },
+                                            ...groupByCategory(filteredActivityTypes).map((g) => ({ heading: g.category, items: g.items.map((t) => ({ value: t.name, label: t.name })) })),
+                                        ]}
+                                    />
+                                </FormControl>
                                 {!field.value && suggestedActivities.length > 0 && (
                                     <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                                         <span className="text-xs text-muted-foreground">Suggerite:</span>
@@ -915,21 +881,19 @@ export default function TaskForm({ task, copyOf, defaultClientId, initialDate, o
                         render={({ field }) => (
                             <FormItem>
                                 <FormLabel>Assegna a</FormLabel>
-                                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                    <FormControl>
-                                        <SelectTrigger className="rounded-full">
-                                            <SelectValue placeholder="Seleziona un utente" />
-                                        </SelectTrigger>
-                                    </FormControl>
-                                    <SelectContent>
-                                        <SelectItem value="nessuno">Nessuno</SelectItem>
-                                        {[...users].filter(u => u.role !== 'Cliente' || u.id === field.value).sort((a, b) => (a.name || "").localeCompare(b.name || "", "it")).map((user: User) => (
-                                            <SelectItem key={user.id} value={user.id}>
-                                                {user.name}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
+                                <FormControl>
+                                    <SearchSelect
+                                        value={field.value} onChange={field.onChange}
+                                        placeholder="Seleziona una persona" searchPlaceholder="Cerca una persona…" emptyText="Nessuna persona con questo nome"
+                                        groups={[
+                                            { items: [{ value: 'nessuno', label: 'Nessuno', icon: <span className="h-5 w-5 shrink-0 rounded-full border border-dashed border-[#B8B5AC]" aria-hidden /> }] },
+                                            { heading: 'Team', items: [...users].filter(u => u.role !== 'Cliente' || u.id === field.value).sort((a, b) => (a.name || "").localeCompare(b.name || "", "it")).map((u: User) => ({
+                                                value: u.id, label: u.name || u.email || u.id, hint: u.role, keywords: u.email,
+                                                icon: <Avatar className="h-5 w-5 shrink-0"><AvatarImage src={getUserAvatar(u)} alt="" /><AvatarFallback className="text-[9px]">{getInitials(u.name || '?')}</AvatarFallback></Avatar>,
+                                            })) },
+                                        ]}
+                                    />
+                                </FormControl>
 
                                 <FormMessage />
                             </FormItem>

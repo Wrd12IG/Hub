@@ -3196,3 +3196,11 @@ html[data-paper-theme="dark"] .ring-\[\#DEDAD0\]:not([data-paper-sidebar] *):not
 html[data-paper-theme="dark"] .ring-\[\#0F0F0D\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { --tw-ring-color: #F3F1EA; }
 html[data-paper-theme="dark"] main input:not([type=checkbox]):not([type=radio]):not([type=color]), html[data-paper-theme="dark"] main textarea, html[data-paper-theme="dark"] main select { color-scheme: dark; }
 html[data-paper-theme="dark"] [data-logo-tile] { background-color: #FFFFFF; border-color: #33332E; }
+
+/* Casella di ricerca dei menu (cmdk): è già evidente col cursore dentro il menu aperto, l'anello giallo la incorniciava
+   due volte (vedi components/search-select.tsx) */
+[cmdk-input]:focus-visible,
+[cmdk-input]:focus {
+  outline: none !important;
+  box-shadow: none !important;
+}
