@@ -144,9 +144,9 @@ export function ClientBriefsView({ clientId }: { clientId: string }) {
                                 <h2 className="text-base font-semibold text-[#141518]">Cosa serve</h2>
                                 <p className="text-xs text-[#5F626B]">Scegli uno o più servizi{serviceIds.length ? ` · ${serviceIds.length} scelt${serviceIds.length === 1 ? 'o' : 'i'}` : ''}</p>
                             </div>
-                            <div className="grid gap-x-6 gap-y-5 md:grid-cols-2 2xl:grid-cols-3">
+                            <div className="gap-x-6 md:columns-2 2xl:columns-3">
                                 {groups.map((g) => (
-                                    <div key={g.id} className="min-w-0 space-y-2">
+                                    <div key={g.id} className="mb-5 min-w-0 break-inside-avoid space-y-2">
                                         <p className="text-xs font-semibold text-[#5F626B]">{g.name}</p>
                                         <div className="flex flex-wrap gap-1.5">
                                             {g.services.map((sv) => {
