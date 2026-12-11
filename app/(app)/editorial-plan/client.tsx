@@ -62,7 +62,7 @@ import { EditorialSectionNav } from '@/components/editorial-section-nav';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { LivePreview } from '@/components/editorial-plan/live-preview';
 import Link from 'next/link';
-import { useLayoutData } from '@/app/(app)/layout-context';
+import { useLayoutData, useTaskHistory } from '@/app/(app)/layout-context';
 
 const ProjectForm = dynamic(() => import('@/components/project-form'), { ssr: false });
 const TaskForm = dynamic(() => import('@/components/task-form'), { ssr: false });
@@ -742,6 +742,7 @@ export function EditorialPlanPageContent({ forcedClientId, forceView }: { forced
     const [isFiltersOpen, setIsFiltersOpen] = useState(true);
 
     const { clients, users, currentUser, permissions, allTasks, allProjects, activityTypes, clientsById, usersById, tasksById, projectsById, isLoadingLayout, refetchData } = useLayoutData();
+    useTaskHistory(); // servono anche i task chiusi da più di 90 giorni
     const [contents, setContents] = useState<EditorialContent[]>([]);
     const [editorialFormats, setEditorialFormats] = useState<EditorialFormat[]>([]);
     const [editorialStatuses, setEditorialStatuses] = useState<EditorialStatus[]>([]);

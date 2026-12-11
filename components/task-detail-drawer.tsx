@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { htmlToPlain, looksLikeHtml, textToHtml } from '@/lib/html-plain';
 import { sanitizeHtml } from '@/lib/sanitize-html';
 import dynamic from 'next/dynamic';
@@ -39,12 +39,14 @@ const STATUS_TONE: Record<string, string> = {
 };
 
 export function TaskDetailDrawer({ taskId, onClose }: { taskId: string | null; onClose: () => void }) {
-    const { tasksById, users, clientsById, projectsById, activityTypes, currentUser, startTimer, stopTimer, isTimerRunning, refetchData } = useLayoutData();
+    const { tasksById, users, clientsById, projectsById, activityTypes, currentUser, startTimer, stopTimer, isTimerRunning, refetchData, isLoadingWorkData, requestTaskHistory } = useLayoutData();
     const [editing, setEditing] = useState(false);
     const [copying, setCopying] = useState(false); // Duplica: il modulo precompilato, si sistema e si salva
     const [chatting, setChatting] = useState(false);
     const { ask, decisionsFor, dialog: decisionDialog } = useTaskDecision((_, d) => { if (d === 'delete') onClose(); });
     const task: Task | undefined = taskId ? tasksById[taskId] : undefined;
+    // Task aperto da un link vecchio (chiuso da più di 90 giorni, non tra quelli caricati di base): si carica lo storico
+    useEffect(() => { if (taskId && !task && !isLoadingWorkData) requestTaskHistory(); }, [taskId, task, isLoadingWorkData, requestTaskHistory]);
     const usersById = useMemo(() => Object.fromEntries(users.map((u) => [u.id, u])), [users]);
     const now = useMemo(() => new Date(), [taskId]); // eslint-disable-line react-hooks/exhaustive-deps -- «adesso» basta che sia quello dell'apertura
 

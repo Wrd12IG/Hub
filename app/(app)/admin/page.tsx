@@ -118,7 +118,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useLayoutData } from '@/app/(app)/layout-context';
+import { useLayoutData, useTaskHistory } from '@/app/(app)/layout-context';
 import { Switch } from '@/components/ui/switch';
 import { getInitials, getUserAvatar } from '@/lib/utils';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -183,6 +183,7 @@ const AdminFormSkeleton = () => (
 
 function AdminPageContent() {
     const { currentUser, canViewFinancials, handleCreateUser, users, clients, activityTypes, allTasks: tasks, isLoadingLayout, refetchData, taskPrioritySettings: initialPrioritySettings, setTaskPrioritySettings, calendarActivityPresets: presets } = useLayoutData();
+    useTaskHistory(); // servono anche i task chiusi da più di 90 giorni
     const [departments, setDepartments] = useState<Department[]>([]);
     const [teams, setTeams] = useState<Team[]>([]);
     const [briefServices, setBriefServices] = useState<BriefService[]>([]);

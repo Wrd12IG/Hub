@@ -63,7 +63,7 @@ import {
     subWeeks
 } from 'date-fns';
 import { it } from 'date-fns/locale';
-import { useLayoutData } from '../layout-context';
+import { useLayoutData, useTaskHistory } from '../layout-context';
 import { Task, Project, CalendarActivity } from "@/lib/data"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog"
 import dynamic from 'next/dynamic';
@@ -79,6 +79,7 @@ import { useToast } from '@/hooks/use-toast';
 
 export default function CalendarPage() {
     const { users, clients, allProjects, allTasks, absences, calendarActivities, currentUser, refetchData, isLoadingLayout } = useLayoutData();
+    useTaskHistory(); // servono anche i task chiusi da più di 90 giorni
     const { toast } = useToast();
     const [date, setDate] = useState<Date>(new Date());
     const [isSidebarOpen, setIsSidebarOpen] = useState(true);

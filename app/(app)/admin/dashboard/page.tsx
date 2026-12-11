@@ -110,7 +110,7 @@ import { cn, getInitials, getUserAvatar } from '@/lib/utils';
 import DatePickerDialog from '@/components/ui/date-picker-dialog';
 import type { TooltipProps } from 'recharts';
 import { NameType, ValueType } from 'recharts/types/component/DefaultTooltipContent';
-import { useLayoutData } from '@/app/(app)/layout-context';
+import { useLayoutData, useTaskHistory } from '@/app/(app)/layout-context';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Switch } from '@/components/ui/switch';
 import { Settings2, Trophy, Flame } from 'lucide-react';
@@ -306,6 +306,7 @@ const formatCurrency = formatEuro;
 
 export default function Dashboard() {
     const { users, usersById, clients, clientsById, allTasks, allProjects, activityTypes, absences, calendarActivities, calendarActivityPresets, isLoadingLayout, isLoadingWorkData, currentUser, canViewFinancials } = useLayoutData();
+    useTaskHistory(); // servono anche i task chiusi da più di 90 giorni
 
     // Protezione accesso: solo Amministratore può vedere la dashboard
     // NOTA: non usare early return qui — violerebbe le Rules of Hooks.

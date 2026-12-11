@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useCallback } from 'react';
-import { useLayoutData } from '@/app/(app)/layout-context';
+import { useLayoutData, useTaskHistory } from '@/app/(app)/layout-context';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -98,6 +98,7 @@ function AssetPreview({ asset, isImg, onImageClick }: { asset: any; isImg: boole
 
 export function AssetsGallery() {
     const { allTasks, clients, allProjects } = useLayoutData();
+    useTaskHistory(); // servono anche i task chiusi da più di 90 giorni
     const [searchQuery, setSearchQuery] = useState('');
     // Come per /reports: se si arriva da una pagina cliente, si parte filtrati
     // su quel cliente invece che su tutti.

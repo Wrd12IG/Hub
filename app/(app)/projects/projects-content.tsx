@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
-import { useLayoutData } from "@/app/(app)/layout-context";
+import { useLayoutData, useTaskHistory } from "@/app/(app)/layout-context";
 import {
     Plus,
     LayoutGrid,
@@ -100,6 +100,7 @@ import { CardGridSkeleton } from '@/components/ui/skeleton-loaders';
 
 export function ProjectsPageContent({ forcedClientId }: { forcedClientId?: string } = {}) {
     const { allProjects: projects, clients, allTasks: tasks, usersById, currentUser, isLoadingWorkData } = useLayoutData();
+    useTaskHistory(); // servono anche i task chiusi da più di 90 giorni
     const router = useRouter();
     const searchParams = useSearchParams();
     const [isDialogOpen, setIsDialogOpen] = useState(false);

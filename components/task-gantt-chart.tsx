@@ -8,7 +8,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn, getInitials } from '@/lib/utils';
-import { useLayoutData } from '@/app/(app)/layout-context';
+import { useLayoutData, useTaskHistory } from '@/app/(app)/layout-context';
 import { ChevronLeft, ChevronRight, GanttChart, Calendar, Filter } from 'lucide-react';
 import { format, addDays, startOfWeek, endOfWeek, eachDayOfInterval, differenceInDays, isSameDay, isWithinInterval, addWeeks, subWeeks } from 'date-fns';
 import { it } from 'date-fns/locale';
@@ -36,6 +36,7 @@ interface TaskGanttChartProps {
 
 export default function TaskGanttChart({ onTaskClick }: TaskGanttChartProps) {
     const { allTasks, allProjects, clients, users, usersById, currentUser } = useLayoutData();
+    useTaskHistory(); // servono anche i task chiusi da più di 90 giorni
     const [startDate, setStartDate] = useState(() => startOfWeek(new Date(), { locale: it }));
     const [selectedClient, setSelectedClient] = useState<string>('all');
     const [selectedProject, setSelectedProject] = useState<string>('all');
