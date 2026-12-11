@@ -1,0 +1,53 @@
+/*
+  Pagina di accesso nello stile del sito wrdigital.it (fondo scuro, giallo #ffd21f, Archivo).
+  Tutto è dentro .lg-page: non tocca il resto dell'Hub.
+*/
+@font-face { font-family: "Archivo Sito"; font-style: normal; font-display: swap; font-weight: 100 900; font-stretch: 62% 125%; src: url(/fonts/sito/archivo-wdth.woff2) format("woff2-variations"); }
+@font-face { font-family: "Mono Sito"; font-style: normal; font-display: swap; font-weight: 500; src: url(/fonts/sito/jetbrains-mono-500.woff2) format("woff2"); }
+
+.lg-page {
+  --lg-bg: #0f0f0d; --lg-card: #151513; --lg-ink: #f3f1ea; --lg-ink-2: #a8a59b; --lg-line: rgba(243, 241, 234, .12); --lg-line-2: rgba(243, 241, 234, .22); --lg-y: #ffd21f;
+  min-height: 100dvh; display: flex; flex-direction: column; background: var(--lg-bg); color: var(--lg-ink);
+  font-family: "Archivo Sito", system-ui, sans-serif; position: relative; overflow: hidden;
+  background-image: radial-gradient(rgba(243, 241, 234, .07) 1px, transparent 1px); background-size: 24px 24px;
+}
+
+.lg-top { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; padding: 24px clamp(16px, 4vw, 48px); }
+.lg-logo { font-weight: 800; font-size: 22px; letter-spacing: -.02em; color: var(--lg-ink); text-decoration: none; }
+.lg-logo b, .lg-y { color: var(--lg-y); font-weight: inherit; }
+.lg-back { font-family: "Mono Sito", monospace; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--lg-ink-2); text-decoration: none; }
+.lg-back:hover { color: var(--lg-ink); }
+
+.lg-main { position: relative; z-index: 1; flex: 1; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 440px); gap: clamp(32px, 6vw, 96px); align-items: center; width: min(100% - 2 * clamp(16px, 4vw, 48px), 1120px); margin: 0 auto; padding: 24px 0 48px; }
+.lg-eyebrow { font-family: "Mono Sito", monospace; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--lg-y); margin: 0 0 20px; display: flex; align-items: center; gap: 10px; }
+.lg-eyebrow::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--lg-y); }
+.lg-title { margin: 0; font-size: clamp(48px, 7vw, 104px); line-height: .95; font-weight: 800; font-stretch: 118%; letter-spacing: -.045em; }
+.lg-lead { margin: 24px 0 0; max-width: 460px; font-size: 19px; line-height: 1.5; color: var(--lg-ink-2); }
+
+.lg-card { background: var(--lg-card); border: 1px solid var(--lg-line); border-radius: 24px; padding: clamp(24px, 3vw, 36px); box-shadow: 0 30px 80px rgba(0, 0, 0, .5); }
+.lg-card h2 { margin: 0 0 4px; font-size: 26px; font-weight: 800; font-stretch: 112%; letter-spacing: -.02em; }
+.lg-card .lg-sub { margin: 0 0 28px; font-size: 15px; color: var(--lg-ink-2); }
+.lg-field { display: block; margin-bottom: 22px; }
+.lg-label { display: flex; justify-content: space-between; align-items: baseline; font-family: "Mono Sito", monospace; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--lg-ink-2); }
+.lg-input { width: 100%; margin-top: 6px; padding: 12px 0; background: transparent; border: 0; border-bottom: 1px solid var(--lg-line-2); border-radius: 0; color: var(--lg-ink); font: 500 18px "Archivo Sito", system-ui, sans-serif; outline: none; transition: border-color .2s; }
+.lg-input::placeholder { color: rgba(243, 241, 234, .3); }
+.lg-input:focus { border-bottom-color: var(--lg-y); }
+.lg-input:-webkit-autofill, .lg-input:-webkit-autofill:hover, .lg-input:-webkit-autofill:focus { -webkit-text-fill-color: var(--lg-ink); -webkit-box-shadow: 0 0 0 1000px var(--lg-card) inset; caret-color: var(--lg-ink); transition: background-color 9999s; }
+.lg-link { background: none; border: 0; padding: 0; font: inherit; font-family: "Archivo Sito", system-ui, sans-serif; font-size: 13px; letter-spacing: 0; text-transform: none; color: var(--lg-ink-2); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.lg-link:hover { color: var(--lg-ink); }
+.lg-link:disabled { opacity: .5; }
+.lg-note { margin: 0 0 18px; padding: 12px 14px; border-radius: 12px; background: rgba(255, 210, 31, .08); border: 1px solid rgba(255, 210, 31, .25); font-size: 14px; line-height: 1.5; color: var(--lg-ink); }
+.lg-btn { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; margin-top: 6px; border: 0; border-radius: 999px; background: var(--lg-y); color: #0f0f0d; font: 700 16px "Archivo Sito", system-ui, sans-serif; cursor: pointer; transition: transform .2s, box-shadow .2s; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .15); }
+.lg-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(255, 210, 31, .25), inset 0 -3px 0 rgba(0, 0, 0, .15); }
+.lg-btn:disabled { opacity: .6; cursor: default; }
+.lg-help { margin: 22px 0 0; font-size: 14px; color: var(--lg-ink-2); text-align: center; }
+.lg-help a { color: var(--lg-ink); }
+
+.lg-foot { position: relative; z-index: 1; padding: 20px clamp(16px, 4vw, 48px) 28px; font-family: "Mono Sito", monospace; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: rgba(243, 241, 234, .4); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+
+@media (max-width: 860px) {
+  .lg-main { grid-template-columns: 1fr; gap: 32px; padding-top: 8px; }
+  .lg-title { font-size: clamp(44px, 13vw, 64px); }
+  .lg-lead { font-size: 17px; margin-top: 16px; }
+  .lg-back span { display: none; }
+}
