@@ -80,6 +80,7 @@ export default function LoginPage() {
 
     return (
         <div className="lg-page">
+            <span className="lg-mark" aria-hidden="true">[r]</span>
             <header className="lg-top">
                 <a className="lg-logo" href="https://www.wrdigital.it">W<b>[r]</b>Digital</a>
                 <a className="lg-back" href="https://www.wrdigital.it">← <span>Torna al </span>sito</a>
@@ -90,6 +91,11 @@ export default function LoginPage() {
                     <p className="lg-eyebrow">Area clienti · W[r]Digital Hub</p>
                     <h1 className="lg-title">Bentornato<span className="lg-y">.</span></h1>
                     <p className="lg-lead">Report, campagne, contenuti e richieste del tuo progetto, tutto in un posto e sempre aggiornato.</p>
+                    <ul className="lg-list">
+                        <li><i>01</i><b>Report</b><span>I numeri di sito, social e campagne, chiari.</span></li>
+                        <li><i>02</i><b>Contenuti</b><span>Post e articoli da vedere e approvare.</span></li>
+                        <li><i>03</i><b>Richieste</b><span>Scrivici e segui lo stato dei lavori.</span></li>
+                    </ul>
                 </section>
 
                 <section className="lg-card" aria-label="Accedi">

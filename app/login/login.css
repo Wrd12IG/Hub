@@ -18,10 +18,10 @@
 .lg-back { font-family: "Mono Sito", monospace; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--lg-ink-2); text-decoration: none; }
 .lg-back:hover { color: var(--lg-ink); }
 
-.lg-main { position: relative; z-index: 1; flex: 1; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 440px); gap: clamp(32px, 6vw, 96px); align-items: center; width: min(100% - 2 * clamp(16px, 4vw, 48px), 1120px); margin: 0 auto; padding: 24px 0 48px; }
+.lg-main { position: relative; z-index: 1; flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 460px); gap: clamp(48px, 8vw, 140px); align-items: center; width: min(100% - 2 * clamp(16px, 4vw, 48px), 1280px); margin: 0 auto; padding: 24px 0 48px; }
 .lg-eyebrow { font-family: "Mono Sito", monospace; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--lg-y); margin: 0 0 20px; display: flex; align-items: center; gap: 10px; }
 .lg-eyebrow::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--lg-y); }
-.lg-title { margin: 0; font-size: clamp(48px, 7vw, 104px); line-height: .95; font-weight: 800; font-stretch: 118%; letter-spacing: -.045em; }
+.lg-title { margin: 0; font-size: clamp(48px, 5.6vw, 92px); line-height: .95; font-weight: 800; font-stretch: 118%; letter-spacing: -.045em; }
 .lg-lead { margin: 24px 0 0; max-width: 460px; font-size: 19px; line-height: 1.5; color: var(--lg-ink-2); }
 
 .lg-card { background: var(--lg-card); border: 1px solid var(--lg-line); border-radius: 24px; padding: clamp(24px, 3vw, 36px); box-shadow: 0 30px 80px rgba(0, 0, 0, .5); }
@@ -50,4 +50,19 @@
   .lg-title { font-size: clamp(44px, 13vw, 64px); }
   .lg-lead { font-size: 17px; margin-top: 16px; }
   .lg-back span { display: none; }
+}
+
+/* cosa si trova dentro: riempie la colonna di sinistra */
+.lg-list { list-style: none; margin: 40px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; max-width: 640px; }
+.lg-list li { padding: 18px 18px 20px; border: 1px solid var(--lg-line); border-radius: 18px; background: rgba(21, 21, 19, .7); }
+.lg-list i { display: block; font-style: normal; font-family: "Mono Sito", monospace; font-size: 11px; letter-spacing: .1em; color: var(--lg-y); margin-bottom: 14px; }
+.lg-list b { display: block; font-size: 17px; font-weight: 800; font-stretch: 110%; letter-spacing: -.01em; margin-bottom: 6px; }
+.lg-list span { display: block; font-size: 14px; line-height: 1.45; color: var(--lg-ink-2); }
+/* grande [r] nello sfondo, come sul sito */
+.lg-mark { position: absolute; right: -2vw; bottom: -6vw; z-index: 0; font-weight: 800; font-size: clamp(220px, 34vw, 560px); line-height: .8; letter-spacing: -.06em; color: transparent; -webkit-text-stroke: 1px rgba(243, 241, 234, .08); pointer-events: none; user-select: none; }
+@media (max-width: 860px) {
+  .lg-list { grid-template-columns: 1fr; margin-top: 28px; }
+  .lg-list li { display: grid; grid-template-columns: 34px 1fr; column-gap: 8px; padding: 14px 16px; }
+  .lg-list i { grid-row: span 2; margin: 3px 0 0; }
+  .lg-mark { display: none; }
 }
