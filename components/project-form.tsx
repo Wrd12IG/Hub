@@ -40,7 +40,7 @@ import {
 } from "@/components/ui/dialog"
 import { Calendar } from "@/components/ui/calendar"
 import { cn } from "@/lib/utils"
-import { useLayoutData } from "@/app/(app)/layout-context"
+import { useLayoutData, useTaskHistory } from "@/app/(app)/layout-context"
 import { getBriefs } from "@/lib/actions"
 import { openBriefsWithoutProject } from "@/lib/brief-status"
 import type { Brief } from "@/lib/data"
@@ -77,6 +77,7 @@ interface ProjectFormProps {
 
 export default function ProjectForm({ project, onSuccess, onCancel, onCreateTask }: ProjectFormProps) {
     const { clients, users, allTasks, currentUser } = useLayoutData()
+    useTaskHistory(); // servono anche i task chiusi da più di 90 giorni
     const { toast } = useToast()
     const [isLoading, setIsLoading] = React.useState(false)
     const [taskSearch, setTaskSearch] = React.useState("")

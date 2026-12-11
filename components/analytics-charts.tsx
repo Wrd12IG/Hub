@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, ReferenceLine, Area, AreaChart, BarChart, Bar } from 'recharts';
-import { useLayoutData } from '@/app/(app)/layout-context';
+import { useLayoutData, useTaskHistory } from '@/app/(app)/layout-context';
 import { parseISO, differenceInDays, format, startOfWeek, endOfWeek, eachDayOfInterval, eachWeekOfInterval, subWeeks, isWithinInterval } from 'date-fns';
 import { it } from 'date-fns/locale';
 import type { Task, Project } from '@/lib/data';
@@ -69,6 +69,7 @@ interface BurndownChartProps {
 
 export function BurndownChart({ projectId, title = "Burndown Chart", description, className }: BurndownChartProps) {
     const { allTasks, allProjects } = useLayoutData();
+    useTaskHistory(); // servono anche i task chiusi da più di 90 giorni
 
     const { data, project, stats } = useMemo(() => {
         let tasks: Task[];
@@ -263,6 +264,7 @@ interface VelocityChartProps {
 
 export function VelocityChart({ weeks = 8, title = "Velocity del Team", className }: VelocityChartProps) {
     const { allTasks, users } = useLayoutData();
+    useTaskHistory(); // servono anche i task chiusi da più di 90 giorni
 
     const { data, averageVelocity, trend } = useMemo(() => {
         const now = new Date();

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo, useCallback } from 'react';
-import { useLayoutData } from '@/app/(app)/layout-context';
+import { useLayoutData, useTaskHistory } from '@/app/(app)/layout-context';
 import { ReportSectionNav } from '@/components/report-section-nav'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -96,6 +96,7 @@ export default function ReportsPage() {
         usersById,
         isLoadingLayout
     } = useLayoutData();
+    useTaskHistory(); // servono anche i task chiusi da più di 90 giorni
 
     // Filters
     const [dateRange, setDateRange] = useState<{ start: Date | null; end: Date | null }>({

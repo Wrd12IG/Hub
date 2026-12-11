@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { useLayoutData } from '@/app/(app)/layout-context';
+import { useLayoutData, useTaskHistory } from '@/app/(app)/layout-context';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -14,6 +14,7 @@ export default function FocusModePage() {
     const params = useParams();
     const taskId = params.taskId as string;
     const { allTasks, currentUser } = useLayoutData();
+    useTaskHistory(); // servono anche i task chiusi da più di 90 giorni
     const router = useRouter();
 
     const task = allTasks.find((t: Task) => t.id === taskId);

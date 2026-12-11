@@ -1,6 +1,6 @@
 'use client';
 import { useMemo, useState, useEffect, useCallback } from 'react';
-import { useLayoutData } from '@/app/(app)/layout-context';
+import { useLayoutData, useTaskHistory } from '@/app/(app)/layout-context';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
@@ -121,6 +121,7 @@ function AnimatedBarChart({ data }: { data: any[] }) {
 
 export default function UserDashboard() {
   const { currentUser, allTasks, allProjects, usersById, absences, isLoadingLayout } = useLayoutData();
+  useTaskHistory(); // servono anche i task chiusi da più di 90 giorni
   const [date, setDate] = useState<Date | undefined>(new Date());
   const [visibleWidgets, setVisibleWidgets] = useState<string[]>(WIDGETS.map(w => w.id));
   const [isLoaded, setIsLoaded] = useState(false);

@@ -58,7 +58,7 @@ import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { PlusCircle, MoreVertical, Trash2, Edit, X, Loader2, Play, Calendar, User as UserIcon } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useLayoutData } from '@/app/(app)/layout-context';
+import { useLayoutData, useTaskHistory } from '@/app/(app)/layout-context';
 import { format } from 'date-fns';
 import { it } from 'date-fns/locale';
 import { Calendar as CalendarComponent } from '@/components/ui/calendar';
@@ -83,6 +83,7 @@ const weeksOfMonth = [
 
 function RecurringTasksPageInner() {
   const { users, clients, allProjects, activityTypes, allTasks, usersById, refetchData, currentUser } = useLayoutData();
+  useTaskHistory(); // servono anche i task chiusi da più di 90 giorni
   const [recurringTasks, setRecurringTasks] = useState<RecurringTask[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState<'create' | 'edit' | null>(null);

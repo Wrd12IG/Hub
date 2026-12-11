@@ -24,7 +24,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { useLayoutData } from '@/app/(app)/layout-context';
+import { useLayoutData, useTaskHistory } from '@/app/(app)/layout-context';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Label } from '@/components/ui/label';
 import { displayAttachmentName } from '@/lib/attachment-name';
@@ -49,6 +49,7 @@ export function DocumentsTable() {
     clientsById,
     isLoadingLayout
   } = useLayoutData();
+  useTaskHistory(); // servono anche i task chiusi da più di 90 giorni
 
 
   const [attachmentToDelete, setAttachmentToDelete] = useState<{ taskId: string, url: string, filename: string } | null>(null);

@@ -55,6 +55,12 @@ interface LayoutContextType {
   isLoadingLayout: boolean;
   /** true finché tasks e projects non hanno ricevuto il primo snapshot: in quel tempo mostrare uno skeleton, non lo stato vuoto. */
   isLoadingWorkData: boolean;
+  /**
+   * Di base allTasks contiene i task aperti e quelli modificati negli ultimi 90 giorni (~1.800 invece di ~5.500).
+   * Le pagine che servono lo storico completo (report, costi, archivio, progressi dei progetti…) chiamano questa
+   * funzione (o useTaskHistory): da lì in poi, per la sessione, arrivano tutti.
+   */
+  requestTaskHistory: () => void;
   refetchData: <T extends 'users' | 'clients' | 'projects' | 'tasks' | 'absences' | 'activityTypes' | 'calendarActivities' | 'calendarActivityPresets' | 'briefServices' | 'briefServiceCategories' | 'serviceContracts' | 'all'>(dataType: T) => Promise<any[] | void>;
   clientDetails: Client | null;
   setClientDetails: React.Dispatch<React.SetStateAction<Client | null>>;
@@ -73,6 +79,15 @@ interface LayoutContextType {
 }
 
 const LayoutContext = createContext<LayoutContextType | undefined>(undefined);
+
+/** Finestra dei task chiusi caricati di base (gli aperti arrivano sempre tutti). */
+const TASK_WINDOW_DAYS = 90;
+
+/** Per le pagine che hanno bisogno di tutti i task, anche quelli chiusi da più di 90 giorni. */
+export function useTaskHistory(enabled = true) {
+  const ctx = useContext(LayoutContext);
+  useEffect(() => { if (enabled) ctx?.requestTaskHistory(); }, [ctx, enabled]);
+}
 
 export const useLayoutData = () => {
   const context = useContext(LayoutContext);
@@ -118,6 +133,14 @@ export const LayoutDataProvider = ({ children }: { children: React.ReactNode }) 
     wantWorkRef.current = true;
     // mai setState durante il render di un altro componente
     queueMicrotask(() => setWantWorkData(true));
+  }, []);
+  // Storico completo dei task: solo quando una pagina lo chiede (requestTaskHistory)
+  const [wantTaskHistory, setWantTaskHistory] = useState(false);
+  const wantHistoryRef = useRef(false);
+  const requestTaskHistory = useCallback(() => {
+    if (wantHistoryRef.current) return;
+    wantHistoryRef.current = true;
+    queueMicrotask(() => setWantTaskHistory(true));
   }, []);
   // Le attività del calendario (~6.000) partono anche loro solo quando una pagina le legge
   const [wantCalendarData, setWantCalendarData] = useState(false);
@@ -610,10 +633,40 @@ export const LayoutDataProvider = ({ children }: { children: React.ReactNode }) 
         setReady(true);
       });
     };
-    const unsubTasks = subscribe('tasks', setAllTasks, setTasksReady);
     const unsubProjects = subscribe('projects', setAllProjects, setProjectsReady);
+    // Task: il cliente vede solo i suoi (pochi, tutti); lo staff con lo storico chiesto tutti; altrimenti aperti +
+    // modificati negli ultimi 90 giorni, con due listener uniti per id.
+    let unsubTasks: () => void;
+    if (isClientRole || wantTaskHistory) {
+      unsubTasks = subscribe('tasks', setAllTasks, setTasksReady);
+    } else {
+      const since = Timestamp.fromMillis(Date.now() - TASK_WINDOW_DAYS * 86_400_000);
+      const aperti = creaListaIncrementale((id, data) => ({ id, ...convertTimestamps(data) }));
+      const recenti = creaListaIncrementale((id, data) => ({ id, ...convertTimestamps(data) }));
+      let listaAperti: any[] = [], listaRecenti: any[] = [], arrivati = 0;
+      const unisci = () => {
+        const byId = new Map<string, any>();
+        for (const t of listaRecenti) byId.set(t.id, t);
+        for (const t of listaAperti) byId.set(t.id, t);
+        setAllTasks(Array.from(byId.values()));
+      };
+      const onErr = (error: unknown) => { console.error('Error fetching tasks:', error); setTasksReady(true); };
+      const u1 = onSnapshot(query(collection(db, 'tasks'), where('status', 'not-in', ['Approvato', 'Annullato'])), (snap) => {
+        const ch = snap.docChanges();
+        if (ch.length || snap.empty) listaAperti = aperti.applica(ch);
+        if (!(arrivati & 1)) arrivati |= 1;
+        unisci(); if (arrivati === 3) setTasksReady(true);
+      }, onErr);
+      const u2 = onSnapshot(query(collection(db, 'tasks'), where('updatedAt', '>=', since)), (snap) => {
+        const ch = snap.docChanges();
+        if (ch.length || snap.empty) listaRecenti = recenti.applica(ch);
+        if (!(arrivati & 2)) arrivati |= 2;
+        unisci(); if (arrivati === 3) setTasksReady(true);
+      }, onErr);
+      unsubTasks = () => { u1(); u2(); };
+    }
     return () => { unsubTasks(); unsubProjects(); setTasksReady(false); setProjectsReady(false); };
-  }, [currentUser?.id, currentUser?.role, currentUser?.clientId, wantWorkData]);
+  }, [currentUser?.id, currentUser?.role, currentUser?.clientId, wantWorkData, wantTaskHistory]);
 
   useEffect(() => {
     if (!currentUser?.id || !wantCalendarData || currentUser.role === 'Cliente') return;
@@ -676,6 +729,7 @@ export const LayoutDataProvider = ({ children }: { children: React.ReactNode }) 
       setTaskPrioritySettings,
       isLoadingLayout,
       get isLoadingWorkData() { requestWorkData(); return !(tasksReady && projectsReady); },
+      requestTaskHistory,
       clientDetails,
       setClientDetails,
       timerTasks,
@@ -714,6 +768,7 @@ export const LayoutDataProvider = ({ children }: { children: React.ReactNode }) 
     refetchData,
     requestWorkData,
     requestCalendarData,
+    requestTaskHistory,
     conversations,
     notifications,
     permissions,
