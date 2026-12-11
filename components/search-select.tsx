@@ -5,6 +5,7 @@ import { Command as CommandPrimitive } from 'cmdk';
 import { Check, ChevronDown, Search } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
+import { SEARCH_SEP as SEP, filtraVoce } from '@/lib/search-filter';
 
 export type SearchSelectItem = { value: string; label: string; icon?: React.ReactNode; hint?: string; keywords?: string };
 export type SearchSelectGroup = { heading?: string; items: SearchSelectItem[] };
@@ -51,7 +52,7 @@ export const SearchSelect = React.forwardRef<HTMLButtonElement, {
             </PopoverTrigger>
             <PopoverContent align="start" sideOffset={6}
                 className="w-[--radix-popover-trigger-width] min-w-[260px] overflow-hidden rounded-2xl border border-[#DEDAD0] bg-white p-0 text-[#0F0F0D] shadow-[0_12px_32px_-12px_rgba(15,15,13,0.25)]">
-                <CommandPrimitive loop>
+                <CommandPrimitive loop filter={filtraVoce}>
                     <div className="flex items-center gap-2 border-b border-[#ECE9E1] px-3.5">
                         <Search className="h-4 w-4 shrink-0 text-[#77746B]" aria-hidden />
                         <CommandPrimitive.Input
@@ -69,7 +70,7 @@ export const SearchSelect = React.forwardRef<HTMLButtonElement, {
                                     return (
                                         <CommandPrimitive.Item
                                             key={`${g.heading ?? gi}-${it.value}`}
-                                            value={`${it.label} ${it.keywords ?? ''} ${g.heading ?? ''} ${it.value}`}
+                                            value={`${it.label} ${it.keywords ?? ''} ${g.heading ?? ''}${SEP}${it.value}`}
                                             onSelect={() => { onChange(it.value); setOpen(false); }}
                                             className={cn(
                                                 'flex cursor-pointer select-none items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm outline-none',
