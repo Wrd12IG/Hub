@@ -2,7 +2,7 @@
 
 import { authFetch } from '@/lib/client-api-auth';
 import React, { useCallback, useEffect, useState } from 'react';
-import { AlertCircle, Check, Loader2, Send } from 'lucide-react';
+import { AlertCircle, Check, Loader2, Search, Send, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -75,6 +75,23 @@ export function ClientBriefsView({ clientId }: { clientId: string }) {
 
     const setTesto = (k: ClientBriefTextField, v: string) => setTesti((t) => ({ ...t, [k]: v }));
     const toggleService = (id: string) => setServiceIds((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+    const [openGroup, setOpenGroup] = useState<string | null>(null);
+    const [serviceQuery, setServiceQuery] = useState('');
+    const serviceName = Object.fromEntries(groups.flatMap((g) => g.services.map((sv) => [sv.id, sv.name])));
+    const openGroupData = groups.find((g) => g.id === openGroup) ?? null;
+    const fold = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const foundServices = serviceQuery.trim()
+        ? groups.flatMap((g) => g.services.map((sv) => ({ ...sv, area: g.name }))).filter((sv) => fold(`${sv.name} ${sv.area}`).includes(fold(serviceQuery.trim())))
+        : [];
+    const servicePill = (sv: { id: string; name: string; area?: string }, withArea: boolean) => {
+        const on = serviceIds.includes(sv.id);
+        return (
+            <button key={sv.id} type="button" aria-pressed={on} onClick={() => toggleService(sv.id)}
+                className={`rounded-full border px-2.5 py-1 text-[13px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0F0F0D] ${on ? 'border-[#0F0F0D] bg-[#0F0F0D] text-white' : 'border-[#DEDAD0] bg-[#FAF9F5] text-[#0F0F0D] hover:border-[#77746B]'}`}>
+                {on && <Check className="mr-1 inline h-3 w-3" aria-hidden />}{sv.name}{withArea && sv.area ? <span className={on ? 'text-white/60' : 'text-[#77746B]'}> · {sv.area}</span> : null}
+            </button>
+        );
+    };
 
     const submit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -88,7 +105,7 @@ export function ClientBriefsView({ clientId }: { clientId: string }) {
             const d = await res.json().catch(() => ({}));
             if (!res.ok) throw new Error(d.error || 'Non siamo riusciti a inviare la richiesta.');
             setMessage('Richiesta inviata: il team la prenderà in carico.');
-            setTitle(''); setRequest(''); setDeadline(''); setBudget(''); setServiceIds([]); setTesti(TESTI_VUOTI);
+            setTitle(''); setRequest(''); setDeadline(''); setBudget(''); setServiceIds([]); setTesti(TESTI_VUOTI); setOpenGroup(null); setServiceQuery('');
             await load();
         } catch (err: any) {
             setMessage(err.message);
@@ -140,28 +157,58 @@ export function ClientBriefsView({ clientId }: { clientId: string }) {
                     {groups.length > 0 && (
                         <fieldset className="border-t border-[#ECE9E1] p-5 sm:p-6">
                             <legend className="sr-only">Cosa serve</legend>
-                            <div className="mb-4 flex flex-wrap items-baseline gap-x-3">
-                                <h2 className="text-base font-semibold text-[#0F0F0D]">Cosa serve</h2>
-                                <p className="text-xs text-[#5A5850]">Scegli uno o più servizi{serviceIds.length ? ` · ${serviceIds.length} scelt${serviceIds.length === 1 ? 'o' : 'i'}` : ''}</p>
+                            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                                <div>
+                                    <h2 className="text-base font-semibold text-[#0F0F0D]">Cosa serve</h2>
+                                    <p className="text-xs text-[#5A5850]">Scegli un'area, poi i servizi. Oppure cercalo.</p>
+                                </div>
+                                <label className="relative">
+                                    <span className="sr-only">Cerca un servizio</span>
+                                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#77746B]" aria-hidden />
+                                    <input value={serviceQuery} onChange={(e) => setServiceQuery(e.target.value)} placeholder="Cerca un servizio"
+                                        className="h-9 w-56 rounded-full border border-[#DEDAD0] bg-white pl-9 pr-3 text-[13px] text-[#0F0F0D] placeholder:text-[#77746B] focus:border-[#0F0F0D] focus:outline-none" />
+                                </label>
                             </div>
-                            <div className="gap-x-6 md:columns-2 2xl:columns-3">
-                                {groups.map((g) => (
-                                    <div key={g.id} className="mb-5 min-w-0 break-inside-avoid space-y-2">
-                                        <p className="text-xs font-semibold text-[#5A5850]">{g.name}</p>
-                                        <div className="flex flex-wrap gap-1.5">
-                                            {g.services.map((sv) => {
-                                                const on = serviceIds.includes(sv.id);
-                                                return (
-                                                    <button key={sv.id} type="button" aria-pressed={on} onClick={() => toggleService(sv.id)}
-                                                        className={`rounded-full border px-2.5 py-1 text-[13px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0F0F0D] ${on ? 'border-[#0F0F0D] bg-[#0F0F0D] text-white' : 'border-[#DEDAD0] bg-[#FAF9F5] text-[#0F0F0D] hover:border-[#77746B]'}`}>
-                                                        {on && <Check className="mr-1 inline h-3 w-3" aria-hidden />}{sv.name}
-                                                    </button>
-                                                );
-                                            })}
-                                        </div>
+
+                            {serviceIds.length > 0 && (
+                                <div className="mb-4 flex flex-wrap items-center gap-1.5 rounded-xl bg-[#FAF9F5] p-2.5">
+                                    <span className="mr-1 text-xs font-semibold text-[#5A5850]">Hai scelto</span>
+                                    {serviceIds.map((id) => (
+                                        <button key={id} type="button" onClick={() => toggleService(id)} title="Togli"
+                                            className="inline-flex items-center gap-1 rounded-full bg-[#0F0F0D] py-1 pl-2.5 pr-2 text-[13px] text-white hover:bg-[#3F3D38]">
+                                            {serviceName[id] ?? id}<X className="h-3 w-3" aria-label="togli" />
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+
+                            {serviceQuery.trim() ? (
+                                <div className="flex flex-wrap gap-1.5">
+                                    {foundServices.length === 0 && <p className="text-sm text-[#5A5850]">Nessun servizio con «{serviceQuery}». Scrivilo pure nell'obiettivo.</p>}
+                                    {foundServices.map((sv) => servicePill(sv, true))}
+                                </div>
+                            ) : (
+                                <>
+                                    <div className="flex flex-wrap gap-2" role="tablist" aria-label="Aree di servizi">
+                                        {groups.map((g) => {
+                                            const n = g.services.filter((sv) => serviceIds.includes(sv.id)).length;
+                                            const open = openGroup === g.id;
+                                            return (
+                                                <button key={g.id} type="button" role="tab" aria-selected={open} onClick={() => setOpenGroup(open ? null : g.id)}
+                                                    className={`inline-flex h-9 items-center gap-2 rounded-full border px-3.5 text-[13px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0F0F0D] ${open ? 'border-[#0F0F0D] bg-[#0F0F0D] text-white' : 'border-[#DEDAD0] bg-white text-[#0F0F0D] hover:border-[#77746B]'}`}>
+                                                    {g.name}
+                                                    {n > 0 && <span className="rounded-full bg-[#F5C518] px-1.5 text-[11px] text-[#0F0F0D]">{n}</span>}
+                                                </button>
+                                            );
+                                        })}
                                     </div>
-                                ))}
-                            </div>
+                                    {openGroupData && (
+                                        <div className="mt-3 flex flex-wrap gap-1.5 rounded-xl border border-[#ECE9E1] p-3" role="tabpanel">
+                                            {openGroupData.services.map((sv) => servicePill(sv, false))}
+                                        </div>
+                                    )}
+                                </>
+                            )}
                         </fieldset>
                     )}
 
