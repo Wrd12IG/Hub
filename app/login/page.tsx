@@ -6,12 +6,8 @@ import { auth } from '@/lib/firebase';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLayoutData } from '@/app/(app)/layout-context';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { BrandWordmark } from '@/components/brand-wordmark';
+import './login.css';
 
 export default function LoginPage() {
     const [email, setEmail] = useState('');
@@ -83,46 +79,54 @@ export default function LoginPage() {
     };
 
     return (
-        <div className="flex items-center justify-center min-h-[100dvh] bg-background p-4">
-            <Card className="w-full max-w-md">
-                <CardHeader className="space-y-1">
-                    <CardTitle className="text-center">
-                        <BrandWordmark className="text-3xl" />
-                        <span className="ml-2 text-3xl font-headline font-normal text-muted-foreground">Hub</span>
-                    </CardTitle>
-                    <CardDescription className="text-center">
-                        Inserisci le tue credenziali per accedere
-                    </CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <form onSubmit={onSubmit} className="space-y-4">
-                        <div className="space-y-2">
-                            <Label htmlFor="email">Email</Label>
-                            <Input
+        <div className="lg-page">
+            <header className="lg-top">
+                <a className="lg-logo" href="https://www.wrdigital.it">W<b>[r]</b>Digital</a>
+                <a className="lg-back" href="https://www.wrdigital.it">← <span>Torna al </span>sito</a>
+            </header>
+
+            <main className="lg-main">
+                <section>
+                    <p className="lg-eyebrow">Area clienti · W[r]Digital Hub</p>
+                    <h1 className="lg-title">Bentornato<span className="lg-y">.</span></h1>
+                    <p className="lg-lead">Report, campagne, contenuti e richieste del tuo progetto, tutto in un posto e sempre aggiornato.</p>
+                </section>
+
+                <section className="lg-card" aria-label="Accedi">
+                    <h2>Accedi</h2>
+                    <p className="lg-sub">Inserisci le tue credenziali per entrare.</p>
+                    <form onSubmit={onSubmit}>
+                        <label className="lg-field" htmlFor="email">
+                            <span className="lg-label">Email</span>
+                            <input
+                                className="lg-input"
                                 id="email"
                                 type="email"
-                                placeholder="nome@esempio.it"
+                                autoComplete="email"
+                                placeholder="nome@azienda.it"
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
                                 required
                                 disabled={isLoading}
                             />
-                        </div>
-                        <div className="space-y-2">
-                            <div className="flex items-center justify-between">
-                                <Label htmlFor="password">Password</Label>
+                        </label>
+                        <div className="lg-field">
+                            <span className="lg-label">
+                                <label htmlFor="password">Password</label>
                                 <button
                                     type="button"
                                     onClick={onRecuperaPassword}
                                     disabled={resetInCorso || isLoading}
-                                    className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground disabled:opacity-50"
+                                    className="lg-link"
                                 >
                                     {resetInCorso ? 'Invio…' : 'Password dimenticata?'}
                                 </button>
-                            </div>
-                            <Input
+                            </span>
+                            <input
+                                className="lg-input"
                                 id="password"
                                 type="password"
+                                autoComplete="current-password"
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
                                 required
@@ -130,22 +134,25 @@ export default function LoginPage() {
                             />
                         </div>
                         {resetInviato && (
-                            <p className="rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">
+                            <p className="lg-note">
                                 Se quell&apos;indirizzo ha un account, ti abbiamo inviato il link per reimpostare la password. Controlla anche la posta indesiderata.
                             </p>
                         )}
 
-                        <Button type="submit" className="w-full" disabled={isLoading}>
-                            {isLoading ? 'Accesso in corso...' : 'Accedi'}
-                        </Button>
+                        <button type="submit" className="lg-btn" disabled={isLoading}>
+                            {isLoading ? 'Accesso in corso…' : <>Accedi <span aria-hidden="true">→</span></>}
+                        </button>
                     </form>
-                </CardContent>
-                <CardFooter className="flex justify-center">
-                    <p className="text-xs text-muted-foreground">
-                        Problemi di accesso? Contatta l'amministratore.
+                    <p className="lg-help">
+                        Problemi di accesso? Scrivici a <a href="mailto:info@wrdigital.it">info@wrdigital.it</a>
                     </p>
-                </CardFooter>
-            </Card>
+                </section>
+            </main>
+
+            <footer className="lg-foot">
+                <span>WRDigital S.r.l. · Nova Milanese (MB)</span>
+                <span>Accesso riservato</span>
+            </footer>
         </div>
     );
 }
