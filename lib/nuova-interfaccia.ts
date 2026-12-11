@@ -15,7 +15,7 @@ export function switchOnFromStorage(): boolean {
 }
 
 /** Le pagine che hanno SOLO la nuova interfaccia, a prescindere dall'interruttore: sono nate dentro di lei. */
-const ALWAYS_NEW = ['/cruscotto', '/oggi', '/clienti', '/lavoro', '/contenuti', '/calendar', '/calendario', '/calendari', '/projects', '/absences'];
+const ALWAYS_NEW = ['/cruscotto', '/oggi', '/clienti', '/lavoro', '/contenuti', '/calendar', '/calendario', '/calendari', '/projects', '/absences', '/briefs'];
 
 /** Le pagine che restano sempre classiche: l'area del cliente non è dello staff. */
 const NEVER_NEW_PREFIX = ['/clients/'];

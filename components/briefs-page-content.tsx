@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { FilterBar, PillSelect, ResetLink } from '@/components/filter-bar';
 import { SortButton, ariaSort, useTableSort } from '@/components/table-sort';
 import { Badge } from '@/components/ui/badge';
 import { Filter, ChevronUp, ChevronDown, PlusCircle, BookOpen, Search, Eraser, Loader2, MoreHorizontal, FolderPlus, ListTodo, Eye, Trash2, ArrowRightCircle } from 'lucide-react';
@@ -198,101 +199,57 @@ export function BriefsPageContent({ clienteFisso }: { clienteFisso?: string } = 
         })).filter(group => group.services.length > 0);
     }, [selectedBriefForTasks, briefServices, briefServiceCategories]);
 
+    const filtriAttivi = !!filters.query || filters.status !== 'all' || (!clienteFisso && filters.clientId !== 'all');
+    const statiBrief = ['Bozza', 'Inviato', 'In Revisione', 'Approvato', 'In Lavorazione', 'Consegnato'];
+    const nuovoBrief = (
+        <button type="button" onClick={() => setIsCreateModalOpen(true)} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[10px] bg-[#F5C518] px-3.5 text-[13px] font-bold text-[#141518] hover:bg-[#E9B800] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#141518]">
+            <PlusCircle className="h-4 w-4" aria-hidden /> Nuovo brief
+        </button>
+    );
+
     return (
-        <div className="space-y-6">
-            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-                <div>
-                    <h1 className="text-3xl font-bold font-headline flex items-center gap-2">
-                        <BookOpen className="h-8 w-8 text-primary" />
-                        Briefs
-                    </h1>
-                    <p className="text-muted-foreground">
-                        Gestisci e monitora i brief di progetto.
-                    </p>
+        <div className={clienteFisso ? 'space-y-4' : 'mx-auto w-full max-w-[1520px] space-y-5 px-4 py-6 sm:px-8 xl:px-12'}>
+            {!clienteFisso && (
+                <header className="flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                        <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-[#141518]">Brief</h1>
+                        <p className="mt-1 text-sm text-[#5F626B]">Le richieste di lavorazione dei clienti e quelle create dal team.</p>
+                    </div>
+                    {nuovoBrief}
+                </header>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <FilterBar>
+                    <label className="relative inline-flex h-9 items-center">
+                        <span className="sr-only">Cerca un brief</span>
+                        <Search className="pointer-events-none absolute left-3 h-4 w-4 text-[#7E818A]" aria-hidden />
+                        <input
+                            value={filters.query}
+                            onChange={(e) => handleFilterChange('query', e.target.value)}
+                            placeholder="Cerca progetto o titolo"
+                            className="h-9 w-60 rounded-full border border-[#DCD8CE] bg-white pl-9 pr-3 text-[13px] text-[#141518] placeholder:text-[#7E818A] focus:border-[#141518] focus:outline-none"
+                        />
+                    </label>
+                    {!clienteFisso && (
+                        <PillSelect label="Cliente" value={filters.clientId} onChange={(v) => handleFilterChange('clientId', v || 'all')} allLabel="tutti"
+                            options={selectableClients(clients, filters.clientId).sort((a, b) => (a.name || '').localeCompare(b.name || '', 'it')).map((c) => ({ value: c.id, label: c.name }))} />
+                    )}
+                    <PillSelect label="Stato" value={filters.status} onChange={(v) => handleFilterChange('status', v || 'all')} allLabel="tutti"
+                        options={statiBrief.map((st) => ({ value: st, label: st === 'Approvato' ? 'Approvato (preso in carico)' : st }))} />
+                    {filtriAttivi && <ResetLink onClick={() => setFilters({ query: '', clientId: clienteFisso ?? 'all', status: 'all' })} />}
+                </FilterBar>
+                <div className="flex items-center gap-3">
+                    <span className="text-[13px] text-[#5F626B]">{filteredBriefs.length} {filteredBriefs.length === 1 ? 'brief' : 'brief'}</span>
+                    {clienteFisso && nuovoBrief}
                 </div>
-                <Button onClick={() => setIsCreateModalOpen(true)}>
-                    <PlusCircle className="mr-2 h-4 w-4" />
-                    Nuovo Brief
-                </Button>
             </div>
 
-            <Collapsible open={isFiltersOpen} onOpenChange={setIsFiltersOpen}>
-                <Card>
-                    <CollapsibleTrigger asChild>
-                        <CardHeader className="cursor-pointer hover:bg-muted/50 transition-colors">
-                            <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-2">
-                                    <CardTitle className="flex items-center gap-2">
-                                        <Filter className="h-5 w-5" /> Filtri
-                                    </CardTitle>
-                                    {isFiltersOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-                                </div>
-                                {isFiltersOpen && <CardDescription>Affina la ricerca dei briefs.</CardDescription>}
-                                {!isFiltersOpen && <CardDescription>{filteredBriefs.length} briefs visualizzati</CardDescription>}
-                            </div>
-                        </CardHeader>
-                    </CollapsibleTrigger>
-
-                    <CollapsibleContent>
-                        <CardContent className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end border-t pt-6">
-                            <div>
-                                <Label>Ricerca</Label>
-                                <div className="relative">
-                                    <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                                    <Input
-                                        placeholder="Cerca per progetto/titolo..."
-                                        className="pl-8"
-                                        value={filters.query}
-                                        onChange={e => handleFilterChange('query', e.target.value)}
-                                    />
-                                </div>
-                            </div>
-                            <div>
-                                <Label>Cliente</Label>
-                                <Select value={filters.clientId} onValueChange={v => handleFilterChange('clientId', v)}>
-                                    <SelectTrigger><SelectValue placeholder="Seleziona cliente" /></SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="all">Tutti i clienti</SelectItem>
-                                        {selectableClients(clients, filters.clientId).sort((a, b) => (a.name || "").localeCompare(b.name || "", "it")).map(c => (
-                                            <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div>
-                                <Label>Stato</Label>
-                                <Select value={filters.status} onValueChange={v => handleFilterChange('status', v)}>
-                                    <SelectTrigger><SelectValue placeholder="Seleziona stato" /></SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="all">Tutti gli stati</SelectItem>
-                                        <SelectItem value="Bozza">Bozza</SelectItem>
-                                        <SelectItem value="Inviato">Inviato</SelectItem>
-                                        <SelectItem value="In Revisione">In Revisione</SelectItem>
-                                        <SelectItem value="Approvato">Approvato (preso in carico)</SelectItem>
-                                        <SelectItem value="In Lavorazione">In Lavorazione</SelectItem>
-                                        <SelectItem value="Consegnato">Consegnato</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div className="flex items-end gap-2">
-                                <Button variant="ghost" onClick={resetFilters} className="w-full text-red-500 font-bold justify-start px-2">
-                                    <Eraser className="mr-2 h-4 w-4" />
-                                    Reset
-                                </Button>
-                            </div>
-                        </CardContent>
-                    </CollapsibleContent>
-                </Card>
-            </Collapsible>
-
-            <Card>
-                <CardHeader>
-                    <CardTitle>Elenco Briefs</CardTitle>
-                </CardHeader>
-                <CardContent>
+            <div className="overflow-hidden rounded-2xl border border-[#DCD8CE] bg-white">
+                <div className="overflow-x-auto">
                     {isLoading ? (
                         <div className="flex justify-center py-12">
-                            <Loader2 className="h-8 w-8 animate-spin" />
+                            <Loader2 className="h-6 w-6 animate-spin text-[#7E818A]" />
                         </div>
                     ) : filteredBriefs.length > 0 ? (
                         <Table>
@@ -383,14 +340,14 @@ export function BriefsPageContent({ clienteFisso }: { clienteFisso?: string } = 
                             </TableBody>
                         </Table>
                     ) : (
-                        <div className="text-center py-12 text-muted-foreground">
-                            <BookOpen className="mx-auto h-12 w-12 opacity-20 mb-4" />
-                            <p>Nessun brief trovato.</p>
-                            <Button variant="link" onClick={() => setIsCreateModalOpen(true)}>Crea il primo brief</Button>
+                        <div className="px-6 py-14 text-center">
+                            <BookOpen className="mx-auto mb-3 h-8 w-8 text-[#DCD8CE]" aria-hidden />
+                            <p className="text-sm font-semibold text-[#141518]">{filtriAttivi ? 'Nessun brief con questi filtri' : 'Ancora nessun brief'}</p>
+                            <p className="mt-1 text-[13px] text-[#5F626B]">{filtriAttivi ? 'Prova ad azzerare i filtri.' : 'Quando un cliente chiede una lavorazione la trovi qui. Puoi anche crearne uno tu.'}</p>
                         </div>
                     )}
-                </CardContent>
-            </Card>
+                </div>
+            </div>
 
             {/* BRIEF EDIT/CREATE MODAL */}
             <Dialog open={isCreateModalOpen} onOpenChange={handleCloseModal}>
