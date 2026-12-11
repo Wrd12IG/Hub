@@ -6,6 +6,7 @@ import { useAuthFetch } from '@/hooks/useAuthFetch'
 import { useLayoutData } from '@/app/(app)/layout-context'
 import { formatEuro } from '@/lib/format'
 import type { AllocateMode, LabourReport } from '@/lib/labour-cost'
+import { SortButton, ariaSort, useTableSort, type SortColumns } from '@/components/table-sort'
 
 const hoursFmt = new Intl.NumberFormat('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: 'always' })
 const monthName = (m: string) => {
@@ -37,6 +38,21 @@ export default function AdminClientCosts() {
   }, [authFetch, months, allocate])
 
   useEffect(() => { if (currentUser?.role === 'Amministratore') load() }, [load, currentUser?.role])
+
+  type ClientRow = LabourReport['clients'][number]
+  const sortColumns = React.useMemo<SortColumns<ClientRow>>(() => ({
+    name: { value: (c) => c.name },
+    ...Object.fromEntries((data?.months ?? []).map((m) => [`m:${m}`, { value: (c: ClientRow) => c.byMonth[m]?.cost ?? 0, numeric: true }])),
+    current: { value: (c) => c.currentMonth.cost, numeric: true },
+    monthly: { value: (c) => c.monthlyCost, numeric: true },
+    full: { value: (c) => c.monthlyFullCost, numeric: true },
+    hours: { value: (c) => c.monthlyHours, numeric: true },
+  }), [data])
+  const clientRows = React.useMemo(() => data?.clients ?? [], [data])
+  const { view, sort, toggle } = useTableSort(clientRows, sortColumns)
+  const head = (key: string, label: React.ReactNode, cls = th, right = true) => (
+    <th className={cls} aria-sort={ariaSort(sort, key)}><SortButton label={label} sortKey={key} sort={sort} onSort={toggle} align={right ? 'right' : 'left'} /></th>
+  )
 
   if (currentUser?.role !== 'Amministratore') return null
 
@@ -76,16 +92,16 @@ export default function AdminClientCosts() {
             <table className="w-full min-w-[720px]">
               <thead>
                 <tr className="bg-muted/50">
-                  <th className="px-3 py-2 text-left text-xs font-medium text-muted-foreground">Cliente</th>
-                  {data.months.map((m) => <th key={m} className={th}>{monthName(m)}</th>)}
-                  <th className={th}>{monthName(data.current)} (finora)</th>
-                  <th className={`${th} text-foreground`}>Stima mensile diretta</th>
-                  {data.hourlyOverhead > 0 && <th className={`${th} text-foreground`}>Stima mensile piena</th>}
-                  <th className={th}>Ore / mese</th>
+                  {head('name', 'Cliente', 'px-3 py-2 text-left text-xs font-medium text-muted-foreground', false)}
+                  {data.months.map((m) => <React.Fragment key={m}>{head(`m:${m}`, monthName(m))}</React.Fragment>)}
+                  {head('current', `${monthName(data.current)} (finora)`)}
+                  {head('monthly', 'Stima mensile diretta', `${th} text-foreground`)}
+                  {data.hourlyOverhead > 0 && head('full', 'Stima mensile piena', `${th} text-foreground`)}
+                  {head('hours', 'Ore / mese')}
                 </tr>
               </thead>
               <tbody>
-                {data.clients.map((c) => (
+                {view.map((c) => (
                   <tr key={c.clientId} className="border-t border-border">
                     <td className="px-3 py-2 text-sm text-foreground">{c.name}</td>
                     {data.months.map((m) => <td key={m} className={`${td} text-muted-foreground`}>{c.byMonth[m] ? formatEuro(c.byMonth[m].cost, 0) : '—'}</td>)}

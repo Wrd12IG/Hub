@@ -28,6 +28,7 @@ import { useLayoutData } from '@/app/(app)/layout-context';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Label } from '@/components/ui/label';
 import { displayAttachmentName } from '@/lib/attachment-name';
+import { SortButton, TableSearch, ariaSort, useTableSort } from '@/components/table-sort';
 
 /** La data di un allegato: stringa ISO, Timestamp di Firestore ({ seconds }) o niente. null se non si capisce (niente «Invalid Date»). */
 function dataDi(v: unknown): Date | null {
@@ -84,6 +85,13 @@ export function DocumentsTable() {
       return clientMatch && projectMatch && userMatch && activityMatch;
     });
   }, [allAttachments, filters]);
+
+  const docSort = useTableSort(filteredAttachments, {
+    name: { value: (a) => displayAttachmentName(a as any) },
+    where: { value: (a) => `${clientsById[a.clientId as string]?.name ?? ''} ${a.taskTitle ?? ''}` },
+    date: { value: (a) => dataDi(a.date), numeric: true },
+  }, { search: (a) => [displayAttachmentName(a as any), a.taskTitle, clientsById[a.clientId as string]?.name, (a as any).description] });
+  const docHead = (key: string, label: string) => <SortButton label={label} sortKey={key} sort={docSort.sort} onSort={docSort.toggle} />;
 
   const handleFilterChange = (filterName: keyof typeof filters, value: string) => {
     setFilters(prev => ({ ...prev, [filterName]: value }));
@@ -187,22 +195,23 @@ export function DocumentsTable() {
           <CardDescription>
             {filteredAttachments.length} file trovati in base ai filtri applicati.
           </CardDescription>
+          <TableSearch className="pt-2" value={docSort.query} onChange={docSort.setQuery} placeholder="Cerca file, task o cliente" count={docSort.view.length} total={filteredAttachments.length} />
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead className="w-[80px]">Tipo</TableHead>
-                <TableHead>Nome File</TableHead>
-                <TableHead className="hidden sm:table-cell">Cliente · Task</TableHead>
-                <TableHead className="hidden md:table-cell">Data Caricamento</TableHead>
+                <TableHead aria-sort={ariaSort(docSort.sort, 'name')}>{docHead('name', 'Nome File')}</TableHead>
+                <TableHead className="hidden sm:table-cell" aria-sort={ariaSort(docSort.sort, 'where')}>{docHead('where', 'Cliente · Task')}</TableHead>
+                <TableHead className="hidden md:table-cell" aria-sort={ariaSort(docSort.sort, 'date')}>{docHead('date', 'Data Caricamento')}</TableHead>
                 <TableHead className="text-right">
                   <span className="sr-only">Azioni</span>
                 </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredAttachments.map((att, index) => (
+              {docSort.view.map((att, index) => (
                 <TableRow key={`${att.taskId}-${index}`}>
                   <TableCell>
                     <FileText className="w-6 h-6 text-muted-foreground" />

@@ -43,6 +43,7 @@ import {
     TableHeader,
     TableRow
 } from '@/components/ui/table';
+import { SortButton, ariaSort, useTableSort } from '@/components/table-sort';
 
 function SocialStrategiesList() {
     const { clients, users, isLoadingLayout } = useLayoutData();
@@ -79,6 +80,14 @@ function SocialStrategiesList() {
             return matchesSearch && matchesClient && matchesStatus && matchesFreq;
         });
     }, [strategies, searchQuery, clientFilter, statusFilter, frequencyFilter, clients]);
+    const strategyTable = useTableSort(filteredStrategies, {
+        client: { value: (s: any) => clients.find((c) => c.id === s.clientId)?.name },
+        period: { value: (s: any) => s.periodLabel },
+        frequency: { value: (s: any) => s.frequency },
+        creator: { value: (s: any) => users.find((u) => u.id === s.createdBy)?.name },
+        generated: { value: (s: any) => (s.generationDate ? new Date(s.generationDate) : null), numeric: true },
+        status: { value: (s: any) => s.status },
+    });
 
     const handleDelete = async (id: string) => {
         if (!confirm('Sei sicuro di voler eliminare questa strategia?')) return;
@@ -175,17 +184,17 @@ function SocialStrategiesList() {
                 <Table>
                     <TableHeader>
                         <TableRow>
-                            <TableHead>Cliente</TableHead>
-                            <TableHead>Periodo</TableHead>
-                            <TableHead>Frequenza</TableHead>
-                            <TableHead>Creata Da</TableHead>
-                            <TableHead>Data Generazione</TableHead>
-                            <TableHead>Stato</TableHead>
+                            <TableHead aria-sort={ariaSort(strategyTable.sort, 'client')}><SortButton label="Cliente" sortKey="client" sort={strategyTable.sort} onSort={strategyTable.toggle} /></TableHead>
+                            <TableHead aria-sort={ariaSort(strategyTable.sort, 'period')}><SortButton label="Periodo" sortKey="period" sort={strategyTable.sort} onSort={strategyTable.toggle} /></TableHead>
+                            <TableHead aria-sort={ariaSort(strategyTable.sort, 'frequency')}><SortButton label="Frequenza" sortKey="frequency" sort={strategyTable.sort} onSort={strategyTable.toggle} /></TableHead>
+                            <TableHead aria-sort={ariaSort(strategyTable.sort, 'creator')}><SortButton label="Creata Da" sortKey="creator" sort={strategyTable.sort} onSort={strategyTable.toggle} /></TableHead>
+                            <TableHead aria-sort={ariaSort(strategyTable.sort, 'generated')}><SortButton label="Data Generazione" sortKey="generated" sort={strategyTable.sort} onSort={strategyTable.toggle} /></TableHead>
+                            <TableHead aria-sort={ariaSort(strategyTable.sort, 'status')}><SortButton label="Stato" sortKey="status" sort={strategyTable.sort} onSort={strategyTable.toggle} /></TableHead>
                             <TableHead className="text-right">Azioni</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {filteredStrategies.map((s) => {
+                        {strategyTable.view.map((s) => {
                             const client = clients.find(c => c.id === s.clientId);
                             const creator = users.find(u => u.id === s.createdBy);
 

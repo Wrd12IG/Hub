@@ -4,6 +4,7 @@ import { useEffect, useState, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { SortButton, ariaSort, useTableSort } from '@/components/table-sort';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -69,6 +70,12 @@ export default function AbsencesPage() {
       return userMatch && typeMatch && startDateMatch && endDateMatch;
     });
   }, [absences, filters]);
+  const absenceTable = useTableSort(filteredAbsences, {
+    user: { value: (a) => usersById[a.userId]?.name },
+    type: { value: (a) => a.type },
+    period: { value: (a) => (a.startDate ? new Date(a.startDate) : null), numeric: true },
+    status: { value: (a) => a.status },
+  });
 
   const kpis = useMemo(() => {
     if (!today) {
@@ -253,15 +260,15 @@ export default function AbsencesPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Dipendente</TableHead>
-                <TableHead>Tipo</TableHead>
-                <TableHead>Periodo</TableHead>
-                <TableHead>Stato</TableHead>
+                <TableHead aria-sort={ariaSort(absenceTable.sort, 'user')}><SortButton label="Dipendente" sortKey="user" sort={absenceTable.sort} onSort={absenceTable.toggle} /></TableHead>
+                <TableHead aria-sort={ariaSort(absenceTable.sort, 'type')}><SortButton label="Tipo" sortKey="type" sort={absenceTable.sort} onSort={absenceTable.toggle} /></TableHead>
+                <TableHead aria-sort={ariaSort(absenceTable.sort, 'period')}><SortButton label="Periodo" sortKey="period" sort={absenceTable.sort} onSort={absenceTable.toggle} /></TableHead>
+                <TableHead aria-sort={ariaSort(absenceTable.sort, 'status')}><SortButton label="Stato" sortKey="status" sort={absenceTable.sort} onSort={absenceTable.toggle} /></TableHead>
                 <TableHead className="text-right">Azioni</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredAbsences.map((absence) => {
+              {absenceTable.view.map((absence) => {
                 const user = usersById[absence.userId];
                 return (
                   <TableRow key={absence.id}>

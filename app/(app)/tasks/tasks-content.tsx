@@ -22,6 +22,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { toast } from 'sonner';
 import { TaskChat } from '@/components/task-chat';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { SortButton, ariaSort, useTableSort } from '@/components/table-sort';
 import { format, isWithinInterval, parseISO, isBefore, startOfToday, formatDistanceToNow } from 'date-fns';
 import { it } from 'date-fns/locale';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
@@ -1373,6 +1374,17 @@ export function TasksPageContent({ forcedClientId }: { forcedClientId?: string }
             }
         });
     }, [filteredTasks, sortBy]);
+    // Clic sulle intestazioni dell'elenco: ordina per quella colonna (senza, resta l'ordine del menu «Ordina per»)
+    const listProjectName = useMemo(() => Object.fromEntries(allProjects.map((p) => [p.id, p.name || ''])), [allProjects]);
+    const taskTable = useTableSort(sortedListTasks, {
+        title: { value: (t) => t.title },
+        project: { value: (t) => (t.projectId ? listProjectName[t.projectId] : '') },
+        assignee: { value: (t) => (t.assignedUserId ? usersById[t.assignedUserId]?.name : '') },
+        creator: { value: (t) => (t.createdBy ? usersById[t.createdBy]?.name : '') },
+        due: { value: (t) => (t.dueDate ? new Date(t.dueDate) : null), first: 'asc' },
+        priority: { value: (t) => ({ Critica: 0, Alta: 1, Media: 2, Bassa: 3 } as Record<string, number>)[t.priority] ?? 4, first: 'asc' },
+        status: { value: (t) => t.status },
+    });
 
 
     const visibleStatuses = useMemo(() => {
@@ -1527,19 +1539,19 @@ export function TasksPageContent({ forcedClientId }: { forcedClientId?: string }
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead>Task</TableHead>
-                                <TableHead className="hidden sm:table-cell">Progetto</TableHead>
-                                <TableHead className="hidden md:table-cell">Assegnato a</TableHead>
-                                <TableHead className="hidden lg:table-cell">Creato da</TableHead>
-                                <TableHead>Scadenza</TableHead>
-                                <TableHead>Priorità</TableHead>
-                                <TableHead>Stato</TableHead>
+                                <TableHead aria-sort={ariaSort(taskTable.sort, 'title')}><SortButton label="Task" sortKey="title" sort={taskTable.sort} onSort={taskTable.toggle} /></TableHead>
+                                <TableHead className="hidden sm:table-cell" aria-sort={ariaSort(taskTable.sort, 'project')}><SortButton label="Progetto" sortKey="project" sort={taskTable.sort} onSort={taskTable.toggle} /></TableHead>
+                                <TableHead className="hidden md:table-cell" aria-sort={ariaSort(taskTable.sort, 'assignee')}><SortButton label="Assegnato a" sortKey="assignee" sort={taskTable.sort} onSort={taskTable.toggle} /></TableHead>
+                                <TableHead className="hidden lg:table-cell" aria-sort={ariaSort(taskTable.sort, 'creator')}><SortButton label="Creato da" sortKey="creator" sort={taskTable.sort} onSort={taskTable.toggle} /></TableHead>
+                                <TableHead aria-sort={ariaSort(taskTable.sort, 'due')}><SortButton label="Scadenza" sortKey="due" sort={taskTable.sort} onSort={taskTable.toggle} /></TableHead>
+                                <TableHead aria-sort={ariaSort(taskTable.sort, 'priority')}><SortButton label="Priorità" sortKey="priority" sort={taskTable.sort} onSort={taskTable.toggle} /></TableHead>
+                                <TableHead aria-sort={ariaSort(taskTable.sort, 'status')}><SortButton label="Stato" sortKey="status" sort={taskTable.sort} onSort={taskTable.toggle} /></TableHead>
                                 <TableHead className="text-right">Azioni</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                         <div>
-                            {sortedListTasks.map(task => {
+                            {taskTable.view.map(task => {
                                 const client = clients.find(c => c.id === task.clientId);
                                 const project = allProjects.find(p => p.id === task.projectId);
                                 const assignedUser = task.assignedUserId ? usersById[task.assignedUserId] : null;

@@ -6,6 +6,7 @@ import { Search } from 'lucide-react'
 import { CollapsibleCard } from '@/components/CollapsibleCard'
 import { Skeleton } from '@/components/ui/skeleton'
 import { pagePath, ctrPct } from '@/lib/search-console-format'
+import { SortButton, ariaSort, useTableSort, type SortColumns } from '@/components/table-sort'
 
 interface Row { key: string; clicks: number; impressions: number; ctr: number; position: number }
 interface Data { siteUrl: string; totals: { clicks: number; impressions: number; ctr: number; position: number }; queries: Row[]; pages: Row[] }
@@ -16,7 +17,21 @@ const pos = (v: number) => v.toLocaleString('it-IT', { minimumFractionDigits: 1,
 const NUM = '[font-variant-numeric:tabular-nums]'
 const intFmt = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 0, useGrouping: 'always' })
 
+const SC_COLUMNS: SortColumns<Row> = {
+  key: { value: (r) => r.key },
+  clicks: { value: (r) => r.clicks, numeric: true },
+  impressions: { value: (r) => r.impressions, numeric: true },
+  ctr: { value: (r) => r.ctr, numeric: true },
+  position: { value: (r) => r.position, first: 'asc' },
+}
+
 function Table({ title, firstCol, rows, render }: { title: string; firstCol: string; rows: Row[]; render: (r: Row) => React.ReactNode }) {
+  const { view, sort, toggle } = useTableSort(rows, SC_COLUMNS)
+  const head = (key: string, label: string, right = true) => (
+    <th className={`px-3 py-2 font-medium ${right ? 'text-right' : 'text-left'}`} aria-sort={ariaSort(sort, key)}>
+      <SortButton label={label} sortKey={key} sort={sort} onSort={toggle} align={right ? 'right' : 'left'} />
+    </th>
+  )
   return (
     <div className="min-w-0">
       <p className="mb-2 text-sm font-semibold text-foreground">{title}</p>
@@ -26,15 +41,15 @@ function Table({ title, firstCol, rows, render }: { title: string; firstCol: str
             <colgroup><col /><col className="w-[84px]" /><col className="w-[104px]" /><col className="w-[80px]" /><col className="w-[64px]" /></colgroup>
             <thead>
               <tr className="bg-muted/50 text-xs text-muted-foreground">
-                <th className="px-3 py-2 text-left font-medium">{firstCol}</th>
-                <th className="px-3 py-2 text-right font-medium">Click</th>
-                <th className="px-3 py-2 text-right font-medium">Impression</th>
-                <th className="px-3 py-2 text-right font-medium">CTR</th>
-                <th className="px-3 py-2 text-right font-medium">Pos.</th>
+                {head('key', firstCol, false)}
+                {head('clicks', 'Click')}
+                {head('impressions', 'Impression')}
+                {head('ctr', 'CTR')}
+                {head('position', 'Pos.')}
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => (
+              {view.map((r) => (
                 <tr key={r.key} className="border-t border-border">
                   <td className="truncate px-3 py-2 text-foreground" title={r.key}>{render(r)}</td>
                   <td className={`px-3 py-2 text-right font-medium text-foreground ${NUM}`}>{intFmt.format(r.clicks)}</td>
