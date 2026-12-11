@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import { htmlToPlain } from '@/lib/html-plain';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { ExternalLink, MessageSquare, Paperclip, Pencil, Play, Square } from 'lucide-react';
@@ -60,7 +61,7 @@ export function TaskDetailDrawer({ taskId, onClose }: { taskId: string | null; o
     const over = estMin > 0 && spentMin > estMin;
     const pct = estMin > 0 ? Math.min(100, Math.round((spentMin / estMin) * 100)) : 0;
     const running = isTimerRunning(task.id);
-    const desc = (task.description || '').replace(/<[^>]+>/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+    const desc = htmlToPlain(task.description);
     const waiting = isWaitingOnClient(task) ? waitingDays(task, now) : null;
     const closed = task.status === 'Approvato' || task.status === 'Annullato';
 
