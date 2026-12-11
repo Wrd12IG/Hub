@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { htmlToPlain } from '@/lib/html-plain';
+import { htmlToPlain, looksLikeHtml, textToHtml } from '@/lib/html-plain';
+import { sanitizeHtml } from '@/lib/sanitize-html';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { ExternalLink, MessageSquare, Paperclip, Pencil, Play, Square } from 'lucide-react';
@@ -62,6 +63,9 @@ export function TaskDetailDrawer({ taskId, onClose }: { taskId: string | null; o
     const pct = estMin > 0 ? Math.min(100, Math.round((spentMin / estMin) * 100)) : 0;
     const running = isTimerRunning(task.id);
     const desc = htmlToPlain(task.description);
+    // La descrizione si mostra con la sua formattazione (grassetti, corsivi, elenchi, link, titoli), ripulita da script;
+    // «Copia» copia il testo semplice.
+    const descHtml = desc ? sanitizeHtml(looksLikeHtml(task.description) ? task.description! : textToHtml(task.description)) : '';
     const waiting = isWaitingOnClient(task) ? waitingDays(task, now) : null;
     const closed = task.status === 'Approvato' || task.status === 'Annullato';
 
@@ -141,7 +145,11 @@ export function TaskDetailDrawer({ taskId, onClose }: { taskId: string | null; o
                                         className="inline-flex h-7 items-center gap-1.5 rounded-md border border-[#DEDAD0] px-2 text-xs font-semibold text-[#5A5850] hover:bg-[#FAF9F5] hover:text-[#0F0F0D]"
                                     ><Copy className="h-3 w-3" />Copia</button>
                                 </div>
-                                <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-[#3F3D38]">{desc}</p>
+                                <div
+                                    className="mt-2 break-words text-sm leading-relaxed text-[#3F3D38] [&_a]:font-medium [&_a]:text-[#8A6A00] [&_a]:underline [&_b]:font-semibold [&_b]:text-[#141518] [&_blockquote]:border-l-2 [&_blockquote]:border-[#DCD8CE] [&_blockquote]:pl-3 [&_blockquote]:italic [&_code]:rounded [&_code]:bg-[#F3F1EB] [&_code]:px-1 [&_em]:italic [&_h1]:mb-1 [&_h1]:mt-3 [&_h1]:text-base [&_h1]:font-semibold [&_h1]:text-[#141518] [&_h2]:mb-1 [&_h2]:mt-3 [&_h2]:text-[15px] [&_h2]:font-semibold [&_h2]:text-[#141518] [&_h3]:mb-1 [&_h3]:mt-2 [&_h3]:font-semibold [&_i]:italic [&_li]:my-0.5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_p:empty]:hidden [&_p]:my-2 [&_p:first-child]:mt-0 [&_p:last-child]:mb-0 [&_s]:line-through [&_strong]:font-semibold [&_strong]:text-[#141518] [&_u]:underline [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5"
+                                    dangerouslySetInnerHTML={{ __html: descHtml }}
+                                    onClick={(e) => { const a = (e.target as HTMLElement).closest('a'); if (a && a.getAttribute('href')) { e.preventDefault(); window.open(a.getAttribute('href')!, '_blank', 'noopener,noreferrer'); } }}
+                                />
                             </section>
                         )}
                         {task.rejectionReason && (
