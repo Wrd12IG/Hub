@@ -1,5 +1,6 @@
 'use client';
 import { clientColor } from '@/lib/client-color';
+import { htmlToPlain } from '@/lib/html-plain';
 import { rejectionOf } from '@/lib/task-decisions';
 import { NewTaskButton } from '@/components/new-task-button';
 
@@ -131,7 +132,7 @@ export default function LavoroPage() {
         const pct = estMin > 0 ? Math.min(100, Math.round((spentMin / estMin) * 100)) : 0;
         const comments = t.comments?.length ?? 0;
         const attachments = t.attachments?.length ?? 0;
-        const desc = (t.description || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+        const desc = htmlToPlain(t.description).replace(/\s+/g, ' ');
         const urgent = t.priority === 'Critica' || t.priority === 'Alta';
         const open = () => setOpenTaskId(t.id);
         return (
