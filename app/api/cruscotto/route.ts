@@ -41,21 +41,39 @@ export async function GET(request: NextRequest) {
         const nameOf = Object.fromEntries(clients.map((c) => [c.id, c.name]));
         const ids = clients.map((c) => c.id);
 
+        // Tutte le letture partono insieme (prima una dopo l'altra: ~1,5 s). Il mese delle fotografie si decide prima,
+        // i pubblicati del mese ne dipendono e partono appena è noto.
         // Fotografie: il mese in corso se qualcuno le ha già (Andamento clienti le calcola), altrimenti si risale
         // fino a tre mesi indietro all'ultimo che ne ha: la mail KPI le crea solo il giorno dell'invio, e nei primi
         // giorni del mese il cruscotto resterebbe vuoto. L'intestazione dice sempre di quale mese sono.
-        let month = monthKeyOf(now);
-        let raw = await readSnapshots(month, ids);
-        for (let back = 1; back <= 3 && Object.keys(raw).length === 0; back++) {
-            month = shiftMonth(monthKeyOf(now), -back);
-            raw = await readSnapshots(month, ids);
-        }
+        const snapshotsP = (async () => {
+            let mk = monthKeyOf(now);
+            let r = await readSnapshots(mk, ids);
+            for (let back = 1; back <= 3 && Object.keys(r).length === 0; back++) {
+                mk = shiftMonth(monthKeyOf(now), -back);
+                r = await readSnapshots(mk, ids);
+            }
+            const pub = await adminDb.collection('editorialContents')
+                .where('publicationDate', '>=', `${mk}-01`).where('publicationDate', '<=', `${mk}-31`)
+                .select('status', 'clientId').get();
+            return { month: mk, raw: r, pubSnap: pub };
+        })();
+        const since = new Date(now.getTime() - 48 * 3_600_000).toISOString();
+        const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(now);
+        const until = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date(now.getTime() + 21 * 86_400_000));
+        const prodFields = ['clientId', 'topic', 'format', 'publicationDate', 'status', 'imageUrls', 'videoUrl', 'storyMedia', 'copy', 'approval', 'taskId', 'taskIds'];
+        const [{ month, raw, pubSnap }, pendingSnap, recentSnap, prodSnap, changesDocs, settings] = await Promise.all([
+            snapshotsP,
+            adminDb.collection('editorialContents').where('approval.status', 'in', ['requested', 'changes']).select('clientId', 'approval', 'status').get(),
+            adminDb.collection('editorialContents').where('approval.respondedAt', '>=', since).select('clientId', 'topic', 'approval').get(),
+            adminDb.collection('editorialContents').where('publicationDate', '>=', today).where('publicationDate', '<=', `${until}~`).select(...prodFields).get(),
+            adminDb.collection('editorialContents').where('approval.status', '==', 'changes').select(...prodFields).get(),
+            readMailSettings(),
+        ]);
         const snapshots: Record<string, ClientMonthly> = {};
         for (const [id, s] of Object.entries(raw)) snapshots[id] = { ...s.result, name: nameOf[id] ?? s.result.name };
 
         // Contenuti fermi
-        const pendingSnap = await adminDb.collection('editorialContents').where('approval.status', 'in', ['requested', 'changes'])
-            .select('clientId', 'approval', 'status').get();
         const byClient: Record<string, { requested: number; changes: number; oldest: string | null }> = {};
         let requested = 0, changes = 0;
         for (const d of pendingSnap.docs) {
@@ -73,15 +91,9 @@ export async function GET(request: NextRequest) {
             .sort((a, b) => String(a.oldest ?? '9').localeCompare(String(b.oldest ?? '9')));
 
         // Pubblicati nel mese
-        const pubSnap = await adminDb.collection('editorialContents')
-            .where('publicationDate', '>=', `${month}-01`).where('publicationDate', '<=', `${month}-31`)
-            .select('status', 'clientId').get();
         const published = pubSnap.docs.filter((d) => d.get('status') === 'Pubblicato' && nameOf[String(d.get('clientId'))]).length;
 
         // Risposte recenti dei clienti
-        const since = new Date(now.getTime() - 48 * 3_600_000).toISOString();
-        const recentSnap = await adminDb.collection('editorialContents').where('approval.respondedAt', '>=', since)
-            .select('clientId', 'topic', 'approval').get();
         const recent = recentSnap.docs
             .map((d) => {
                 const a = d.get('approval') ?? {};
@@ -92,10 +104,6 @@ export async function GET(request: NextRequest) {
             .slice(0, 12);
 
         // Produzione: i contenuti dei prossimi 21 giorni e quelli con modifiche chieste (per grafica e contenuti)
-        const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(now);
-        const until = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date(now.getTime() + 21 * 86_400_000));
-        const prodSnap = await adminDb.collection('editorialContents').where('publicationDate', '>=', today).where('publicationDate', '<=', `${until}~`)
-            .select('clientId', 'topic', 'format', 'publicationDate', 'status', 'imageUrls', 'videoUrl', 'storyMedia', 'copy', 'approval', 'taskId', 'taskIds').get();
         const toItem = (d: FirebaseFirestore.QueryDocumentSnapshot): ProductionItem => {
             const imgs = d.get('imageUrls'); const story = d.get('storyMedia'); const a = d.get('approval') ?? {};
             const video = typeof d.get('videoUrl') === 'string' && !!d.get('videoUrl') || (Array.isArray(story) && story.some((m: any) => m?.kind === 'video'));
@@ -110,12 +118,9 @@ export async function GET(request: NextRequest) {
             };
         };
         const production: ProductionItem[] = prodSnap.docs.filter((d) => nameOf[String(d.get('clientId'))]).map(toItem);
-        const changesDocs = await adminDb.collection('editorialContents').where('approval.status', '==', 'changes')
-            .select('clientId', 'topic', 'format', 'publicationDate', 'status', 'imageUrls', 'videoUrl', 'storyMedia', 'copy', 'approval', 'taskId', 'taskIds').get();
         const seen = new Set(production.map((p) => p.id));
         for (const d of changesDocs.docs) if (!seen.has(d.id) && nameOf[String(d.get('clientId'))] && d.get('status') !== 'Pubblicato') production.push(toItem(d));
 
-        const settings = await readMailSettings();
         const inMail = clients.filter((c) => c.monthlyKpiMail);
         const missingProfile = inMail.filter((c) => !isKpiProfile(c.kpiProfile)).map((c) => ({ id: c.id, name: c.name }));
 

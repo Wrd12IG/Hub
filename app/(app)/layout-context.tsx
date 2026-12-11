@@ -9,6 +9,8 @@ import { canSeeFinancials, withoutFinancials } from '@/lib/financial-access';
 import { activeOnly } from '@/lib/client-archive';
 import { getUsers, getClients, getProjects, getTasks, getActivityTypes, getAbsences, getRolePermissions, getTask, getProject, createNotification, addUser, getCalendarActivities, getTaskPrioritySettings, getCalendarActivityPresets, getBriefServices, getBriefServiceCategories, getServiceContracts, updateTask } from '@/lib/actions';
 import { playSound, showBrowserNotification } from '@/lib/sounds';
+import { cancellaProfili, leggiProfilo, scriviProfilo } from '@/lib/profilo-cache';
+import { creaListaIncrementale } from '@/lib/snapshot-incrementale';
 
 // Sound settings interface
 export interface SoundSettings {
@@ -117,6 +119,14 @@ export const LayoutDataProvider = ({ children }: { children: React.ReactNode }) 
     // mai setState durante il render di un altro componente
     queueMicrotask(() => setWantWorkData(true));
   }, []);
+  // Le attività del calendario (~6.000) partono anche loro solo quando una pagina le legge
+  const [wantCalendarData, setWantCalendarData] = useState(false);
+  const wantCalendarRef = useRef(false);
+  const requestCalendarData = useCallback(() => {
+    if (wantCalendarRef.current) return;
+    wantCalendarRef.current = true;
+    queueMicrotask(() => setWantCalendarData(true));
+  }, []);
   const [clientDetails, setClientDetails] = useState<Client | null>(null);
   const [timerTasks, setTimerTasks] = useState<Task[]>([]);
   const startTimer = useCallback((task: Task) => {
@@ -206,7 +216,8 @@ export const LayoutDataProvider = ({ children }: { children: React.ReactNode }) 
   useEffect(() => {
     if (!currentUser?.id || currentUser.role === 'Cliente') return;
     let cancelled = false;
-    (async () => {
+    // Si aspetta che l'elenco si assesti (arriva prima dalla copia locale, poi dal server): una lettura sola, non due
+    const timer = setTimeout(async () => {
       try {
         const token = localStorage.getItem('token');
         const res = await fetch('/api/clients/private-summary', { headers: token ? { Authorization: `Bearer ${token}` } : {} });
@@ -214,15 +225,15 @@ export const LayoutDataProvider = ({ children }: { children: React.ReactNode }) 
       } catch (e) {
         console.error('Error fetching client internal fields:', e);
       }
-    })();
-    return () => { cancelled = true; };
+    }, 600);
+    return () => { cancelled = true; clearTimeout(timer); };
   }, [currentUser?.id, currentUser?.role, clientsFirma]);
 
   // Compensi delle persone: si rileggono quando cambia l'elenco utenti (salvare un costo orario aggiorna il profilo).
   useEffect(() => {
     if (!currentUser?.id || !canViewFinancials) { setUserCompensation({}); return; }
     let cancelled = false;
-    (async () => {
+    const timer = setTimeout(async () => {
       try {
         const token = localStorage.getItem('token');
         const res = await fetch('/api/users/compensation', { headers: token ? { Authorization: `Bearer ${token}` } : {} });
@@ -230,8 +241,8 @@ export const LayoutDataProvider = ({ children }: { children: React.ReactNode }) 
       } catch (e) {
         console.error('Error fetching user compensation:', e);
       }
-    })();
-    return () => { cancelled = true; };
+    }, 600);
+    return () => { cancelled = true; clearTimeout(timer); };
   }, [currentUser?.id, canViewFinancials, usersFirma]);
 
   // Stipendio e costo orario: dall'area riservata a chi ne ha diritto; per tutti gli altri mai, nemmeno dal vecchio campo nel
@@ -372,7 +383,16 @@ export const LayoutDataProvider = ({ children }: { children: React.ReactNode }) 
         // router.push('/dashboard'), il layout trovava «nessun utente e non sto caricando» e rimandava al login. Risultato:
         // toast «Login effettuato» e di nuovo la schermata di accesso.
         const isNewUser = loadedUidRef.current !== user.uid;
-        if (isNewUser) setIsLoadingLayout(true);
+        // Apertura veloce: se questo browser ha già il profilo di questo utente lo si usa subito (l'Hub compare in
+        // decimi di secondo, i listener partono) e intanto si rilegge tutto da Firestore. Senza copia: come prima.
+        const cached = isNewUser ? leggiProfilo<User, RolePermissions, TaskPrioritySettings | null>(user.uid) : null;
+        if (cached) {
+          setCurrentUser(cached.profile);
+          setPermissions(cached.perms ?? {});
+          setTaskPrioritySettings(cached.prio ?? null);
+          loadedUidRef.current = user.uid;
+          setIsLoadingLayout(false);
+        } else if (isNewUser) setIsLoadingLayout(true);
         const token = await user.getIdToken();
         localStorage.setItem('token', token);
         // Keep the httpOnly session cookie in sync so middleware.ts can actually
@@ -386,11 +406,17 @@ export const LayoutDataProvider = ({ children }: { children: React.ReactNode }) 
         // Rinnovo del token per lo stesso utente: niente loader (smonterebbe
         // tutta l'app e farebbe perdere lo stato dei form), niente riletture.
         if (!isNewUser) return;
-        // All'accesso il cookie deve esserci prima di entrare in /clients o /admin, che il middleware controlla.
-        await sessionSync;
+        // Al primo accesso su questo browser il cookie deve esserci prima di entrare in /clients o /admin (middleware).
+        // Con la copia del profilo l'utente è già dentro: il cookie si aggiorna in parallelo.
+        if (!cached) await sessionSync;
         try {
-          const userDocRef = doc(db, 'users', user.uid);
-          const userDoc = await getDoc(userDocRef);
+          // Profilo, permessi e priorità in parallelo (prima erano uno dopo l'altro). Per il «Cliente» le regole negano
+          // `settings`: gli errori di permessi/priorità non devono mai buttare fuori.
+          const [userDoc, perms, prioritySettings] = await Promise.all([
+            getDoc(doc(db, 'users', user.uid)),
+            getRolePermissions().catch((e) => { console.error('Permessi di ruolo non letti:', e); return null; }),
+            getTaskPrioritySettings().catch((e) => { console.error('Impostazioni priorità non lette:', e); return null; }),
+          ]);
 
           if (userDoc.exists()) {
             const profile = { id: userDoc.id, ...userDoc.data() } as User;
@@ -398,37 +424,36 @@ export const LayoutDataProvider = ({ children }: { children: React.ReactNode }) 
             // l'account di accesso (Authentication): senza questo controllo restavano entrati con la loro password.
             if (profile.status === 'Inattivo') {
               console.warn(`Utente ${user.uid} disattivato: accesso negato.`);
+              cancellaProfili();
               handleLogout();
               return;
             }
-            setCurrentUser(profile);
-            // Permessi di menu e priorità dei task servono solo allo staff. Per l'utente «Cliente» le regole Firestore
-            // negano la lettura di `settings`: prima l'errore finiva nel catch qui sotto, che faceva il logout, e il
-            // cliente rimbalzava sul login subito dopo essere entrato (visto nei log: POST /api/auth/session, GET
-            // /clients/<id>, DELETE /api/auth/session). Un errore su questi due dati, comunque, non deve mai buttar fuori.
-            if (profile.role !== 'Cliente') {
-              const [perms, prioritySettings] = await Promise.all([
-                getRolePermissions().catch((e) => { console.error('Permessi di ruolo non letti:', e); return {} as RolePermissions; }),
-                getTaskPrioritySettings().catch((e) => { console.error('Impostazioni priorità non lette:', e); return null; }),
-              ]);
-              setPermissions(perms);
-              setTaskPrioritySettings(prioritySettings);
-            }
+            const isStaff = profile.role !== 'Cliente';
+            const permsValue = isStaff ? ((perms ?? cached?.perms ?? {}) as RolePermissions) : {};
+            const prioValue = isStaff ? (prioritySettings ?? cached?.prio ?? null) : null;
+            // Si aggiorna lo stato solo se è cambiato rispetto alla copia (niente ridisegno inutile di tutta l'app)
+            if (!cached || JSON.stringify(cached.profile) !== JSON.stringify(profile)) setCurrentUser(profile);
+            if (!cached || JSON.stringify(cached.perms) !== JSON.stringify(permsValue)) setPermissions(permsValue);
+            if (!cached || JSON.stringify(cached.prio) !== JSON.stringify(prioValue)) setTaskPrioritySettings(prioValue);
+            scriviProfilo(user.uid, profile, permsValue, prioValue);
             loadedUidRef.current = user.uid;
           } else {
             console.error(`User profile not found in Firestore for UID: ${user.uid}. Logging out.`);
+            cancellaProfili();
             handleLogout();
           }
 
         } catch (error) {
           console.error("Error during auth state change data fetch:", error);
-          handleLogout();
+          // Con la copia si resta dentro (es. rete lenta): si riproverà al prossimo caricamento
+          if (!cached) handleLogout();
         } finally {
-          setIsLoadingLayout(false);
+          if (!cached) setIsLoadingLayout(false);
         }
       } else {
         loadedUidRef.current = null;
         localStorage.removeItem('token');
+        cancellaProfili();
         fetch('/api/auth/session', { method: 'DELETE' }).catch(() => {});
         setCurrentUser(null);
         setUsers([]);
@@ -467,7 +492,6 @@ export const LayoutDataProvider = ({ children }: { children: React.ReactNode }) 
       { name: 'clients', setter: setClients, tenantField: 'documentId' },
       { name: 'absences', setter: setAbsences },
       { name: 'activityTypes', setter: setActivityTypes },
-      { name: 'calendarActivities', setter: setCalendarActivities },
       { name: 'calendarActivityPresets', setter: setCalendarActivityPresets },
       { name: 'briefServices', setter: setBriefServices },
       { name: 'briefServiceCategories', setter: setBriefServiceCategories },
@@ -489,9 +513,10 @@ export const LayoutDataProvider = ({ children }: { children: React.ReactNode }) 
         const field = tenantField === 'documentId' ? documentId() : tenantField;
         ref = query(collection(db, name), where(field, '==', value));
       }
+      const lista = creaListaIncrementale((id, data) => ({ id, ...convertTimestamps(data) }));
       return onSnapshot(ref, (snapshot) => {
-        const data = snapshot.docs.map(d => ({ id: d.id, ...convertTimestamps(d.data()) }));
-        setter(data);
+        const changes = snapshot.docChanges();
+        if (changes.length || snapshot.empty) setter(lista.applica(changes));
       }, (error) => console.error(`Error fetching ${name}:`, error));
     });
 
@@ -574,8 +599,10 @@ export const LayoutDataProvider = ({ children }: { children: React.ReactNode }) 
       const ref: Query = isClientRole
         ? query(collection(db, name), where('clientId', '==', value))
         : collection(db, name);
+      const lista = creaListaIncrementale((id, data) => ({ id, ...convertTimestamps(data) }));
       return onSnapshot(ref, (snapshot) => {
-        setter(snapshot.docs.map(d => ({ id: d.id, ...convertTimestamps(d.data()) })));
+        const changes = snapshot.docChanges();
+        if (changes.length || snapshot.empty) setter(lista.applica(changes));
         setReady(true);
       }, (error) => {
         console.error(`Error fetching ${name}:`, error);
@@ -587,6 +614,16 @@ export const LayoutDataProvider = ({ children }: { children: React.ReactNode }) 
     const unsubProjects = subscribe('projects', setAllProjects, setProjectsReady);
     return () => { unsubTasks(); unsubProjects(); setTasksReady(false); setProjectsReady(false); };
   }, [currentUser?.id, currentUser?.role, currentUser?.clientId, wantWorkData]);
+
+  useEffect(() => {
+    if (!currentUser?.id || !wantCalendarData || currentUser.role === 'Cliente') return;
+    const lista = creaListaIncrementale((id, data) => ({ id, ...convertTimestamps(data) }));
+    const unsub = onSnapshot(collection(db, 'calendarActivities'), (snapshot) => {
+      const changes = snapshot.docChanges();
+      if (changes.length || snapshot.empty) setCalendarActivities(lista.applica(changes) as CalendarActivity[]);
+    }, (error) => console.error('Error fetching calendarActivities:', error));
+    return () => unsub();
+  }, [currentUser?.id, currentUser?.role, wantCalendarData]);
 
   // Persist sound settings to localStorage
   useEffect(() => {
@@ -623,7 +660,7 @@ export const LayoutDataProvider = ({ children }: { children: React.ReactNode }) 
       get projectsById() { requestWorkData(); return projectsById; },
       activityTypes,
       absences,
-      calendarActivities,
+      get calendarActivities() { requestCalendarData(); return calendarActivities; },
       calendarActivityPresets,
       briefServices,
       briefServiceCategories,
@@ -676,6 +713,7 @@ export const LayoutDataProvider = ({ children }: { children: React.ReactNode }) 
     handleLogout,
     refetchData,
     requestWorkData,
+    requestCalendarData,
     conversations,
     notifications,
     permissions,

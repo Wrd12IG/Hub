@@ -5,7 +5,7 @@ import { canViewFinancialsServer, withoutFinancials, FINANCIAL_CLIENT_FIELDS } f
 import { splitPrivateFields, savePrivateFields, readPrivateFields } from '@/lib/client-private';
 import { hasLegacyPrivateFields, migrateClientDoc } from '@/lib/client-private-migrate';
 import { validateKpiFields } from '@/lib/kpi-profiles';
-import { verifyAuth, unauthorizedResponse, forbiddenResponse, getAppUser, isStaffUser, ownsClientResource, saveClientToken } from '@/lib/api-auth';
+import { verifyAuth, unauthorizedResponse, forbiddenResponse, getAppUser, isStaffUser, ownsClientResource, saveClientToken, clearAppUserCache } from '@/lib/api-auth';
 import { isAdminUser } from '@/lib/roles';
 import { sitesAfterLegacyEdit, sitesOf } from '@/lib/client-sites';
 
@@ -180,6 +180,7 @@ export async function DELETE(
     for (const uid of clientUserIds) {
       await adminAuth.updateUser(uid, { disabled: true }).then(() => adminAuth.revokeRefreshTokens(uid)).catch(() => {});
       await adminDb.collection('users').doc(uid).update({ status: 'Inattivo', updatedAt: new Date().toISOString() }).catch(() => {});
+      clearAppUserCache(uid);
     }
 
     return NextResponse.json({ success: true, removed, disabledUsers: clientUserIds.length });
