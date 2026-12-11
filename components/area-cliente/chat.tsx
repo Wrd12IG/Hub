@@ -86,7 +86,7 @@ export function AreaClienteChat({ clientId }: { clientId: string }) {
     const io = currentUser?.id;
 
     return (
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-6 sm:px-8 sm:py-8">
+        <div className="mx-auto flex w-full max-w-[1520px] flex-col gap-4 px-4 py-6 sm:px-8 sm:py-8 xl:px-12">
             <header className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-[#0F0F0D]">Chat con il team</h1>
@@ -100,8 +100,8 @@ export function AreaClienteChat({ clientId }: { clientId: string }) {
                 )}
             </header>
 
-            <section className="flex min-h-[420px] flex-col rounded-2xl border border-[#DEDAD0] bg-white">
-                <div className="flex max-h-[60vh] flex-1 flex-col gap-3 overflow-y-auto p-4 sm:p-5" aria-live="polite">
+            <section className="flex h-[calc(100vh-15rem)] min-h-[420px] flex-col rounded-2xl border border-[#DEDAD0] bg-white">
+                <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4 sm:p-6" aria-live="polite">
                     {!data && !error && <div className="flex flex-1 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-[#8A6A00]" /></div>}
                     {data && data.messages.length === 0 && (
                         <div className="m-auto max-w-sm py-10 text-center">
@@ -119,7 +119,7 @@ export function AreaClienteChat({ clientId }: { clientId: string }) {
                                 {nuovoGiorno && <p className="my-1 text-center text-[11px] font-semibold capitalize text-[#77746B]">{giorno(m.timestamp)}</p>}
                                 <div className={cn('flex items-end gap-2', mio && 'flex-row-reverse')}>
                                     {!mio && (stessoAutore ? <span className="w-8 shrink-0" /> : <Avatar m={chi ?? { name: '?', avatar: null }} size="h-8 w-8" />)}
-                                    <div className={cn('max-w-[80%] rounded-2xl px-3.5 py-2', mio ? 'rounded-br-md bg-[#0F0F0D] text-white' : 'rounded-bl-md bg-[#F3F1EA] text-[#0F0F0D]')}>
+                                    <div className={cn('max-w-[min(80%,720px)] rounded-2xl px-3.5 py-2', mio ? 'rounded-br-md bg-[#0F0F0D] text-white' : 'rounded-bl-md bg-[#F3F1EA] text-[#0F0F0D]')}>
                                         {!mio && !stessoAutore && <p className="mb-0.5 text-[11px] font-semibold text-[#8A6A00]">{chi?.name ?? 'Team'}</p>}
                                         <p className="whitespace-pre-wrap text-[14px] leading-relaxed">{m.text}</p>
                                         <p className={cn('mt-0.5 text-right text-[10px]', mio ? 'text-white/60' : 'text-[#77746B]')}>{new Date(m.timestamp).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}</p>
