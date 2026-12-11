@@ -24,7 +24,26 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
 
     try {
         const id = params.id;
-        const doc = await adminDb.collection('clients').doc(id).get();
+        const now = new Date();
+        const since = new Date(now.getTime() - 30 * 86_400_000).toISOString();
+        // Tutte le letture insieme (prima una dopo l'altra: ~1 s). I pubblicati del mese partono appena il mese è noto.
+        const snapP = (async () => {
+            let mk = monthKeyOf(now);
+            let r = await readSnapshots(mk, [id]);
+            for (let back = 1; back <= 3 && !r[id]; back++) { mk = shiftMonth(monthKeyOf(now), -back); r = await readSnapshots(mk, [id]); }
+            // Intervallo su un campo solo + filtro in codice: così non servono indici composti (uguaglianza + intervallo)
+            const pub = await adminDb.collection('editorialContents')
+                .where('publicationDate', '>=', `${mk}-01`).where('publicationDate', '<=', `${mk}-31\uf8ff`).select('status', 'clientId').get();
+            return { month: mk, raw: r, pubSnap: pub };
+        })();
+        const [doc, { month, raw, pubSnap }, me, pendingSnap, recentSnap] = await Promise.all([
+            adminDb.collection('clients').doc(id).get(),
+            snapP,
+            getAppUser(auth.uid),
+            adminDb.collection('editorialContents').where('clientId', '==', id).where('approval.status', 'in', ['requested', 'changes'])
+                .select('topic', 'status', 'approval', 'publicationDate').get(),
+            adminDb.collection('editorialContents').where('approval.respondedAt', '>=', since).select('topic', 'approval', 'clientId').get(),
+        ]);
         if (!doc.exists) return NextResponse.json({ error: 'Cliente non trovato' }, { status: 404 });
         const d = doc.data() as Record<string, any>;
         const w = d.windsorAccounts ?? {};
@@ -32,29 +51,17 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
             { id, name: String(d.name ?? id), metaAdAccountId: d.metaAdAccountId ?? null, googleAdAccountId: d.googleAdAccountId ?? null, ga4PropertyId: d.ga4PropertyId ?? null, gbp: Array.isArray(w.gbp) ? w.gbp : null, kpiProfile: d.kpiProfile ?? null },
             undefined, 0,
         );
-
-        const now = new Date();
-        let month = monthKeyOf(now);
-        let raw = await readSnapshots(month, [id]);
-        for (let back = 1; back <= 3 && !raw[id]; back++) { month = shiftMonth(monthKeyOf(now), -back); raw = await readSnapshots(month, [id]); }
         // Grafica e contenuti non vedono i numeri dei clienti (lib/report-access.ts)
-        const noReports = hidesReports(await getAppUser(auth.uid));
+        const noReports = hidesReports(me);
         const snapshot = raw[id] && !noReports ? { ...raw[id].result, name: base.name } : null;
 
-        const pendingSnap = await adminDb.collection('editorialContents').where('clientId', '==', id).where('approval.status', 'in', ['requested', 'changes'])
-            .select('topic', 'status', 'approval', 'publicationDate').get();
         const pendingPosts = pendingSnap.docs
             .filter((x) => x.get('status') !== 'Pubblicato')
             .map((x) => { const a = x.get('approval') ?? {}; return { id: x.id, topic: String(x.get('topic') ?? 'Contenuto'), status: a.status as 'requested' | 'changes', requestedAt: typeof a.requestedAt === 'string' ? a.requestedAt : null, publicationDate: typeof x.get('publicationDate') === 'string' ? x.get('publicationDate') : null }; })
             .sort((a, b) => String(a.requestedAt ?? '9').localeCompare(String(b.requestedAt ?? '9')));
 
-        // Intervallo su un campo solo + filtro in codice: così non servono indici composti (uguaglianza + intervallo)
-        const pubSnap = await adminDb.collection('editorialContents')
-            .where('publicationDate', '>=', `${month}-01`).where('publicationDate', '<=', `${month}-31\uf8ff`).select('status', 'clientId').get();
         const published = pubSnap.docs.filter((x) => x.get('clientId') === id && x.get('status') === 'Pubblicato').length;
 
-        const since = new Date(now.getTime() - 30 * 86_400_000).toISOString();
-        const recentSnap = await adminDb.collection('editorialContents').where('approval.respondedAt', '>=', since).select('topic', 'approval', 'clientId').get();
         const recent = recentSnap.docs
             .filter((x) => x.get('clientId') === id)
             .map((x) => { const a = x.get('approval') ?? {}; return { id: x.id, topic: String(x.get('topic') ?? 'Contenuto'), status: a.status as 'approved' | 'changes', at: String(a.respondedAt ?? ''), by: typeof a.respondedBy === 'string' && a.respondedBy ? a.respondedBy : null }; })
