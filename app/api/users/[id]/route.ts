@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { adminAuth, adminDb } from '@/lib/firebase-admin';
-import { verifyAuth, getAppUser, forbiddenResponse } from '@/lib/api-auth';
+import { verifyAuth, getAppUser, forbiddenResponse, clearAppUserCache } from '@/lib/api-auth';
 import { isAdminUser } from '@/lib/roles';
 
 /**
@@ -60,6 +60,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
     }
   }
   await adminDb.collection('users').doc(params.id).update({ status, updatedAt: new Date().toISOString() });
+  clearAppUserCache(params.id);
   return NextResponse.json({ ok: true, status });
 }
 

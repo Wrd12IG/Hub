@@ -127,10 +127,30 @@ export async function denyUnlessClientAllowed(uid: string, clientId: string): Pr
   return null;
 }
 
+/**
+ * Profilo di chi chiama, con una copia in memoria di 30 secondi per istanza del server: ogni chiamata API lo rilegge per
+ * i permessi, e una pagina ne fa diverse insieme. Un cambio di ruolo o una disattivazione valgono entro 30 secondi.
+ */
+const APP_USER_TTL_MS = 30_000;
+const appUserCache = new Map<string, { at: number; p: Promise<AppUser | null> }>();
+
+export function clearAppUserCache(uid?: string): void {
+  if (uid) appUserCache.delete(uid); else appUserCache.clear();
+}
+
 export async function getAppUser(uid: string): Promise<AppUser | null> {
-  const snap = await adminDb.collection('users').doc(uid).get();
-  if (!snap.exists) return null;
-  return { id: snap.id, ...(snap.data() as Omit<AppUser, 'id'>) };
+  const hit = appUserCache.get(uid);
+  if (hit && Date.now() - hit.at < APP_USER_TTL_MS) return hit.p;
+  const p = (async () => {
+    const snap = await adminDb.collection('users').doc(uid).get();
+    if (!snap.exists) return null;
+    return { id: snap.id, ...(snap.data() as Omit<AppUser, 'id'>) };
+  })();
+  appUserCache.set(uid, { at: Date.now(), p });
+  // Un errore non resta in memoria
+  p.catch(() => appUserCache.delete(uid));
+  if (appUserCache.size > 500) appUserCache.delete(appUserCache.keys().next().value as string);
+  return p;
 }
 
 /**
