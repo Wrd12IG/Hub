@@ -34,7 +34,7 @@ const WEEKDAYS = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
 const MAX_PER_CELL = 4;
 
 export default function CalendarioPage() {
-    const { currentUser, isLoadingLayout, users, allTasks, absences, calendarActivities, isLoadingWorkData, clientsById, activityTypes, refetchData, requestTaskHistory } = useLayoutData();
+    const { currentUser, isLoadingLayout, users, allTasks, absences, calendarActivities, isLoadingWorkData, isLoadingCalendarData, clientsById, activityTypes, refetchData, requestTaskHistory } = useLayoutData();
     const { calendars } = useSharedCalendars();
     const router = useRouter();
     const searchParams = useSearchParams();
@@ -52,8 +52,8 @@ export default function CalendarioPage() {
     const [deleting, setDeleting] = useState<CalendarActivity | null>(null);
 
     useEffect(() => { const d = new Date(); setNow(d); setAnchor(d); }, []);
-    // Mesi di più di ~80 giorni fa: i task chiusi allora non sono tra quelli caricati di base → si chiede lo storico
-    useEffect(() => { if (anchor && anchor.getTime() < Date.now() - 80 * 86_400_000) requestTaskHistory(); }, [anchor, requestTaskHistory]);
+    // Mesi di più di ~70 giorni fa: i task chiusi e le attività di allora non sono tra quelli caricati di base → si chiede lo storico
+    useEffect(() => { if (anchor && anchor.getTime() < Date.now() - 70 * 86_400_000) requestTaskHistory(); }, [anchor, requestTaskHistory]);
     useEffect(() => {
         if (!isLoadingLayout && currentUser?.role === 'Cliente') router.replace(`/clients/${currentUser.clientId ?? ''}`);
     }, [currentUser, isLoadingLayout, router]);
@@ -209,7 +209,7 @@ export default function CalendarioPage() {
                 <div className="flex flex-col gap-3">
                     <div className="flex flex-col gap-2">
                         <h1 className="text-[26px] font-semibold leading-none tracking-[-0.6px]">Calendario</h1>
-                        <p className="text-sm text-[#5A5850]">{isLoadingWorkData ? 'Sto leggendo il calendario…' : calendarioHeadline(items, visibleDays, now, mine ? 'mine' : 'team')}</p>
+                        <p className="text-sm text-[#5A5850]">{isLoadingWorkData || isLoadingCalendarData ? 'Sto leggendo il calendario…' : calendarioHeadline(items, visibleDays, now, mine ? 'mine' : 'team')}</p>
                     </div>
                     <LavoroNav />
                 </div>

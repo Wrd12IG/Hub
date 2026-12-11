@@ -55,6 +55,8 @@ interface LayoutContextType {
   isLoadingLayout: boolean;
   /** true finché tasks e projects non hanno ricevuto il primo snapshot: in quel tempo mostrare uno skeleton, non lo stato vuoto. */
   isLoadingWorkData: boolean;
+  /** Le attività del calendario non sono ancora arrivate (la prima lettura dopo l'apertura). */
+  isLoadingCalendarData: boolean;
   /**
    * Di base allTasks contiene i task aperti e quelli modificati negli ultimi 90 giorni (~1.800 invece di ~5.500).
    * Le pagine che servono lo storico completo (report, costi, archivio, progressi dei progetti…) chiamano questa
@@ -82,6 +84,8 @@ const LayoutContext = createContext<LayoutContextType | undefined>(undefined);
 
 /** Finestra dei task chiusi caricati di base (gli aperti arrivano sempre tutti). */
 const TASK_WINDOW_DAYS = 90;
+/** Attività del calendario caricate di base: quelle finite negli ultimi N giorni e tutte le future (lo storico solo dove serve). */
+const CALENDAR_WINDOW_DAYS = 75;
 
 /** Per le pagine che hanno bisogno di tutti i task, anche quelli chiusi da più di 90 giorni. */
 export function useTaskHistory(enabled = true) {
@@ -187,6 +191,7 @@ export const LayoutDataProvider = ({ children }: { children: React.ReactNode }) 
   const [activityTypes, setActivityTypes] = useState<ActivityType[]>([]);
   const [absences, setAbsences] = useState<Absence[]>([]);
   const [calendarActivities, setCalendarActivities] = useState<CalendarActivity[]>([]);
+  const [calendarReady, setCalendarReady] = useState(false);
   const [calendarActivityPresets, setCalendarActivityPresets] = useState<CalendarActivityPreset[]>([]);
   const [taskPrioritySettings, setTaskPrioritySettings] = useState<TaskPrioritySettings | null>(null);
   const [briefServices, setBriefServices] = useState<BriefService[]>([]);
@@ -668,15 +673,28 @@ export const LayoutDataProvider = ({ children }: { children: React.ReactNode }) 
     return () => { unsubTasks(); unsubProjects(); setTasksReady(false); setProjectsReady(false); };
   }, [currentUser?.id, currentUser?.role, currentUser?.clientId, wantWorkData, wantTaskHistory]);
 
+  // Attività del calendario: di base solo quelle finite negli ultimi CALENDAR_WINDOW_DAYS giorni e le future (~1.300 su
+  // ~5.800); con lo storico chiesto (report, dashboard admin, mesi vecchi del calendario) tutte.
   useEffect(() => {
     if (!currentUser?.id || !wantCalendarData || currentUser.role === 'Cliente') return;
     const lista = creaListaIncrementale((id, data) => ({ id, ...convertTimestamps(data) }));
-    const unsub = onSnapshot(collection(db, 'calendarActivities'), (snapshot) => {
+    const since = new Date(Date.now() - CALENDAR_WINDOW_DAYS * 86_400_000).toISOString();
+    const ref: Query = wantTaskHistory ? collection(db, 'calendarActivities') : query(collection(db, 'calendarActivities'), where('endTime', '>=', since));
+    const unsub = onSnapshot(ref, (snapshot) => {
       const changes = snapshot.docChanges();
       if (changes.length || snapshot.empty) setCalendarActivities(lista.applica(changes) as CalendarActivity[]);
-    }, (error) => console.error('Error fetching calendarActivities:', error));
-    return () => unsub();
-  }, [currentUser?.id, currentUser?.role, wantCalendarData]);
+      setCalendarReady(true);
+    }, (error) => { console.error('Error fetching calendarActivities:', error); setCalendarReady(true); });
+    return () => { unsub(); setCalendarReady(false); };
+  }, [currentUser?.id, currentUser?.role, wantCalendarData, wantTaskHistory]);
+
+  // Appena l'Hub è aperto, a pagina già disegnata, si comincia a leggere task e calendario: quando si apre Calendario,
+  // Oggi o Lavoro i dati ci sono già invece di arrivare in quel momento (prima la griglia restava vuota per qualche secondo).
+  useEffect(() => {
+    if (!currentUser?.id || currentUser.role === 'Cliente') return;
+    const t = window.setTimeout(() => { requestWorkData(); requestCalendarData(); }, 1500);
+    return () => window.clearTimeout(t);
+  }, [currentUser?.id, currentUser?.role, requestWorkData, requestCalendarData]);
 
   // Persist sound settings to localStorage
   useEffect(() => {
@@ -729,6 +747,7 @@ export const LayoutDataProvider = ({ children }: { children: React.ReactNode }) 
       setTaskPrioritySettings,
       isLoadingLayout,
       get isLoadingWorkData() { requestWorkData(); return !(tasksReady && projectsReady); },
+      get isLoadingCalendarData() { requestCalendarData(); return !calendarReady; },
       requestTaskHistory,
       clientDetails,
       setClientDetails,
@@ -775,6 +794,7 @@ export const LayoutDataProvider = ({ children }: { children: React.ReactNode }) 
     taskPrioritySettings,
     isLoadingLayout,
     tasksReady,
+    calendarReady,
     projectsReady,
     clientDetails,
     timerTasks,
