@@ -20,15 +20,15 @@ export function ReportSectionNav({ className }: { className?: string }) {
     const active = activeReportTab(pathname);
 
     return (
-        <nav aria-label="Sezioni dei Report" className={cn('flex flex-wrap gap-1 rounded-xl border bg-muted/40 p-1', className)}>
+        <nav aria-label="Sezioni dei Report" className={cn('flex flex-wrap items-center gap-1', className)}>
             {tabs.map((t) => (
                 <Link
                     key={t.key}
                     href={t.href}
                     aria-current={active === t.key ? 'page' : undefined}
                     className={cn(
-                        'rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
-                        active === t.key ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:bg-background/60 hover:text-foreground',
+                        'h-8 rounded-full px-3 text-[13px] font-semibold leading-8 transition-colors',
+                        active === t.key ? 'bg-[#0F0F0D] text-white' : 'text-[#5A5850] hover:bg-[#ECE9E1] hover:text-[#0F0F0D]',
                     )}
                 >
                     {t.label}
