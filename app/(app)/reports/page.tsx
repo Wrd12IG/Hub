@@ -20,9 +20,6 @@ import {
     Clock,
     Users,
     Building2,
-    Calendar,
-    TrendingUp,
-    Euro,
     Filter,
     RefreshCw,
     Printer,
@@ -625,57 +622,19 @@ export default function ReportsPage() {
                 </Card>
             </Collapsible>
 
-            {/* Summary Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <Card className="bg-gradient-to-br from-blue-500/10 to-blue-600/5 border-blue-500/20">
-                    <CardContent className="pt-6">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <p className="text-sm text-muted-foreground">Ore Totali</p>
-                                <p className="text-2xl font-bold">{formatHours(totals.hours)}</p>
-                            </div>
-                            <Clock className="h-10 w-10 text-blue-500 opacity-50" />
-                        </div>
-                    </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-green-500/10 to-green-600/5 border-green-500/20">
-                    <CardContent className="pt-6">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <p className="text-sm text-muted-foreground">Costo Totale</p>
-                                <p className="text-2xl font-bold">{formatCurrency(totals.cost)}</p>
-                            </div>
-                            <Euro className="h-10 w-10 text-green-500 opacity-50" />
-                        </div>
-                    </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-purple-500/10 to-purple-600/5 border-purple-500/20">
-                    <CardContent className="pt-6">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <p className="text-sm text-muted-foreground">Registrazioni</p>
-                                <p className="text-2xl font-bold">{totals.entries}</p>
-                            </div>
-                            <Calendar className="h-10 w-10 text-purple-500 opacity-50" />
-                        </div>
-                    </CardContent>
-                </Card>
-
-                <Card className="bg-gradient-to-br from-yellow-500/10 to-yellow-600/5 border-yellow-500/20">
-                    <CardContent className="pt-6">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <p className="text-sm text-muted-foreground">Tariffa Media</p>
-                                <p className="text-2xl font-bold">
-                                    {totals.hours > 0 ? formatCurrency(totals.cost / totals.hours) : formatCurrency(0)}/h
-                                </p>
-                            </div>
-                            <TrendingUp className="h-10 w-10 text-yellow-500 opacity-50" />
-                        </div>
-                    </CardContent>
-                </Card>
+            {/* Totali del periodo: quattro riquadri carta, il numero grande e l'etichetta sopra */}
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                {[
+                    { label: 'Ore totali', value: formatHours(totals.hours) },
+                    { label: 'Costo totale', value: formatCurrency(totals.cost) },
+                    { label: 'Registrazioni', value: String(totals.entries) },
+                    { label: 'Tariffa media', value: `${totals.hours > 0 ? formatCurrency(totals.cost / totals.hours) : formatCurrency(0)}/h` },
+                ].map((t) => (
+                    <div key={t.label} className="flex flex-col gap-2 rounded-[14px] border border-[#DEDAD0] bg-white p-4">
+                        <span className="text-sm text-[#5A5850]">{t.label}</span>
+                        <span className="text-2xl font-semibold leading-none tracking-tight text-[#0F0F0D]">{t.value}</span>
+                    </div>
+                ))}
             </div>
 
             {/* Tabs with different views */}

@@ -3204,3 +3204,43 @@ html[data-paper-theme="dark"] [data-logo-tile] { background-color: #FFFFFF; bord
   outline: none !important;
   box-shadow: none !important;
 }
+
+/* ─────────────────────────────────────────────────────────────────────
+   Pagine classiche dentro la nuova interfaccia (Report, Task, Strategie, Documenti, Asset, Admin, Chat…).
+   staff-shell mette data-paper-main sul contenuto: qui le card a vetro, le ombre, le sfumature colorate e le schede
+   della vecchia grafica diventano carta (bianco, bordo #DEDAD0, niente ombre), come le pagine nuove.
+   I menu e le finestre si aprono fuori da <main> (portal), quindi tengono le loro ombre.
+   ───────────────────────────────────────────────────────────────────── */
+[data-paper-main] .glass-card,
+[data-paper-main] .glass-card:hover,
+[data-paper-main] .theme-glass .glass-card {
+  background-color: #fff !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid #DEDAD0 !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+[data-paper-main] .card-hover:hover { transform: none; box-shadow: none; border-color: #B8B5AC !important; }
+[data-paper-main] .shadow-sm, [data-paper-main] .shadow, [data-paper-main] .shadow-md, [data-paper-main] .shadow-lg,
+[data-paper-main] .shadow-xl, [data-paper-main] .shadow-2xl,
+[data-paper-main] .hover\:shadow-md:hover, [data-paper-main] .hover\:shadow-lg:hover, [data-paper-main] .hover\:shadow-xl:hover { box-shadow: none; }
+/* Card con la sfumatura colorata (riquadri dei totali, intestazioni): bianche col bordo carta */
+[data-paper-main] .rounded-xl.border[class*="bg-gradient-to-"],
+[data-paper-main] .rounded-lg.border[class*="bg-gradient-to-"] { background-image: none; background-color: #fff; border-color: #DEDAD0; }
+/* Titoli di pagina */
+[data-paper-main] h1.font-headline, [data-paper-main] h1.text-3xl { font-size: 28px; line-height: 1.15; font-weight: 600; letter-spacing: -0.02em; color: #0F0F0D; }
+/* Schede (Tabs): una pillola bianca con la scelta in nero, come «I miei / Tutta la squadra» */
+[data-paper-main] [role="tablist"].bg-muted { height: 36px; border-radius: 9999px; border: 1px solid #DEDAD0; background: #fff; padding: 2px; }
+[data-paper-main] [role="tablist"].bg-muted > [role="tab"] { height: 30px; border-radius: 9999px; padding: 0 14px; font-size: 13px; font-weight: 600; color: #5A5850; box-shadow: none; }
+[data-paper-main] [role="tablist"].bg-muted > [role="tab"]:hover { color: #0F0F0D; }
+[data-paper-main] [role="tablist"].bg-muted > [role="tab"][data-state="active"] { background: #0F0F0D; color: #fff; }
+/* Task in approvazione: niente bagliore viola che scorre, un bordo pieno basta */
+[data-paper-main] .animate-approval, [data-paper-main] .glass-card.animate-approval { border: 1.5px solid #7B4FE0 !important; box-shadow: none !important; }
+[data-paper-main] .animate-approval-overdue, [data-paper-main] .glass-card.animate-approval-overdue { border-color: #C4442A !important; }
+[data-paper-main] .animate-approval::after, [data-paper-main] .animate-approval-overdue::after { display: none; }
+html[data-paper-theme="dark"] [data-paper-main] .glass-card,
+html[data-paper-theme="dark"] [data-paper-main] .rounded-xl.border[class*="bg-gradient-to-"],
+html[data-paper-theme="dark"] [data-paper-main] [role="tablist"].bg-muted { background-color: #1C1C19 !important; border-color: #2A2A26 !important; }
+html[data-paper-theme="dark"] [data-paper-main] h1.font-headline, html[data-paper-theme="dark"] [data-paper-main] h1.text-3xl { color: #F3F1EA; }
+html[data-paper-theme="dark"] [data-paper-main] [role="tablist"].bg-muted > [role="tab"][data-state="active"] { background: #F3F1EA; color: #0F0F0D; }
