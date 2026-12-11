@@ -3,28 +3,35 @@ import React, { useEffect, useState } from 'react';
 import { useLayoutData } from "@/app/(app)/layout-context";
 import { auth } from '@/lib/firebase';
 import { usePathname } from 'next/navigation';
-import { Header } from "@/components/header";
 import { SidebarNav } from "@/components/sidebar-nav";
 import { Loader2 } from "lucide-react";
 import { useRouter } from 'next/navigation';
 import { SidebarInset } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
 import { Toaster } from 'sonner';
-import TimersPanel from '@/components/pomodoro-timer';
-import CommandMenu, { CommandMenuProvider } from '@/components/command-menu';
-import MotivationalQuote from '@/components/motivational-quote';
-import { LoveHeartAnimation } from '@/components/love-heart-animation';
-import DynamicIcons from '@/components/dynamic-icons';
+import { CommandMenuProvider } from '@/components/command-menu';
 import { useKonamiCodeToggle } from '@/hooks/useKonamiCode';
-import { BukowskiMode, BukowskiConfetti } from '@/components/easter-eggs/bukowski-mode';
-import { BirthdayCelebration } from '@/components/birthday-celebration';
-import FloatingNetworkBackground from '@/components/FloatingNetworkBackground';
 import { BrandWordmark } from '@/components/brand-wordmark';
 import { PageTransition } from '@/components/PageTransition';
-import FloatingCommandDock from '@/components/floating-command-dock';
-import GlassSkinToggle from '@/components/glass-skin-toggle';
 
 
+
+import dynamic from 'next/dynamic';
+
+// Tutto ciò che non serve a disegnare la pagina (la ricerca, i cronometri, le sorprese, la grafica della vecchia
+// interfaccia) si scarica a parte, dopo: la prima apertura dell'HUB resta leggera.
+const Header = dynamic(() => import('@/components/header').then((m) => m.Header), { ssr: false });
+const TimersPanel = dynamic(() => import('@/components/pomodoro-timer'), { ssr: false });
+const CommandMenu = dynamic(() => import('@/components/command-menu'), { ssr: false });
+const MotivationalQuote = dynamic(() => import('@/components/motivational-quote'), { ssr: false });
+const LoveHeartAnimation = dynamic(() => import('@/components/love-heart-animation').then((m) => m.LoveHeartAnimation), { ssr: false });
+const DynamicIcons = dynamic(() => import('@/components/dynamic-icons'), { ssr: false });
+const BukowskiMode = dynamic(() => import('@/components/easter-eggs/bukowski-mode').then((m) => m.BukowskiMode), { ssr: false });
+const BukowskiConfetti = dynamic(() => import('@/components/easter-eggs/bukowski-mode').then((m) => m.BukowskiConfetti), { ssr: false });
+const BirthdayCelebration = dynamic(() => import('@/components/birthday-celebration').then((m) => m.BirthdayCelebration), { ssr: false });
+const FloatingNetworkBackground = dynamic(() => import('@/components/FloatingNetworkBackground'), { ssr: false });
+const FloatingCommandDock = dynamic(() => import('@/components/floating-command-dock'), { ssr: false });
+const GlassSkinToggle = dynamic(() => import('@/components/glass-skin-toggle'), { ssr: false });
 
 import { TranslationProvider } from '@/hooks/useTranslation';
 import { isClientAreaPath } from '@/lib/client-area';

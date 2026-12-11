@@ -2,10 +2,17 @@
 
 import React from 'react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import TaskForm from '@/components/task-form';
+import dynamic from 'next/dynamic';
+import { Loader2 } from 'lucide-react';
 import { useLayoutData } from '@/app/(app)/layout-context';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+
+// Il modulo (con l'editor di testo) pesa parecchio: si scarica solo quando si apre la finestra, non con ogni pagina.
+const TaskForm = dynamic(() => import('@/components/task-form'), {
+    ssr: false,
+    loading: () => <div className="flex h-40 items-center justify-center text-[#77746B]"><Loader2 className="h-5 w-5 animate-spin" /></div>,
+});
 
 /*
  * «Nuovo task» nella nuova interfaccia: apre il modulo in una finestra sopra la pagina, senza passare dalla lista classica.
