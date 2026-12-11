@@ -11,7 +11,6 @@
   font-family: "Archivo Sito", system-ui, sans-serif; position: relative; overflow: hidden;
   background-image: radial-gradient(rgba(243, 241, 234, .07) 1px, transparent 1px); background-size: 24px 24px;
 }
-.lg-page::after { content: ""; position: absolute; right: -10vw; top: -20vh; width: 60vw; height: 60vw; border-radius: 50%; background: radial-gradient(circle, rgba(255, 210, 31, .14), transparent 60%); pointer-events: none; }
 
 .lg-top { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; padding: 24px clamp(16px, 4vw, 48px); }
 .lg-logo { font-weight: 800; font-size: 22px; letter-spacing: -.02em; color: var(--lg-ink); text-decoration: none; }
