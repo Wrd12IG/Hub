@@ -39,3 +39,15 @@ export function htmlToPlain(html: string | null | undefined): string {
         .replace(/\n{3,}/g, '\n\n')
         .trim();
 }
+
+/** Vero se il testo contiene tag HTML (descrizione scritta con l'editor) e non solo testo. */
+export function looksLikeHtml(s: string | null | undefined): boolean {
+    return !!s && /<\s*(p|br|ul|ol|li|strong|b|em|i|u|s|a|h[1-6]|blockquote|code|pre|div|span)\b[^>]*>/i.test(s);
+}
+
+/** Testo semplice → HTML con gli a capo (i caratteri speciali escapati), per mostrarlo come l'HTML dell'editor. */
+export function textToHtml(s: string | null | undefined): string {
+    if (!s) return '';
+    const esc = s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return esc.split(/\n{2,}/).map((para) => `<p>${para.replace(/\n/g, '<br>')}</p>`).join('');
+}
