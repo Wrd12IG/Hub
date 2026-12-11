@@ -385,7 +385,7 @@ export function CalendarActivityForm({ activity, initialDate, defaultCalendarId,
                     if (!u || !watchedStartDate) return null;
                     const h = dayLoadHours(allTasks, calendarActivities, id, watchedStartDate, activity?.id);
                     const tot = h + (previewHours || 0);
-                    return { id, name: (u.name || '').split(' ')[0], hours: fmtH(h), color: tot < 5 ? '#1F8A5B' : tot < 7 ? '#F5C518' : '#C4442A' };
+                    return { id, name: (u.name || '').split(' ')[0], hours: fmtH(h), color: tot < 5 ? '#1F8A5B' : tot < 7 ? '#FFD21F' : '#C4442A' };
                 })
                 .filter(Boolean) as { id: string; name: string; hours: string; color: string }[],
         [watchedUserIds, watchedStartDate, users, allTasks, calendarActivities, activity?.id, previewHours],
@@ -483,7 +483,7 @@ export function CalendarActivityForm({ activity, initialDate, defaultCalendarId,
                                                                     setTitleFocus(false);
                                                                 }}
                                                             >
-                                                                <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: p.color || '#B9BBC2' }} />
+                                                                <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: p.color || '#B8B5AC' }} />
                                                                 <span className="truncate">{p.name}</span>
                                                                 {p.defaultDuration ? <span className="ml-auto text-xs text-muted-foreground">{p.defaultDuration} min</span> : null}
                                                             </button>
@@ -655,7 +655,7 @@ export function CalendarActivityForm({ activity, initialDate, defaultCalendarId,
                                             {sharedCalendars.map((c) => (
                                                 <SelectItem key={c.id} value={c.id}>
                                                     <span className="inline-flex items-center gap-2">
-                                                        <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: c.color || '#B9BBC2' }} />
+                                                        <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: c.color || '#B8B5AC' }} />
                                                         {c.name} · condiviso
                                                     </span>
                                                 </SelectItem>
@@ -694,7 +694,7 @@ export function CalendarActivityForm({ activity, initialDate, defaultCalendarId,
                                             return (
                                                 <button key={r} type="button" onClick={() => field.onChange(on ? '' : r)} aria-pressed={on}
                                                     className={cn('inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm', on ? 'border-foreground bg-foreground text-background' : 'border-border bg-background hover:bg-muted', busy && !on && 'border-dashed text-muted-foreground')}>
-                                                    {r}{busy && <span className={cn('h-2 w-2 rounded-full', on ? 'bg-[#F5C518]' : 'bg-[#C4442A]')} title="Già prenotata in questo orario" />}
+                                                    {r}{busy && <span className={cn('h-2 w-2 rounded-full', on ? 'bg-[#FFD21F]' : 'bg-[#C4442A]')} title="Già prenotata in questo orario" />}
                                                 </button>
                                             );
                                         })}

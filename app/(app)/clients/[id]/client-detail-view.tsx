@@ -1276,7 +1276,7 @@ export function ClientDetailView({ embed }: { embed?: ClassicSection[] } = {}) {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 flex flex-col gap-6">
             {!client.intelligence ? (
-              <div className="p-10 text-center rounded-2xl border border-[#DCD8CE] bg-white">
+              <div className="p-10 text-center rounded-2xl border border-[#DEDAD0] bg-white">
                 <Brain
                   size={48}
                   className="opacity-20 mx-auto mb-4 text-[#2E63E8]"
@@ -1284,7 +1284,7 @@ export function ClientDetailView({ embed }: { embed?: ClassicSection[] } = {}) {
                 <h3 className="text-lg font-bold mb-2">
                   Nessuna Analisi AI Disponibile
                 </h3>
-                <p className="text-sm text-[#5F626B] mb-6 max-w-sm mx-auto">
+                <p className="text-sm text-[#5A5850] mb-6 max-w-sm mx-auto">
                   L'AI non ha ancora analizzato il sito web di questo cliente
                   per estrarre target, competitor e interessi.
                 </p>
@@ -1319,35 +1319,35 @@ export function ClientDetailView({ embed }: { embed?: ClassicSection[] } = {}) {
             ) : (
               <div className="flex flex-col gap-6">
                 {/* USP e Prodotto */}
-                <div className="p-6 rounded-2xl border border-[#DCD8CE] bg-white flex flex-col gap-4">
+                <div className="p-6 rounded-2xl border border-[#DEDAD0] bg-white flex flex-col gap-4">
                   <div className="flex items-center gap-3">
                     <Target className="text-[#8A6A00]" size={20} />
-                    <h3 className="text-base font-semibold text-[#141518] tracking-tight">
+                    <h3 className="text-base font-semibold text-[#0F0F0D] tracking-tight">
                       Prodotto & USP
                     </h3>
                     {client.intelligence.websiteScraped && (
-                      <span className="text-xs bg-[#E3F3EA] text-[#1F8A5B] border border-[#DCD8CE] px-2.5 py-0.5 rounded-full font-bold">
+                      <span className="text-xs bg-[#E3F3EA] text-[#1F8A5B] border border-[#DEDAD0] px-2.5 py-0.5 rounded-full font-bold">
                          Sito Analizzato
                       </span>
                     )}
                   </div>
-                  <div className="text-xs sm:text-sm text-[#5F626B] leading-relaxed">
-                    <strong className="text-[#141518]">Prodotto:</strong>{" "}
+                  <div className="text-xs sm:text-sm text-[#5A5850] leading-relaxed">
+                    <strong className="text-[#0F0F0D]">Prodotto:</strong>{" "}
                     {client.intelligence.productDescription}
                   </div>
-                  <div className="text-xs sm:text-sm text-[#5F626B] leading-relaxed">
-                    <strong className="text-[#141518]">USP:</strong>{" "}
+                  <div className="text-xs sm:text-sm text-[#5A5850] leading-relaxed">
+                    <strong className="text-[#0F0F0D]">USP:</strong>{" "}
                     {client.intelligence.uniqueValueProp}
                   </div>
                   <div className="flex gap-3 mt-1">
-                    <div className="bg-[#F3F1EB] px-3 py-1.5 rounded-xl text-xs border border-[#DCD8CE] font-semibold">
-                      <span className="text-[#5F626B]">Tipo: </span>
+                    <div className="bg-[#F3F1EA] px-3 py-1.5 rounded-xl text-xs border border-[#DEDAD0] font-semibold">
+                      <span className="text-[#5A5850]">Tipo: </span>
                       <strong className="text-[#8A6A00]">
                         {client.intelligence.businessType}
                       </strong>
                     </div>
-                    <div className="bg-[#F3F1EB] px-3 py-1.5 rounded-xl text-xs border border-[#DCD8CE] font-semibold">
-                      <span className="text-[#5F626B]">Ticket: </span>
+                    <div className="bg-[#F3F1EA] px-3 py-1.5 rounded-xl text-xs border border-[#DEDAD0] font-semibold">
+                      <span className="text-[#5A5850]">Ticket: </span>
                       <strong className="text-[#1F8A5B]">
                         {client.intelligence.priceRange || "Sconosciuto"}
                       </strong>
@@ -1356,14 +1356,14 @@ export function ClientDetailView({ embed }: { embed?: ClassicSection[] } = {}) {
                 </div>
 
                 {/* Target Avatar */}
-                <div className="p-6 rounded-2xl border border-[#DCD8CE] bg-white">
+                <div className="p-6 rounded-2xl border border-[#DEDAD0] bg-white">
                   <div className="flex items-center gap-3 mb-4">
                     <Users className="text-[#2E63E8]" size={20} />
-                    <h3 className="text-base font-semibold text-[#141518] tracking-tight">
+                    <h3 className="text-base font-semibold text-[#0F0F0D] tracking-tight">
                       Target Avatar
                     </h3>
                   </div>
-                  <p className="text-xs sm:text-sm text-[#5F626B] leading-relaxed mb-6">
+                  <p className="text-xs sm:text-sm text-[#5A5850] leading-relaxed mb-6">
                     {client.intelligence.targetDescription}
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
@@ -1371,7 +1371,7 @@ export function ClientDetailView({ embed }: { embed?: ClassicSection[] } = {}) {
                       <h4 className="text-xs font-semibold text-[#C4442A] mb-3">
                         I loro problemi (Pain Points)
                       </h4>
-                      <ul className="list-disc pl-4 space-y-1.5 text-xs text-[#3E424D]">
+                      <ul className="list-disc pl-4 space-y-1.5 text-xs text-[#3F3D38]">
                         {client.intelligence.targetPainPoints.map(
                           (p: string, i: number) => (
                             <li key={i}>{p}</li>
@@ -1383,7 +1383,7 @@ export function ClientDetailView({ embed }: { embed?: ClassicSection[] } = {}) {
                       <h4 className="text-xs font-semibold text-[#1F8A5B] mb-3">
                         Leve Acquisto (Triggers)
                       </h4>
-                      <ul className="list-disc pl-4 space-y-1.5 text-xs text-[#3E424D]">
+                      <ul className="list-disc pl-4 space-y-1.5 text-xs text-[#3F3D38]">
                         {client.intelligence.targetTriggers.map(
                           (t: string, i: number) => (
                             <li key={i}>{t}</li>
@@ -1395,11 +1395,11 @@ export function ClientDetailView({ embed }: { embed?: ClassicSection[] } = {}) {
                 </div>
 
                 {/* Competitor */}
-                <div className="p-6 rounded-2xl border border-[#DCD8CE] bg-white space-y-4">
+                <div className="p-6 rounded-2xl border border-[#DEDAD0] bg-white space-y-4">
                   <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center gap-3">
                       <Target className="text-[#C4442A]" size={20} />
-                      <h3 className="text-base font-semibold text-[#141518] tracking-tight">
+                      <h3 className="text-base font-semibold text-[#0F0F0D] tracking-tight">
                         Competitor & Ads Library (Vision AI)
                       </h3>
                     </div>
@@ -1407,7 +1407,7 @@ export function ClientDetailView({ embed }: { embed?: ClassicSection[] } = {}) {
                       type="button"
                       onClick={handleDiscoverCompetitors}
                       disabled={isDiscovering}
-                      className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#DCD8CE] text-[#2E63E8] bg-white hover:bg-[#FAF9F5] transition-all cursor-pointer disabled:opacity-50"
+                      className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#DEDAD0] text-[#2E63E8] bg-white hover:bg-[#FAF9F5] transition-all cursor-pointer disabled:opacity-50"
                     >
                       {isDiscovering ? "Ricerca in corso (fino a 1 minuto)..." : "Trova competitor veri (AI + web)"}
                     </button>
@@ -1415,7 +1415,7 @@ export function ClientDetailView({ embed }: { embed?: ClassicSection[] } = {}) {
                       <button
                         type="button"
                         onClick={handleSaveToMonitoring}
-                        className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#DCD8CE] text-[#C4442A] bg-white hover:bg-[#FAF9F5] transition-all cursor-pointer"
+                        className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-[#DEDAD0] text-[#C4442A] bg-white hover:bg-[#FAF9F5] transition-all cursor-pointer"
                       >
                         Aggiungi tutti al monitoraggio (max 5)
                       </button>
@@ -1425,7 +1425,7 @@ export function ClientDetailView({ embed }: { embed?: ClassicSection[] } = {}) {
                   {/* Lista Competitor */}
                   {!client.intelligence.competitors ||
                   client.intelligence.competitors.length === 0 ? (
-                    <p className="text-[#7E818A] text-xs mb-2">
+                    <p className="text-[#77746B] text-xs mb-2">
                       Nessun competitor rilevato o aggiunto.
                     </p>
                   ) : (
@@ -1436,19 +1436,19 @@ export function ClientDetailView({ embed }: { embed?: ClassicSection[] } = {}) {
                           return (
                             <div
                               key={i}
-                              className="border-l-4 border-l-[#DCD8CE] bg-white p-6 rounded-2xl border border-[#DCD8CE] flex flex-col gap-4 hover:bg-muted transition-all duration-300"
+                              className="border-l-4 border-l-[#DEDAD0] bg-white p-6 rounded-2xl border border-[#DEDAD0] flex flex-col gap-4 hover:bg-muted transition-all duration-300"
                             >
                               <div className="flex justify-between items-center">
                                 <div className="flex items-center gap-3">
-                                  <div className="w-10 h-10 rounded-xl border border-[#DCD8CE] text-[#C4442A] font-semibold text-base flex items-center justify-center">
+                                  <div className="w-10 h-10 rounded-xl border border-[#DEDAD0] text-[#C4442A] font-semibold text-base flex items-center justify-center">
                                     {firstLetter}
                                   </div>
                                   <div className="space-y-0.5">
-                                    <h4 className="font-semibold text-[#141518] text-sm sm:text-base tracking-tight">
+                                    <h4 className="font-semibold text-[#0F0F0D] text-sm sm:text-base tracking-tight">
                                       {c.name}
                                     </h4>
                                     {(c.url || c.city) && (
-                                      <div className="text-xs text-[#5F626B] flex items-center gap-2 flex-wrap">
+                                      <div className="text-xs text-[#5A5850] flex items-center gap-2 flex-wrap">
                                         {c.url && (
                                           <a href={c.url} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-foreground">
                                             {String(c.url).replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}
@@ -1461,7 +1461,7 @@ export function ClientDetailView({ embed }: { embed?: ClassicSection[] } = {}) {
                                     {c.estimatedBudget && (
                                       <Badge
                                         variant="secondary"
-                                        className="bg-[#F3F1EB] text-[#2E63E8] border border-[#DCD8CE] text-xs font-bold px-2 py-0.5 rounded-md"
+                                        className="bg-[#F3F1EA] text-[#2E63E8] border border-[#DEDAD0] text-xs font-bold px-2 py-0.5 rounded-md"
                                       >
                                         Budget: {c.estimatedBudget}
                                       </Badge>
@@ -1473,7 +1473,7 @@ export function ClientDetailView({ embed }: { embed?: ClassicSection[] } = {}) {
                                   type="button"
                                   onClick={() => handleMonitorOne(i)}
                                   title="Aggiungi solo questo competitor al monitoraggio notturno"
-                                  className="shrink-0 text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-[#DCD8CE] text-[#C4442A] bg-white hover:bg-[#FAF9F5] transition-all cursor-pointer"
+                                  className="shrink-0 text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-[#DEDAD0] text-[#C4442A] bg-white hover:bg-[#FAF9F5] transition-all cursor-pointer"
                                 >
                                   Monitora
                                 </button>
@@ -1487,23 +1487,23 @@ export function ClientDetailView({ embed }: { embed?: ClassicSection[] } = {}) {
                               </div>
 
                               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div className="bg-white border border-[#DCD8CE] p-3.5 rounded-xl space-y-1 border-l-2 border-l-[#1F8A5B]">
+                                <div className="bg-white border border-[#DEDAD0] p-3.5 rounded-xl space-y-1 border-l-2 border-l-[#1F8A5B]">
                                   <div className="text-xs font-semibold text-[#1F8A5B] flex items-center gap-1.5">
                                     <CheckCircle2 className="h-3 w-3" /> Punti
                                     di forza
                                   </div>
-                                  <div className="text-xs text-[#5F626B] leading-relaxed font-medium">
+                                  <div className="text-xs text-[#5A5850] leading-relaxed font-medium">
                                     {c.strength ? stripCitations(String(c.strength)) : "—"}
                                   </div>
                                 </div>
-                                <div className="bg-white border border-[#DCD8CE] p-3.5 rounded-xl space-y-1 border-l-2 border-l-[#C4442A]">
+                                <div className="bg-white border border-[#DEDAD0] p-3.5 rounded-xl space-y-1 border-l-2 border-l-[#C4442A]">
                                   <div className="text-xs font-semibold text-[#C4442A] flex items-center gap-1.5">
                                     <AlertTriangle className="h-3 w-3" /> Punti
                                     deboli
                                   </div>
-                                  <div className="text-xs text-[#5F626B] leading-relaxed font-medium">
+                                  <div className="text-xs text-[#5A5850] leading-relaxed font-medium">
                                     {c.weakness ? stripCitations(String(c.weakness)) : (
-                                      <span className="italic text-[#7E818A]">
+                                      <span className="italic text-[#77746B]">
                                         {c.analysisNote
                                           ? `Analizzato: ${stripCitations(String(c.analysisNote))}`
                                           : "Non ancora analizzato: non vuol dire che non ce ne siano."}
@@ -1512,7 +1512,7 @@ export function ClientDetailView({ embed }: { embed?: ClassicSection[] } = {}) {
                                     {Array.isArray(c.weaknessSources) && c.weaknessSources.length > 0 && (
                                       <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5">
                                         {c.weaknessSources.map((u: string, k: number) => (
-                                          <a key={k} href={u} target="_blank" rel="noopener noreferrer" className="text-xs text-[#7E818A] underline hover:text-foreground">
+                                          <a key={k} href={u} target="_blank" rel="noopener noreferrer" className="text-xs text-[#77746B] underline hover:text-foreground">
                                             fonte {k + 1}
                                           </a>
                                         ))}
@@ -1530,13 +1530,13 @@ export function ClientDetailView({ embed }: { embed?: ClassicSection[] } = {}) {
                                 </div>
                               </div>
 
-                              <div className="bg-white border border-[#DCD8CE] p-3.5 rounded-xl flex items-center justify-between flex-wrap gap-2 text-xs">
+                              <div className="bg-white border border-[#DEDAD0] p-3.5 rounded-xl flex items-center justify-between flex-wrap gap-2 text-xs">
                                 <div className="flex items-center gap-2">
                                   <Zap className="h-3.5 w-3.5 text-[#C4442A]" />
-                                  <span className="text-[#5F626B] font-bold">
+                                  <span className="text-[#5A5850] font-bold">
                                     Stile Creativo:
                                   </span>
-                                  <span className="text-[#141518] font-semibold">
+                                  <span className="text-[#0F0F0D] font-semibold">
                                     {c.adStyle ? stripCitations(String(c.adStyle)) : "Non ancora analizzato."}
                                   </span>
                                 </div>
@@ -1545,8 +1545,8 @@ export function ClientDetailView({ embed }: { embed?: ClassicSection[] } = {}) {
                                     {([["Angoli", c.adAnalysis.angles], ["Ganci", c.adAnalysis.hooks], ["Call to action", c.adAnalysis.ctas], ["Offerte", c.adAnalysis.offers]] as const).map(
                                       ([label, items]) => (items?.length ?? 0) > 0 && (
                                         <div key={label}>
-                                          <div className="font-bold text-[#5F626B] mb-1">{label}</div>
-                                          <ul className="list-disc list-inside space-y-0.5 text-[#141518]">
+                                          <div className="font-bold text-[#5A5850] mb-1">{label}</div>
+                                          <ul className="list-disc list-inside space-y-0.5 text-[#0F0F0D]">
                                             {items.map((it: string, k: number) => <li key={k}>{it}</li>)}
                                           </ul>
                                         </div>
@@ -1557,14 +1557,14 @@ export function ClientDetailView({ embed }: { embed?: ClassicSection[] } = {}) {
                               </div>
 
                               {/* Vision Upload Box */}
-                              <div className="p-4 bg-white rounded-xl border border-dashed border-[#DCD8CE] hover:border-foreground/30 transition-colors flex flex-col gap-3 relative group/upload">
+                              <div className="p-4 bg-white rounded-xl border border-dashed border-[#DEDAD0] hover:border-foreground/30 transition-colors flex flex-col gap-3 relative group/upload">
                                 <div className="flex items-center gap-2">
                                   <Brain className="h-4 w-4 text-[#7B4FE0]" />
-                                  <span className="text-xs font-bold text-[#141518]">
+                                  <span className="text-xs font-bold text-[#0F0F0D]">
                                     Analisi Inserzioni Attive (Screenshot AI)
                                   </span>
                                 </div>
-                                <p className="text-xs text-[#5F626B] leading-relaxed m-0">
+                                <p className="text-xs text-[#5A5850] leading-relaxed m-0">
                                   Carica uno screenshot della Facebook Ads
                                   Library del competitor. Claude
                                   analizzerà l'immagine per dedurre angoli, hook
@@ -1573,9 +1573,9 @@ export function ClientDetailView({ embed }: { embed?: ClassicSection[] } = {}) {
 
                                 <label
                                   htmlFor={`screenshot-upload-${i}`}
-                                  className="flex flex-col items-center justify-center p-4 border border-dashed border-[#DCD8CE] rounded-lg cursor-pointer hover:bg-muted hover:border-primary/30 transition-all duration-300"
+                                  className="flex flex-col items-center justify-center p-4 border border-dashed border-[#DEDAD0] rounded-lg cursor-pointer hover:bg-muted hover:border-primary/30 transition-all duration-300"
                                 >
-                                  <div className="flex items-center gap-2 text-[#5F626B] text-xs font-bold">
+                                  <div className="flex items-center gap-2 text-[#5A5850] text-xs font-bold">
                                     <ImageIcon className="h-4 w-4" />
                                     <span>Scegli o trascina un'immagine</span>
                                   </div>
@@ -1611,7 +1611,7 @@ export function ClientDetailView({ embed }: { embed?: ClassicSection[] } = {}) {
                   )}
 
                   {/* Add Manual Competitor */}
-                  <div className="flex gap-2 items-center bg-[#F3F1EB] p-3 rounded-xl border border-[#DCD8CE]">
+                  <div className="flex gap-2 items-center bg-[#F3F1EA] p-3 rounded-xl border border-[#DEDAD0]">
                     <input
                       type="text"
                       placeholder="Aggiungi nome concorrente (es. Sephora)"
@@ -1620,11 +1620,11 @@ export function ClientDetailView({ embed }: { embed?: ClassicSection[] } = {}) {
                       onKeyDown={(e) =>
                         e.key === "Enter" && handleAddCompetitor()
                       }
-                      className="flex-1 bg-white border border-[#DCD8CE] hover:border-foreground/30 focus:border-primary/50 text-[#141518] px-3 py-2 rounded-lg text-xs outline-none transition-all placeholder:text-muted-foreground/60"
+                      className="flex-1 bg-white border border-[#DEDAD0] hover:border-foreground/30 focus:border-primary/50 text-[#0F0F0D] px-3 py-2 rounded-lg text-xs outline-none transition-all placeholder:text-muted-foreground/60"
                     />
                     <button
                       onClick={handleAddCompetitor}
-                      className="bg-[#F5C518] hover:bg-[#E9BA12] text-[#141518] border-none py-2 px-4 rounded-lg cursor-pointer text-xs font-bold active:scale-95 transition-all"
+                      className="bg-[#FFD21F] hover:bg-[#F0C30F] text-[#0F0F0D] border-none py-2 px-4 rounded-lg cursor-pointer text-xs font-bold active:scale-95 transition-all"
                     >
                       Aggiungi
                     </button>
@@ -1639,13 +1639,13 @@ export function ClientDetailView({ embed }: { embed?: ClassicSection[] } = {}) {
             {client.intelligence && (
               <>
                 {/* Meta Targeting */}
-                <div className="p-6 rounded-2xl border border-[#DCD8CE] bg-white flex flex-col gap-4">
-                  <h3 className="text-xs font-semibold text-[#5F626B]">
+                <div className="p-6 rounded-2xl border border-[#DEDAD0] bg-white flex flex-col gap-4">
+                  <h3 className="text-xs font-semibold text-[#5A5850]">
                     Input per Algoritmo Meta
                   </h3>
 
                   <div>
-                    <div className="text-xs text-[#5F626B] font-bold mb-2">
+                    <div className="text-xs text-[#5A5850] font-bold mb-2">
                       Interessi Seed (Broad)
                     </div>
                     <div className="flex flex-wrap gap-1.5">
@@ -1653,7 +1653,7 @@ export function ClientDetailView({ embed }: { embed?: ClassicSection[] } = {}) {
                         (interest: string, i: number) => (
                           <span
                             key={i}
-                            className="text-xs bg-[#F3F1EB] border border-[#DCD8CE] px-2.5 py-0.5 rounded-full text-[#7B4FE0] font-bold"
+                            className="text-xs bg-[#F3F1EA] border border-[#DEDAD0] px-2.5 py-0.5 rounded-full text-[#7B4FE0] font-bold"
                           >
                             {interest}
                           </span>
@@ -1663,26 +1663,26 @@ export function ClientDetailView({ embed }: { embed?: ClassicSection[] } = {}) {
                   </div>
 
                   <div>
-                    <div className="text-xs text-[#5F626B] font-bold mb-2">
+                    <div className="text-xs text-[#5A5850] font-bold mb-2">
                       Dati Demografici Estesi
                     </div>
-                    <div className="text-xs text-[#3E424D] leading-relaxed space-y-1.5 bg-[#F3F1EB] p-3.5 rounded-xl border border-[#DCD8CE]">
+                    <div className="text-xs text-[#3F3D38] leading-relaxed space-y-1.5 bg-[#F3F1EA] p-3.5 rounded-xl border border-[#DEDAD0]">
                       <div>
                         Età:{" "}
-                        <strong className="text-[#141518]">
+                        <strong className="text-[#0F0F0D]">
                           {client.intelligence.targetAgeMin} -{" "}
                           {client.intelligence.targetAgeMax}
                         </strong>
                       </div>
                       <div>
                         Genere:{" "}
-                        <strong className="text-[#141518]">
+                        <strong className="text-[#0F0F0D]">
                           {client.intelligence.targetGender}
                         </strong>
                       </div>
                       <div>
                         Territorio:{" "}
-                        <strong className="text-[#141518]">
+                        <strong className="text-[#0F0F0D]">
                           {client.intelligence.territoryType}
                         </strong>
                         {client.intelligence.territoryCities &&
@@ -1696,11 +1696,11 @@ export function ClientDetailView({ embed }: { embed?: ClassicSection[] } = {}) {
 
                 {/* Ultra Senior Notes */}
                 {client.intelligence.analysisNotes && (
-                  <div className="p-5 rounded-2xl border border-[#DCD8CE] bg-white">
+                  <div className="p-5 rounded-2xl border border-[#DEDAD0] bg-white">
                     <h3 className="text-xs font-semibold text-[#8A6A00] mb-2">
                       Ultra Senior Insight
                     </h3>
-                    <p className="text-xs text-[#3E424D] leading-relaxed">
+                    <p className="text-xs text-[#3F3D38] leading-relaxed">
                       {client.intelligence.analysisNotes}
                     </p>
                   </div>

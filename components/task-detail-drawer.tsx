@@ -32,8 +32,8 @@ const TaskForm = dynamic(() => import('@/components/task-form'), { ssr: false })
 export const fmtMinutes = fmtMin;
 
 const STATUS_TONE: Record<string, string> = {
-    'Da Fare': 'bg-[#F3F1EB] text-[#141518]', 'In Lavorazione': 'bg-[#FFF6D1] text-[#8A6A00]', 'In Approvazione': 'bg-[#D6E1FB] text-[#2E63E8]',
-    'In Approvazione Cliente': 'bg-[#E6DDFA] text-[#7B4FE0]', 'Approvato': 'bg-[#E3F4EA] text-[#1F8A5B]', 'Annullato': 'bg-[#ECE9E1] text-[#5F626B]',
+    'Da Fare': 'bg-[#F3F1EA] text-[#0F0F0D]', 'In Lavorazione': 'bg-[#FFF6D1] text-[#8A6A00]', 'In Approvazione': 'bg-[#D6E1FB] text-[#2E63E8]',
+    'In Approvazione Cliente': 'bg-[#E6DDFA] text-[#7B4FE0]', 'Approvato': 'bg-[#E3F4EA] text-[#1F8A5B]', 'Annullato': 'bg-[#ECE9E1] text-[#5A5850]',
 };
 
 export function TaskDetailDrawer({ taskId, onClose }: { taskId: string | null; onClose: () => void }) {
@@ -46,7 +46,7 @@ export function TaskDetailDrawer({ taskId, onClose }: { taskId: string | null; o
     const usersById = useMemo(() => Object.fromEntries(users.map((u) => [u.id, u])), [users]);
     const now = useMemo(() => new Date(), [taskId]); // eslint-disable-line react-hooks/exhaustive-deps -- «adesso» basta che sia quello dell'apertura
 
-    if (!task) return <Dialog open={!!taskId} onOpenChange={(o) => !o && onClose()}><DialogContent><DialogTitle>Task</DialogTitle><p className="pt-2 text-sm text-[#5F626B]">Task non trovato.</p></DialogContent></Dialog>;
+    if (!task) return <Dialog open={!!taskId} onOpenChange={(o) => !o && onClose()}><DialogContent><DialogTitle>Task</DialogTitle><p className="pt-2 text-sm text-[#5A5850]">Task non trovato.</p></DialogContent></Dialog>;
 
     const client = clientsById[task.clientId];
     const project = task.projectId ? projectsById[task.projectId] : undefined;
@@ -67,30 +67,30 @@ export function TaskDetailDrawer({ taskId, onClose }: { taskId: string | null; o
     return (
         <>
             <Dialog open={!!taskId && !editing && !copying} onOpenChange={(o) => !o && onClose()}>
-                <DialogContent className="flex max-h-[92vh] w-[min(96vw,1040px)] max-w-none flex-col gap-0 overflow-y-auto border-[#DCD8CE] bg-[#F3F1EB] p-0 text-[#141518]" style={{ fontFamily: 'var(--font-instrument), ui-sans-serif, system-ui' }}>
+                <DialogContent className="flex max-h-[92vh] w-[min(96vw,1040px)] max-w-none flex-col gap-0 overflow-y-auto border-[#DEDAD0] bg-[#F3F1EA] p-0 text-[#0F0F0D]" style={{ fontFamily: 'var(--font-instrument), ui-sans-serif, system-ui' }}>
                     {/* testata */}
-                    <div className="flex flex-col gap-3 border-b border-[#DCD8CE] bg-white px-6 pb-5 pt-6">
+                    <div className="flex flex-col gap-3 border-b border-[#DEDAD0] bg-white px-6 pb-5 pt-6">
                         <div className="flex items-center gap-3">
                             <ClientMark client={client} size={36} />
                             <span className="flex min-w-0 flex-col">
                                 <span className="truncate text-sm font-semibold">{client?.name ?? 'Senza cliente'}</span>
-                                {project && <span className="truncate text-xs text-[#5F626B]">{project.name}</span>}
+                                {project && <span className="truncate text-xs text-[#5A5850]">{project.name}</span>}
                             </span>
                             <span className={cn('ml-auto shrink-0 rounded-md px-2 py-1 text-xs font-semibold', STATUS_TONE[task.status] ?? 'bg-[#ECE9E1]')}>{task.status}</span>
                         </div>
-                        <DialogTitle className="text-[24px] font-semibold leading-tight tracking-[-0.4px] text-[#141518]">{task.title}</DialogTitle>
-                        <div className="flex flex-wrap items-center gap-2 text-xs text-[#5F626B]">
-                            {task.activityType && <span className="inline-flex h-6 items-center rounded-md px-2 font-semibold" style={{ background: type?.color ? `${type.color}22` : '#ECE9E1', color: type?.color ?? '#5F626B' }}>{task.activityType}</span>}
+                        <DialogTitle className="text-[24px] font-semibold leading-tight tracking-[-0.4px] text-[#0F0F0D]">{task.title}</DialogTitle>
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-[#5A5850]">
+                            {task.activityType && <span className="inline-flex h-6 items-center rounded-md px-2 font-semibold" style={{ background: type?.color ? `${type.color}22` : '#ECE9E1', color: type?.color ?? '#5A5850' }}>{task.activityType}</span>}
                             <span className={cn('rounded-md px-2 py-1 font-semibold', task.priority === 'Critica' ? 'bg-[#FBEFEC] text-[#C4442A]' : task.priority === 'Alta' ? 'bg-[#FFF6D1] text-[#8A6A00]' : 'bg-[#ECE9E1]')}>Priorità {task.priority}</span>
                             {task.publicationDate && <span>esce {dueLabel(task.publicationDate, now)}</span>}
                         </div>
                         <div className="flex flex-wrap gap-2 pt-1">
                             {!closed && (running
-                                ? <button type="button" onClick={() => stopTimer(task.id)} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#141518] px-3 text-sm font-semibold text-white"><Square className="h-3.5 w-3.5" />Ferma il timer</button>
-                                : <button type="button" onClick={() => startTimer(task)} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#F5C518] px-3 text-sm font-semibold text-[#141518] hover:bg-[#E9BA12]"><Play className="h-3.5 w-3.5" />Timer</button>)}
-                            <button type="button" onClick={() => setEditing(true)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#DCD8CE] bg-white px-3 text-sm font-semibold hover:bg-[#FAF9F5]"><Pencil className="h-3.5 w-3.5" />Modifica</button>
-                            <button type="button" onClick={() => setChatting(true)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#DCD8CE] bg-white px-3 text-sm font-semibold hover:bg-[#FAF9F5]"><MessageSquare className="h-3.5 w-3.5" />Chat</button>
-                            <button type="button" onClick={() => setCopying(true)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#DCD8CE] bg-white px-3 text-sm font-semibold hover:bg-[#FAF9F5]"><Copy className="h-3.5 w-3.5" />Duplica</button>
+                                ? <button type="button" onClick={() => stopTimer(task.id)} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#0F0F0D] px-3 text-sm font-semibold text-white"><Square className="h-3.5 w-3.5" />Ferma il timer</button>
+                                : <button type="button" onClick={() => startTimer(task)} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#FFD21F] px-3 text-sm font-semibold text-[#0F0F0D] hover:bg-[#F0C30F]"><Play className="h-3.5 w-3.5" />Timer</button>)}
+                            <button type="button" onClick={() => setEditing(true)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#DEDAD0] bg-white px-3 text-sm font-semibold hover:bg-[#FAF9F5]"><Pencil className="h-3.5 w-3.5" />Modifica</button>
+                            <button type="button" onClick={() => setChatting(true)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#DEDAD0] bg-white px-3 text-sm font-semibold hover:bg-[#FAF9F5]"><MessageSquare className="h-3.5 w-3.5" />Chat</button>
+                            <button type="button" onClick={() => setCopying(true)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#DEDAD0] bg-white px-3 text-sm font-semibold hover:bg-[#FAF9F5]"><Copy className="h-3.5 w-3.5" />Duplica</button>
                             <span className="ml-auto"><DecisionButtons task={task} decisions={decisions} ask={ask} /></span>
                         </div>
                     </div>
@@ -103,9 +103,9 @@ export function TaskDetailDrawer({ taskId, onClose }: { taskId: string | null; o
                             <Fact label={waiting !== null ? 'Dal cliente' : 'Creato'} value={waiting !== null ? `fermo da ${waiting} g` : task.createdAt ? dueLabel(task.createdAt, now) : '—'} tone={waiting !== null && waiting >= 3 ? 'warn' : undefined} />
                         </section>
                         {(estMin > 0 || spentMin > 0) && (
-                            <section className={cn('flex flex-col gap-2 rounded-xl border border-[#DCD8CE] bg-white p-4')}>
-                                <div className="flex items-baseline justify-between"><span className="text-sm font-semibold">Tempo</span><span className={cn('text-sm', over ? 'font-semibold text-[#C4442A]' : 'text-[#5F626B]')}>{fmtMinutes(spentMin)}{estMin > 0 ? ` su ${fmtMinutes(estMin)} previste` : ' lavorate'}{over ? ` · oltre di ${fmtMinutes(spentMin - estMin)}` : estMin > 0 ? ` · ${pct}%` : ''}</span></div>
-                                <div className="flex h-2 overflow-hidden rounded-full bg-[#ECE9E1]"><span className={cn('rounded-full', over ? 'bg-[#C4442A]' : pct >= 80 ? 'bg-[#F5C518]' : 'bg-[#1F8A5B]')} style={{ width: `${estMin > 0 ? pct : 100}%` }} /></div>
+                            <section className={cn('flex flex-col gap-2 rounded-xl border border-[#DEDAD0] bg-white p-4')}>
+                                <div className="flex items-baseline justify-between"><span className="text-sm font-semibold">Tempo</span><span className={cn('text-sm', over ? 'font-semibold text-[#C4442A]' : 'text-[#5A5850]')}>{fmtMinutes(spentMin)}{estMin > 0 ? ` su ${fmtMinutes(estMin)} previste` : ' lavorate'}{over ? ` · oltre di ${fmtMinutes(spentMin - estMin)}` : estMin > 0 ? ` · ${pct}%` : ''}</span></div>
+                                <div className="flex h-2 overflow-hidden rounded-full bg-[#ECE9E1]"><span className={cn('rounded-full', over ? 'bg-[#C4442A]' : pct >= 80 ? 'bg-[#FFD21F]' : 'bg-[#1F8A5B]')} style={{ width: `${estMin > 0 ? pct : 100}%` }} /></div>
                             </section>
                         )}
 
@@ -115,11 +115,11 @@ export function TaskDetailDrawer({ taskId, onClose }: { taskId: string | null; o
                             <Person label="Assegnato da" user={creator} />
                         </section>
                         {others.length > 0 && (
-                            <section className="flex flex-col gap-2 rounded-xl border border-[#DCD8CE] bg-white p-4">
-                                <span className="text-xs text-[#5F626B]">Ci lavorano anche</span>
+                            <section className="flex flex-col gap-2 rounded-xl border border-[#DEDAD0] bg-white p-4">
+                                <span className="text-xs text-[#5A5850]">Ci lavorano anche</span>
                                 <div className="flex flex-wrap gap-2">
                                     {others.map((u) => (
-                                        <span key={u.id} className="inline-flex items-center gap-1.5 rounded-full border border-[#DCD8CE] py-0.5 pl-0.5 pr-2.5 text-sm">
+                                        <span key={u.id} className="inline-flex items-center gap-1.5 rounded-full border border-[#DEDAD0] py-0.5 pl-0.5 pr-2.5 text-sm">
                                             <Avatar className="h-6 w-6"><AvatarImage src={getUserAvatar(u)} alt="" /><AvatarFallback className="text-[9px]">{getInitials(u.name)}</AvatarFallback></Avatar>{u.name}
                                         </span>
                                     ))}
@@ -131,29 +131,29 @@ export function TaskDetailDrawer({ taskId, onClose }: { taskId: string | null; o
 
                         {/* cosa */}
                         {desc && (
-                            <section className="rounded-xl border border-[#DCD8CE] bg-white p-4">
+                            <section className="rounded-xl border border-[#DEDAD0] bg-white p-4">
                                 <div className="flex items-center justify-between">
                                     <span className="text-sm font-semibold">Descrizione</span>
                                     <button
                                         type="button" title="Copia la descrizione"
                                         onClick={async () => { try { await navigator.clipboard.writeText(desc); toast.success('Descrizione copiata'); } catch { toast.error('Non sono riuscita a copiare'); } }}
-                                        className="inline-flex h-7 items-center gap-1.5 rounded-md border border-[#DCD8CE] px-2 text-xs font-semibold text-[#5F626B] hover:bg-[#FAF9F5] hover:text-[#141518]"
+                                        className="inline-flex h-7 items-center gap-1.5 rounded-md border border-[#DEDAD0] px-2 text-xs font-semibold text-[#5A5850] hover:bg-[#FAF9F5] hover:text-[#0F0F0D]"
                                     ><Copy className="h-3 w-3" />Copia</button>
                                 </div>
-                                <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-[#3E424D]">{desc}</p>
+                                <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-[#3F3D38]">{desc}</p>
                             </section>
                         )}
                         {task.rejectionReason && (
                             <section className="rounded-xl border border-[#E8B4A6] bg-[#FBEFEC] p-4">
                                 <span className="text-sm font-semibold text-[#C4442A]">Motivo del rifiuto</span>
-                                <p className="mt-1 text-sm leading-relaxed text-[#3E424D]">{task.rejectionReason}</p>
+                                <p className="mt-1 text-sm leading-relaxed text-[#3F3D38]">{task.rejectionReason}</p>
                             </section>
                         )}
 
                         {/* allegati */}
                         {task.attachments && task.attachments.length > 0 && (
-                            <section className="rounded-xl border border-[#DCD8CE] bg-white p-4">
-                                <span className="text-sm font-semibold">Allegati <span className="text-[#5F626B]">{task.attachments.length}</span></span>
+                            <section className="rounded-xl border border-[#DEDAD0] bg-white p-4">
+                                <span className="text-sm font-semibold">Allegati <span className="text-[#5A5850]">{task.attachments.length}</span></span>
                                 <ul className="mt-2 flex flex-col gap-1.5">
                                     {task.attachments.map((a, i) => (
                                         <li key={i}><a href={a.url} target="_blank" rel="noreferrer" className="inline-flex max-w-full items-center gap-2 text-sm text-[#8A6A00] hover:underline"><Paperclip className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{a.filename || a.url}</span>{a.documentType === 'Approvazione' && <span className="shrink-0 rounded bg-[#E3F4EA] px-1.5 text-[11px] font-semibold text-[#1F8A5B]">approvazione</span>}</a></li>
@@ -163,23 +163,23 @@ export function TaskDetailDrawer({ taskId, onClose }: { taskId: string | null; o
                         )}
 
                         {/* commenti */}
-                        <section className="rounded-xl border border-[#DCD8CE] bg-white p-4">
-                            <div className="flex items-baseline justify-between"><span className="text-sm font-semibold">Commenti <span className="text-[#5F626B]">{task.comments?.length ?? 0}</span></span><button type="button" onClick={() => setChatting(true)} className="text-sm font-semibold text-[#8A6A00] hover:underline">Scrivi</button></div>
-                            {(!task.comments || task.comments.length === 0) ? <p className="mt-1 text-sm text-[#5F626B]">Nessun commento.</p> : (
+                        <section className="rounded-xl border border-[#DEDAD0] bg-white p-4">
+                            <div className="flex items-baseline justify-between"><span className="text-sm font-semibold">Commenti <span className="text-[#5A5850]">{task.comments?.length ?? 0}</span></span><button type="button" onClick={() => setChatting(true)} className="text-sm font-semibold text-[#8A6A00] hover:underline">Scrivi</button></div>
+                            {(!task.comments || task.comments.length === 0) ? <p className="mt-1 text-sm text-[#5A5850]">Nessun commento.</p> : (
                                 <ul className="mt-2 flex flex-col gap-3">
                                     {[...task.comments].sort((a, b) => String(a.timestamp).localeCompare(String(b.timestamp))).slice(-8).map((c) => {
                                         const u = usersById[c.userId];
                                         return (
                                             <li key={c.id} className="flex gap-2.5">
                                                 <Avatar className="h-7 w-7"><AvatarImage src={getUserAvatar(u)} alt="" /><AvatarFallback className="text-[10px]">{getInitials(u?.name ?? '?')}</AvatarFallback></Avatar>
-                                                <span className="flex min-w-0 flex-col"><span className="text-xs text-[#5F626B]">{u?.name ?? 'Qualcuno'} · {dueLabel(c.timestamp, now)}</span><span className="text-sm leading-snug">{c.text}</span></span>
+                                                <span className="flex min-w-0 flex-col"><span className="text-xs text-[#5A5850]">{u?.name ?? 'Qualcuno'} · {dueLabel(c.timestamp, now)}</span><span className="text-sm leading-snug">{c.text}</span></span>
                                             </li>
                                         );
                                     })}
                                 </ul>
                             )}
                         </section>
-                        <p className="text-xs text-[#5F626B]">Gantt e dipendenze: <Link href={`/tasks?taskId=${task.id}&vista=classica`} className="font-semibold text-[#8A6A00] hover:underline">vista classica<ExternalLink className="ml-0.5 inline h-3 w-3" /></Link></p>
+                        <p className="text-xs text-[#5A5850]">Gantt e dipendenze: <Link href={`/tasks?taskId=${task.id}&vista=classica`} className="font-semibold text-[#8A6A00] hover:underline">vista classica<ExternalLink className="ml-0.5 inline h-3 w-3" /></Link></p>
                       </div>
                     </div>
                 </DialogContent>
@@ -212,8 +212,8 @@ export function TaskDetailDrawer({ taskId, onClose }: { taskId: string | null; o
 
 function Fact({ label, value, tone }: { label: string; value: string; tone?: 'bad' | 'warn' }) {
     return (
-        <div className="flex flex-col gap-0.5 rounded-xl border border-[#DCD8CE] bg-white p-4">
-            <span className="text-xs text-[#5F626B]">{label}</span>
+        <div className="flex flex-col gap-0.5 rounded-xl border border-[#DEDAD0] bg-white p-4">
+            <span className="text-xs text-[#5A5850]">{label}</span>
             <span className={cn('text-sm font-semibold', tone === 'bad' && 'text-[#C4442A]', tone === 'warn' && 'text-[#8A6A00]')}>{value}</span>
         </div>
     );
@@ -221,9 +221,9 @@ function Fact({ label, value, tone }: { label: string; value: string; tone?: 'ba
 
 function Person({ label, user }: { label: string; user?: { name: string; avatar?: string } }) {
     return (
-        <div className="flex items-center gap-2.5 rounded-xl border border-[#DCD8CE] bg-white p-4">
+        <div className="flex items-center gap-2.5 rounded-xl border border-[#DEDAD0] bg-white p-4">
             {user ? <Avatar className="h-8 w-8"><AvatarImage src={getUserAvatar(user)} alt="" /><AvatarFallback className="text-[10px]">{getInitials(user.name)}</AvatarFallback></Avatar> : <span className="h-8 w-8 rounded-full bg-[#ECE9E1]" />}
-            <span className="flex min-w-0 flex-col"><span className="text-xs text-[#5F626B]">{label}</span><span className="truncate text-sm font-semibold">{user?.name ?? 'Nessuno'}</span></span>
+            <span className="flex min-w-0 flex-col"><span className="text-xs text-[#5A5850]">{label}</span><span className="truncate text-sm font-semibold">{user?.name ?? 'Nessuno'}</span></span>
         </div>
     );
 }

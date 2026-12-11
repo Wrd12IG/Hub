@@ -39,7 +39,7 @@ export function MetaBreakdownSection({ clientId, days, reloadKey }: { clientId: 
   const lastReload = useRef(reloadKey);
   const requested = useRef<Set<string>>(new Set());
   const paper = useInScheda();
-  const box = paper ? `${PAPER.card} p-6 text-sm text-[#5F626B]` : 'bg-card border border-border rounded-xl p-8';
+  const box = paper ? `${PAPER.card} p-6 text-sm text-[#5A5850]` : 'bg-card border border-border rounded-xl p-8';
 
   const load = useCallback(async (view: ViewId, refresh: boolean) => {
     const v = VIEWS.find((x) => x.id === view)!;

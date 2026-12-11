@@ -21,9 +21,9 @@ import { cn } from '@/lib/utils'
  */
 
 const MONTHS_SHOWN = 6
-const card = 'rounded-2xl border border-[#DCD8CE] bg-white'
-const btn = 'inline-flex h-9 items-center gap-2 rounded-[10px] border border-[#DCD8CE] bg-white px-3 text-[13px] font-semibold hover:bg-[#FAF9F5] disabled:cursor-not-allowed disabled:opacity-50'
-const toneCls = { good: 'text-[#1F8A5B]', bad: 'text-[#C4442A]', neutral: 'text-[#7E818A]' } as const
+const card = 'rounded-2xl border border-[#DEDAD0] bg-white'
+const btn = 'inline-flex h-9 items-center gap-2 rounded-[10px] border border-[#DEDAD0] bg-white px-3 text-[13px] font-semibold hover:bg-[#FAF9F5] disabled:cursor-not-allowed disabled:opacity-50'
+const toneCls = { good: 'text-[#1F8A5B]', bad: 'text-[#C4442A]', neutral: 'text-[#77746B]' } as const
 
 function currentMonthKey(): string {
   const d = new Date()
@@ -32,10 +32,10 @@ function currentMonthKey(): string {
 
 function Seg<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: { value: T; label: string }[] }) {
   return (
-    <div className="flex flex-wrap rounded-full border border-[#DCD8CE] bg-white p-[3px]">
+    <div className="flex flex-wrap rounded-full border border-[#DEDAD0] bg-white p-[3px]">
       {options.map((o) => (
         <button key={o.value} type="button" onClick={() => onChange(o.value)} aria-pressed={value === o.value}
-          className={cn('rounded-full px-3 py-1 text-[13px] font-semibold', value === o.value ? 'bg-[#141518] text-white' : 'text-[#5F626B] hover:text-[#141518]')}>{o.label}</button>
+          className={cn('rounded-full px-3 py-1 text-[13px] font-semibold', value === o.value ? 'bg-[#0F0F0D] text-white' : 'text-[#5A5850] hover:text-[#0F0F0D]')}>{o.label}</button>
       ))}
     </div>
   )
@@ -92,7 +92,7 @@ export default function KpiPerProfiloPage() {
   }
 
   if (!currentUser) return null
-  if (!isAdmin) return <p className="p-6 text-sm text-[#5F626B]">Pagina riservata agli amministratori.</p>
+  if (!isAdmin) return <p className="p-6 text-sm text-[#5A5850]">Pagina riservata agli amministratori.</p>
 
   const def = PROFILE_DEFS[profile]
   const partial = overview?.rows.find((r) => r.partialDays !== null)?.partialDays ?? null
@@ -103,13 +103,13 @@ export default function KpiPerProfiloPage() {
       <ReportSectionNav />
 
       <header className="flex flex-col gap-1.5">
-        <span className="text-[13px] text-[#7E818A]">{def.label} · {monthLabel(month)}{month === cur ? ' (in corso)' : ''}</span>
+        <span className="text-[13px] text-[#77746B]">{def.label} · {monthLabel(month)}{month === cur ? ' (in corso)' : ''}</span>
         <h1 className="max-w-5xl text-[30px] font-semibold leading-[1.15] tracking-[-0.8px]">
           {loading || !h ? 'Sto leggendo i numeri…' : overview!.total === 0 ? `Nessun cliente con il profilo «${def.label}».` : (
             <>{h.main}.{h.firstLabel && (h.up || h.down) ? <> Sul {h.firstLabel.toLowerCase()}: {h.up > 0 && <span className="text-[#1F8A5B]">{h.up} migliorano</span>}{h.up > 0 && h.down > 0 ? ', ' : ''}{h.down > 0 && <span className="text-[#C4442A]">{h.down} peggiorano</span>}.</> : null}</>
           )}
         </h1>
-        <p className="max-w-3xl text-sm text-[#5F626B]">{def.description} Verde = migliora sul mese prima, rosso = peggiora, più intenso quanto più si muove. Clic sul nome di un KPI per mettere in cima chi cresce di più.</p>
+        <p className="max-w-3xl text-sm text-[#5A5850]">{def.description} Verde = migliora sul mese prima, rosso = peggiora, più intenso quanto più si muove. Clic sul nome di un KPI per mettere in cima chi cresce di più.</p>
       </header>
 
       <div className="flex flex-wrap items-center gap-2.5">
@@ -120,18 +120,18 @@ export default function KpiPerProfiloPage() {
       </div>
 
       {error && <p role="alert" className="text-sm text-[#C4442A]">{error}</p>}
-      {loading && <p className="flex items-center gap-2 text-sm text-[#5F626B]"><Loader2 className="h-4 w-4 animate-spin" /> Carico i dati…</p>}
+      {loading && <p className="flex items-center gap-2 text-sm text-[#5A5850]"><Loader2 className="h-4 w-4 animate-spin" /> Carico i dati…</p>}
 
       {overview && !loading && overview.total > 0 && (
         <section aria-label="Mappa dei KPI" className={cn(card, 'overflow-hidden')}>
           <div className="overflow-x-auto">
             <table className="w-full border-separate border-spacing-0 text-sm">
               <thead>
-                <tr className="text-xs text-[#7E818A]">
+                <tr className="text-xs text-[#77746B]">
                   <th className="sticky left-0 z-10 min-w-[220px] border-b border-[#ECE9E1] bg-white px-4 py-3 text-left font-medium">Cliente</th>
                   {overview.columns.map((c, i) => (
                     <th key={c.id} className="min-w-[118px] border-b border-[#ECE9E1] px-3 py-3 text-right font-medium">
-                      <button type="button" onClick={() => setSortBy(sortBy === c.id ? null : c.id)} className={cn('inline-flex items-center gap-1 text-right hover:text-[#141518]', sortBy === c.id && 'font-semibold text-[#141518]')} title="Metti in cima chi cresce di più">
+                      <button type="button" onClick={() => setSortBy(sortBy === c.id ? null : c.id)} className={cn('inline-flex items-center gap-1 text-right hover:text-[#0F0F0D]', sortBy === c.id && 'font-semibold text-[#0F0F0D]')} title="Metti in cima chi cresce di più">
                         {c.label}{i === 0 && <span className="rounded bg-[#FFF6D1] px-1 text-[10px] font-bold text-[#8A6A00]">principale</span>}{sortBy === c.id ? ' ↓' : ''}
                       </button>
                       <Spiega label={c.label} className="ml-1" />
@@ -147,7 +147,7 @@ export default function KpiPerProfiloPage() {
                       return (
                         <th key={c.id} className="border-b border-[#ECE9E1] px-3 py-2.5 text-right font-normal">
                           <div className="text-[13px] font-semibold">{s.value === null ? '—' : formatValue(s.value, c.unit)}</div>
-                          <div className="text-[11px] text-[#7E818A]">{s.label}{d !== null ? ` · ${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d).toLocaleString('it-IT', { maximumFractionDigits: Math.abs(d) < 10 ? 1 : 0 })}%` : ''}</div>
+                          <div className="text-[11px] text-[#77746B]">{s.label}{d !== null ? ` · ${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d).toLocaleString('it-IT', { maximumFractionDigits: Math.abs(d) < 10 ? 1 : 0 })}%` : ''}</div>
                         </th>
                       )
                     })}
@@ -175,13 +175,13 @@ export default function KpiPerProfiloPage() {
                             </td>
                           )
                         })
-                      : <td colSpan={Math.max(1, overview.columns.length)} className="border-b border-[#ECE9E1] px-3 py-2.5 text-right text-xs text-[#7E818A]">{r.inMail === false ? 'Non è nella mail mensile, quindi non si calcola' : <>Da calcolare in <Link href="/andamento-clienti" className="font-semibold text-[#8A6A00] hover:underline">Andamento clienti</Link></>}</td>}
+                      : <td colSpan={Math.max(1, overview.columns.length)} className="border-b border-[#ECE9E1] px-3 py-2.5 text-right text-xs text-[#77746B]">{r.inMail === false ? 'Non è nella mail mensile, quindi non si calcola' : <>Da calcolare in <Link href="/andamento-clienti" className="font-semibold text-[#8A6A00] hover:underline">Andamento clienti</Link></>}</td>}
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <p className="border-t border-[#ECE9E1] px-4 py-3 text-xs text-[#7E818A]">
+          <p className="border-t border-[#ECE9E1] px-4 py-3 text-xs text-[#77746B]">
             «~» stima della piattaforma, «—» dato che manca; variazione grigia = base troppo piccola per un giudizio.{partial !== null && <> Mese in corso: numeri dei primi {partial} giorni.</>}
             {profile === 'auto' && <> Imbuto, marca e provenienza dei lead sono in <Link href="/kpi-concessionari" className="font-semibold text-[#8A6A00] hover:underline">KPI concessionari</Link>.</>}
           </p>

@@ -27,8 +27,8 @@ import { RefreshCw } from 'lucide-react';
  * programma, con creazione e modifica delle attività sul posto.
  */
 
-const card = 'rounded-2xl border border-[#DCD8CE] bg-white';
-const PALETTE = ['#F5C518', '#2E63E8', '#0E8A7E', '#7B4FE0', '#C4442A', '#1F8A5B', '#E07A2F', '#9A9DA6'];
+const card = 'rounded-2xl border border-[#DEDAD0] bg-white';
+const PALETTE = ['#FFD21F', '#2E63E8', '#0E8A7E', '#7B4FE0', '#C4442A', '#1F8A5B', '#E07A2F', '#8C897F'];
 const WEEKDAYS = ['L', 'M', 'M', 'G', 'V', 'S', 'D'];
 
 export default function CalendariPage() {
@@ -135,7 +135,7 @@ export default function CalendariPage() {
     };
     const fmtSync = (iso?: string) => iso ? new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(iso)) : '';
 
-    if (isLoadingLayout || !currentUser) return <div className="p-8 text-sm text-[#5F626B]">Sto aprendo i calendari…</div>;
+    if (isLoadingLayout || !currentUser) return <div className="p-8 text-sm text-[#5A5850]">Sto aprendo i calendari…</div>;
 
     const byDay = items.reduce<Record<string, AgendaItem[]>>((acc, a) => { (acc[a.day] ??= []).push(a); return acc; }, {});
     const nextOf = (id: string) => upcomingAll.find((a) => a.calendarId === id);
@@ -148,18 +148,18 @@ export default function CalendariPage() {
         return (
             <li key={a.id}>
                 <button type="button" onClick={() => src && setEditing(src)} className={cn('flex w-full items-center gap-4 px-5 py-3 text-left hover:bg-[#FAF9F5]', muted && 'opacity-70')}>
-                    <span className="w-[104px] shrink-0 text-sm font-semibold text-[#5F626B]">{a.when}</span>
+                    <span className="w-[104px] shrink-0 text-sm font-semibold text-[#5A5850]">{a.when}</span>
                     <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="flex items-center gap-2"><span className="truncate text-[15px] font-semibold">{a.title}</span>{src?.resource && <span className="shrink-0 rounded-full bg-[#F3F1EB] px-2 text-[11px] font-semibold text-[#141518]">{src.resource}</span>}{src?.externalId && <span className="shrink-0 rounded px-1.5 text-[10px] font-semibold text-[#5F626B] ring-1 ring-[#DCD8CE]" title="Importata da Google Calendar: si modifica lì">Google</span>}</span>
-                        {(clients.length > 0 || a.notes) && <span className="truncate text-xs text-[#5F626B]">{clients.join(', ')}{clients.length && a.notes ? ' · ' : ''}{a.notes ?? ''}</span>}
+                        <span className="flex items-center gap-2"><span className="truncate text-[15px] font-semibold">{a.title}</span>{src?.resource && <span className="shrink-0 rounded-full bg-[#F3F1EA] px-2 text-[11px] font-semibold text-[#0F0F0D]">{src.resource}</span>}{src?.externalId && <span className="shrink-0 rounded px-1.5 text-[10px] font-semibold text-[#5A5850] ring-1 ring-[#DEDAD0]" title="Importata da Google Calendar: si modifica lì">Google</span>}</span>
+                        {(clients.length > 0 || a.notes) && <span className="truncate text-xs text-[#5A5850]">{clients.join(', ')}{clients.length && a.notes ? ' · ' : ''}{a.notes ?? ''}</span>}
                     </span>
                     {people.length > 0 && (
-                        <span className="flex items-center gap-2 text-xs text-[#5F626B]">
+                        <span className="flex items-center gap-2 text-xs text-[#5A5850]">
                             <span className="flex -space-x-1.5">{people.map((u) => <Avatar key={u.id} className="h-6 w-6 ring-2 ring-white" title={u.name}><AvatarImage src={getUserAvatar(u)} alt="" /><AvatarFallback className="text-[9px]">{getInitials(u.name)}</AvatarFallback></Avatar>)}</span>
                             <span className="hidden sm:inline">{people.map((u) => u.name.split(' ')[0]).join(', ')}</span>
                         </span>
                     )}
-                    <Pencil className="h-3.5 w-3.5 shrink-0 text-[#B9BBC2]" aria-hidden="true" />
+                    <Pencil className="h-3.5 w-3.5 shrink-0 text-[#B8B5AC]" aria-hidden="true" />
                 </button>
             </li>
         );
@@ -169,15 +169,15 @@ export default function CalendariPage() {
         <div className="flex flex-col gap-5 px-8 py-7 pb-16">
             <header className="flex flex-col gap-3">
                 <h1 className="text-[26px] font-semibold leading-none tracking-[-0.6px]">Calendari condivisi</h1>
-                <p className="text-sm text-[#5F626B]">Un calendario condiviso lo vedono tutti, a prescindere da chi crea le attività: gli shooting, le fiere, gli eventi dei clienti.</p>
+                <p className="text-sm text-[#5A5850]">Un calendario condiviso lo vedono tutti, a prescindere da chi crea le attività: gli shooting, le fiere, gli eventi dei clienti.</p>
                 <LavoroNav />
             </header>
 
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-[320px_minmax(0,1fr)]">
                 {/* elenco calendari */}
                 <aside className="flex flex-col gap-3">
-                    {loading && <p className="px-1 text-sm text-[#5F626B]">Sto leggendo…</p>}
-                    {!loading && calendars.length === 0 && <p className={cn(card, 'p-4 text-sm text-[#5F626B]')}>Nessun calendario condiviso ancora.{isAdmin ? ' Creane uno qui sotto.' : ' Può crearli un amministratore.'}</p>}
+                    {loading && <p className="px-1 text-sm text-[#5A5850]">Sto leggendo…</p>}
+                    {!loading && calendars.length === 0 && <p className={cn(card, 'p-4 text-sm text-[#5A5850]')}>Nessun calendario condiviso ancora.{isAdmin ? ' Creane uno qui sotto.' : ' Può crearli un amministratore.'}</p>}
                     {calendars.map((c) => {
                         const n = upcomingAll.filter((a) => a.calendarId === c.id);
                         const next = nextOf(c.id);
@@ -185,33 +185,33 @@ export default function CalendariPage() {
                         const active = selected === c.id;
                         return (
                             <button key={c.id} type="button" onClick={() => { setSelected(c.id); setShowPast(false); setFocusDay(null); }} aria-pressed={active}
-                                className={cn(card, 'flex flex-col gap-2 overflow-hidden p-4 text-left transition-shadow hover:shadow-[0_2px_12px_rgba(20,21,24,0.08)]', active && 'ring-2 ring-[#141518]')}
-                                style={{ borderLeft: `6px solid ${c.color || '#B9BBC2'}` }}>
+                                className={cn(card, 'flex flex-col gap-2 overflow-hidden p-4 text-left transition-shadow hover:shadow-[0_2px_12px_rgba(20,21,24,0.08)]', active && 'ring-2 ring-[#0F0F0D]')}
+                                style={{ borderLeft: `6px solid ${c.color || '#B8B5AC'}` }}>
                                 <span className="flex items-center justify-between gap-2">
                                     <span className="truncate text-[15px] font-semibold">{c.name}</span>
-                                    <span className="shrink-0 rounded-full bg-[#F3F1EB] px-2 text-xs font-semibold text-[#5F626B]">{n.length}</span>
+                                    <span className="shrink-0 rounded-full bg-[#F3F1EA] px-2 text-xs font-semibold text-[#5A5850]">{n.length}</span>
                                 </span>
                                 {next ? (
-                                    <span className="flex flex-col text-xs text-[#5F626B]">
-                                        <span><span className="font-semibold text-[#141518]">{next.day === today ? 'Oggi' : dayLabel(next.day)}</span>{next.when !== 'tutto il giorno' ? ` · ${next.when}` : ''}</span>
+                                    <span className="flex flex-col text-xs text-[#5A5850]">
+                                        <span><span className="font-semibold text-[#0F0F0D]">{next.day === today ? 'Oggi' : dayLabel(next.day)}</span>{next.when !== 'tutto il giorno' ? ` · ${next.when}` : ''}</span>
                                         <span className="truncate">{next.title}</span>
                                     </span>
-                                ) : <span className="text-xs text-[#9A9DA6]">Niente nei prossimi 60 giorni</span>}
+                                ) : <span className="text-xs text-[#8C897F]">Niente nei prossimi 60 giorni</span>}
                                 {ppl.length > 0 && <span className="flex -space-x-1.5 pt-0.5">{ppl.slice(0, 6).map((u) => <Avatar key={u.id} className="h-5 w-5 ring-2 ring-white" title={u.name}><AvatarImage src={getUserAvatar(u)} alt="" /><AvatarFallback className="text-[8px]">{getInitials(u.name)}</AvatarFallback></Avatar>)}</span>}
                             </button>
                         );
                     })}
-                    {isAdmin && !creating && <button type="button" onClick={() => setCreating(true)} className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-dashed border-[#B9BBC2] text-sm font-semibold hover:bg-white"><Plus className="h-4 w-4" />Nuovo calendario</button>}
+                    {isAdmin && !creating && <button type="button" onClick={() => setCreating(true)} className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-dashed border-[#B8B5AC] text-sm font-semibold hover:bg-white"><Plus className="h-4 w-4" />Nuovo calendario</button>}
                     {isAdmin && creating && (
                         <form onSubmit={(e) => { e.preventDefault(); create(); }} className={cn(card, 'flex flex-col gap-3 p-4')}>
-                            <label className="flex flex-col gap-1 text-xs font-semibold text-[#5F626B]">Nome
-                                <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Shooting, Fiere, Eventi clienti…" className="h-10 rounded-[10px] border border-[#DCD8CE] px-3 text-sm font-normal text-[#141518] outline-none focus:border-[#F5C518] focus:ring-[3px] focus:ring-[#F5C518]/40" />
+                            <label className="flex flex-col gap-1 text-xs font-semibold text-[#5A5850]">Nome
+                                <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Shooting, Fiere, Eventi clienti…" className="h-10 rounded-[10px] border border-[#DEDAD0] px-3 text-sm font-normal text-[#0F0F0D] outline-none focus:border-[#FFD21F] focus:ring-[3px] focus:ring-[#FFD21F]/40" />
                             </label>
-                            <span className="text-xs font-semibold text-[#5F626B]">Colore</span>
-                            <div className="flex flex-wrap gap-2">{PALETTE.map((p) => <button key={p} type="button" onClick={() => setColor(p)} aria-label={p} className={cn('h-7 w-7 rounded-full', color === p && 'ring-2 ring-[#141518] ring-offset-2')} style={{ background: p }} />)}</div>
+                            <span className="text-xs font-semibold text-[#5A5850]">Colore</span>
+                            <div className="flex flex-wrap gap-2">{PALETTE.map((p) => <button key={p} type="button" onClick={() => setColor(p)} aria-label={p} className={cn('h-7 w-7 rounded-full', color === p && 'ring-2 ring-[#0F0F0D] ring-offset-2')} style={{ background: p }} />)}</div>
                             <div className="flex gap-2 pt-1">
-                                <button type="submit" disabled={saving || !name.trim()} className="h-9 flex-1 rounded-lg bg-[#141518] text-sm font-semibold text-white disabled:opacity-50">Crea</button>
-                                <button type="button" onClick={() => setCreating(false)} className="h-9 rounded-lg border border-[#DCD8CE] px-3 text-sm font-semibold">Annulla</button>
+                                <button type="submit" disabled={saving || !name.trim()} className="h-9 flex-1 rounded-lg bg-[#0F0F0D] text-sm font-semibold text-white disabled:opacity-50">Crea</button>
+                                <button type="button" onClick={() => setCreating(false)} className="h-9 rounded-lg border border-[#DEDAD0] px-3 text-sm font-semibold">Annulla</button>
                             </div>
                         </form>
                     )}
@@ -219,24 +219,24 @@ export default function CalendariPage() {
 
                 {/* programma */}
                 <section className="flex min-w-0 flex-col gap-4">
-                    {!current && !loading && <p className="text-sm text-[#5F626B]">Scegli un calendario a sinistra.</p>}
+                    {!current && !loading && <p className="text-sm text-[#5A5850]">Scegli un calendario a sinistra.</p>}
                     {current && (
                         <>
-                            <div className={cn(card, 'flex flex-wrap items-center justify-between gap-3 px-5 py-4')} style={{ borderLeft: `6px solid ${current.color || '#B9BBC2'}` }}>
+                            <div className={cn(card, 'flex flex-wrap items-center justify-between gap-3 px-5 py-4')} style={{ borderLeft: `6px solid ${current.color || '#B8B5AC'}` }}>
                                 <div className="flex min-w-0 flex-col gap-1">
                                     {renaming === current.id ? (
                                         <input autoFocus defaultValue={current.name} aria-label="Nome del calendario" onBlur={(e) => saveRename(current, e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') saveRename(current, (e.target as HTMLInputElement).value); if (e.key === 'Escape') setRenaming(null); }}
-                                            className="h-9 rounded-lg border border-[#DCD8CE] px-2 text-xl font-semibold tracking-tight outline-none focus:border-[#F5C518]" />
+                                            className="h-9 rounded-lg border border-[#DEDAD0] px-2 text-xl font-semibold tracking-tight outline-none focus:border-[#FFD21F]" />
                                     ) : (
-                                        <h2 className="flex items-center gap-2 text-xl font-semibold tracking-tight">{current.name}{isAdmin && <button type="button" onClick={() => setRenaming(current.id)} aria-label="Rinomina" className="text-[#B9BBC2] hover:text-[#141518]"><Pencil className="h-4 w-4" /></button>}</h2>
+                                        <h2 className="flex items-center gap-2 text-xl font-semibold tracking-tight">{current.name}{isAdmin && <button type="button" onClick={() => setRenaming(current.id)} aria-label="Rinomina" className="text-[#B8B5AC] hover:text-[#0F0F0D]"><Pencil className="h-4 w-4" /></button>}</h2>
                                     )}
-                                    <p className="text-sm text-[#5F626B]">{items.length === 0 ? 'Niente nei prossimi 60 giorni' : `${items.length} attività nei prossimi 60 giorni`}{peopleOf(items).length > 0 ? ` · ${peopleOf(items).map((u) => u.name.split(' ')[0]).join(', ')}` : ''}</p>
+                                    <p className="text-sm text-[#5A5850]">{items.length === 0 ? 'Niente nei prossimi 60 giorni' : `${items.length} attività nei prossimi 60 giorni`}{peopleOf(items).length > 0 ? ` · ${peopleOf(items).map((u) => u.name.split(' ')[0]).join(', ')}` : ''}</p>
                                 </div>
                                 <div className="flex flex-wrap items-center gap-2">
-                                    {isAdmin && <span className="mr-1 flex items-center gap-1" aria-label="Colore">{PALETTE.map((p) => <button key={p} type="button" onClick={() => recolor(current, p)} aria-label={p} className={cn('h-4 w-4 rounded-full', current.color === p && 'ring-2 ring-[#141518] ring-offset-1')} style={{ background: p }} />)}</span>}
-                                    <Link href={`/calendario?calendar=${current.id}`} className="h-9 rounded-lg border border-[#DCD8CE] bg-white px-3 text-sm font-semibold leading-9 hover:bg-[#FAF9F5]">Apri nel calendario</Link>
-                                    <button type="button" onClick={() => setNewActivity(today)} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#F5C518] px-3 text-sm font-semibold text-[#141518] hover:bg-[#E9BA12]"><Plus className="h-4 w-4" />Nuova attività</button>
-                                    {isAdmin && <button type="button" onClick={() => setRemovingCal(current)} aria-label="Elimina calendario" className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#DCD8CE] bg-white text-[#5F626B] hover:border-[#E8B4A6] hover:text-[#C4442A]"><Trash2 className="h-4 w-4" /></button>}
+                                    {isAdmin && <span className="mr-1 flex items-center gap-1" aria-label="Colore">{PALETTE.map((p) => <button key={p} type="button" onClick={() => recolor(current, p)} aria-label={p} className={cn('h-4 w-4 rounded-full', current.color === p && 'ring-2 ring-[#0F0F0D] ring-offset-1')} style={{ background: p }} />)}</span>}
+                                    <Link href={`/calendario?calendar=${current.id}`} className="h-9 rounded-lg border border-[#DEDAD0] bg-white px-3 text-sm font-semibold leading-9 hover:bg-[#FAF9F5]">Apri nel calendario</Link>
+                                    <button type="button" onClick={() => setNewActivity(today)} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#FFD21F] px-3 text-sm font-semibold text-[#0F0F0D] hover:bg-[#F0C30F]"><Plus className="h-4 w-4" />Nuova attività</button>
+                                    {isAdmin && <button type="button" onClick={() => setRemovingCal(current)} aria-label="Elimina calendario" className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#DEDAD0] bg-white text-[#5A5850] hover:border-[#E8B4A6] hover:text-[#C4442A]"><Trash2 className="h-4 w-4" /></button>}
                                 </div>
                             </div>
 
@@ -245,19 +245,19 @@ export default function CalendariPage() {
                                 <div className={cn(card, 'flex flex-wrap items-center gap-2 px-5 py-3 text-sm')}>
                                     {isAdmin ? (
                                         <input placeholder="Risorsa" aria-label="Come chiamare le risorse" onBlur={(e) => { const v = e.target.value.trim(); if (v !== (current.resourceLabel ?? '')) saveResources(current, current.resources ?? [], v || undefined); }} defaultValue={current.resourceLabel ?? ''} key={`lbl-${current.id}-${current.resourceLabel ?? ''}`}
-                                            className="h-8 w-[120px] rounded-lg border border-transparent bg-transparent px-1 font-semibold hover:border-[#DCD8CE] focus:border-[#F5C518] focus:outline-none" />
+                                            className="h-8 w-[120px] rounded-lg border border-transparent bg-transparent px-1 font-semibold hover:border-[#DEDAD0] focus:border-[#FFD21F] focus:outline-none" />
                                     ) : <span className="font-semibold">{current.resourceLabel || 'Risorsa'}</span>}
-                                    <span className="text-xs text-[#5F626B]">:</span>
+                                    <span className="text-xs text-[#5A5850]">:</span>
                                     {(current.resources ?? []).map((r) => (
-                                        <span key={r} className="inline-flex h-8 items-center gap-1 rounded-full bg-[#F3F1EB] pl-3 pr-1.5 text-sm font-semibold">
-                                            {r}{isAdmin && <button type="button" onClick={() => saveResources(current, (current.resources ?? []).filter((x) => x !== r))} aria-label={`Togli ${r}`} className="flex h-5 w-5 items-center justify-center rounded-full text-[#5F626B] hover:bg-[#DCD8CE] hover:text-[#141518]">×</button>}
+                                        <span key={r} className="inline-flex h-8 items-center gap-1 rounded-full bg-[#F3F1EA] pl-3 pr-1.5 text-sm font-semibold">
+                                            {r}{isAdmin && <button type="button" onClick={() => saveResources(current, (current.resources ?? []).filter((x) => x !== r))} aria-label={`Togli ${r}`} className="flex h-5 w-5 items-center justify-center rounded-full text-[#5A5850] hover:bg-[#DEDAD0] hover:text-[#0F0F0D]">×</button>}
                                         </span>
                                     ))}
-                                    {(current.resources ?? []).length === 0 && <span className="text-xs text-[#5F626B]">nessuna{isAdmin ? ' — aggiungi le macchine, le sale, l\'attrezzatura: ogni attività ne prenota una e il modulo avvisa se è già presa' : ''}</span>}
+                                    {(current.resources ?? []).length === 0 && <span className="text-xs text-[#5A5850]">nessuna{isAdmin ? ' — aggiungi le macchine, le sale, l\'attrezzatura: ogni attività ne prenota una e il modulo avvisa se è già presa' : ''}</span>}
                                     {isAdmin && (
                                         <form onSubmit={(e) => { e.preventDefault(); const v = newResource.trim(); if (!v || (current.resources ?? []).includes(v)) return; saveResources(current, [...(current.resources ?? []), v]); setNewResource(''); }} className="flex items-center gap-1">
-                                            <input value={newResource} onChange={(e) => setNewResource(e.target.value)} placeholder="es. Renault R5" className="h-8 w-[150px] rounded-lg border border-[#DCD8CE] px-2 text-sm outline-none focus:border-[#F5C518]" />
-                                            <button type="submit" disabled={!newResource.trim()} className="h-8 rounded-lg border border-[#DCD8CE] bg-white px-2.5 text-xs font-semibold hover:bg-[#FAF9F5] disabled:opacity-50">Aggiungi</button>
+                                            <input value={newResource} onChange={(e) => setNewResource(e.target.value)} placeholder="es. Renault R5" className="h-8 w-[150px] rounded-lg border border-[#DEDAD0] px-2 text-sm outline-none focus:border-[#FFD21F]" />
+                                            <button type="submit" disabled={!newResource.trim()} className="h-8 rounded-lg border border-[#DEDAD0] bg-white px-2.5 text-xs font-semibold hover:bg-[#FAF9F5] disabled:opacity-50">Aggiungi</button>
                                         </form>
                                     )}
                                 </div>
@@ -271,7 +271,7 @@ export default function CalendariPage() {
                                         <>
                                             <span className="flex min-w-0 flex-col">
                                                 <span className="font-semibold">Collegato a Google Calendar</span>
-                                                <span className="text-xs text-[#5F626B]">
+                                                <span className="text-xs text-[#5A5850]">
                                                     {current.lastSync?.error ? <span className="text-[#C4442A]">Ultimo tentativo {fmtSync(current.lastSyncAt)}: {current.lastSync.error}</span>
                                                         : current.lastSyncAt ? `Ultima sincronizzazione ${fmtSync(current.lastSyncAt)} · ${current.lastSync?.total ?? 0} eventi${current.lastSync?.skippedRecurring ? ` · ${current.lastSync.skippedRecurring} ricorrenti saltati` : ''}` : 'Mai sincronizzato'}
                                                     {' · '}si riallinea ogni mattina; gli eventi si modificano su Google{current.defaultUserId && usersById[current.defaultUserId] ? ` · intestati a ${usersById[current.defaultUserId].name.split(' ')[0]}` : ''}
@@ -279,7 +279,7 @@ export default function CalendariPage() {
                                             </span>
                                             {isAdmin && (
                                                 <span className="flex items-center gap-2">
-                                                    <button type="button" disabled={syncing} onClick={() => syncNow(current)} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#DCD8CE] bg-white px-2.5 text-xs font-semibold hover:bg-[#FAF9F5] disabled:opacity-50"><RefreshCw className={cn('h-3.5 w-3.5', syncing && 'animate-spin')} />{syncing ? 'Sincronizzo…' : 'Sincronizza adesso'}</button>
+                                                    <button type="button" disabled={syncing} onClick={() => syncNow(current)} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#DEDAD0] bg-white px-2.5 text-xs font-semibold hover:bg-[#FAF9F5] disabled:opacity-50"><RefreshCw className={cn('h-3.5 w-3.5', syncing && 'animate-spin')} />{syncing ? 'Sincronizzo…' : 'Sincronizza adesso'}</button>
                                                     <button type="button" onClick={() => { setDefaultUserId(current.defaultUserId ?? ''); setLinking(true); }} className="text-xs font-semibold text-[#8A6A00] hover:underline">Cambia</button>
                                                     <button type="button" disabled={syncing} onClick={() => syncNow(current, { icsUrl: null })} className="text-xs font-semibold text-[#C4442A] hover:underline">Scollega</button>
                                                 </span>
@@ -287,20 +287,20 @@ export default function CalendariPage() {
                                         </>
                                     ) : (
                                         <form onSubmit={(e) => { e.preventDefault(); syncNow(current, { icsUrl: icsUrl || undefined, defaultUserId }); }} className="flex w-full flex-col gap-3">
-                                            <p className="text-xs text-[#5F626B]">Su Google Calendar: impostazioni del calendario → <b>Integra il calendario</b> → copia l'<b>Indirizzo segreto in formato iCal</b> e incollalo qui. Vale come una chiave: chi ce l'ha legge quel calendario.</p>
+                                            <p className="text-xs text-[#5A5850]">Su Google Calendar: impostazioni del calendario → <b>Integra il calendario</b> → copia l'<b>Indirizzo segreto in formato iCal</b> e incollalo qui. Vale come una chiave: chi ce l'ha legge quel calendario.</p>
                                             <div className="flex flex-wrap items-end gap-3">
-                                                <label className="flex min-w-[280px] flex-1 flex-col gap-1 text-xs font-semibold text-[#5F626B]">Indirizzo iCal{current.icsUrl ? ' (lascia vuoto per non cambiarlo)' : ''}
-                                                    <input type="password" autoComplete="off" value={icsUrl} onChange={(e) => setIcsUrl(e.target.value)} placeholder="https://calendar.google.com/calendar/ical/…/basic.ics" className="h-10 rounded-[10px] border border-[#DCD8CE] px-3 text-sm font-normal text-[#141518] outline-none focus:border-[#F5C518] focus:ring-[3px] focus:ring-[#F5C518]/40" />
+                                                <label className="flex min-w-[280px] flex-1 flex-col gap-1 text-xs font-semibold text-[#5A5850]">Indirizzo iCal{current.icsUrl ? ' (lascia vuoto per non cambiarlo)' : ''}
+                                                    <input type="password" autoComplete="off" value={icsUrl} onChange={(e) => setIcsUrl(e.target.value)} placeholder="https://calendar.google.com/calendar/ical/…/basic.ics" className="h-10 rounded-[10px] border border-[#DEDAD0] px-3 text-sm font-normal text-[#0F0F0D] outline-none focus:border-[#FFD21F] focus:ring-[3px] focus:ring-[#FFD21F]/40" />
                                                 </label>
-                                                <label className="flex flex-col gap-1 text-xs font-semibold text-[#5F626B]">Intesta le attività a
-                                                    <select value={defaultUserId} onChange={(e) => setDefaultUserId(e.target.value)} className="h-10 rounded-[10px] border border-[#DCD8CE] bg-white px-2.5 text-sm font-normal text-[#141518]">
+                                                <label className="flex flex-col gap-1 text-xs font-semibold text-[#5A5850]">Intesta le attività a
+                                                    <select value={defaultUserId} onChange={(e) => setDefaultUserId(e.target.value)} className="h-10 rounded-[10px] border border-[#DEDAD0] bg-white px-2.5 text-sm font-normal text-[#0F0F0D]">
                                                         {users.filter((u) => u.role !== 'Cliente' && u.status !== 'Inattivo').sort((a, b) => a.name.localeCompare(b.name, 'it')).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
                                                     </select>
                                                 </label>
-                                                <button type="submit" disabled={syncing || (!icsUrl && !current.icsUrl)} className="h-10 rounded-[10px] bg-[#141518] px-4 text-sm font-semibold text-white disabled:opacity-50">{syncing ? 'Sincronizzo…' : 'Collega e sincronizza'}</button>
-                                                <button type="button" onClick={() => { setLinking(false); setIcsUrl(''); }} className="h-10 rounded-[10px] border border-[#DCD8CE] px-3 text-sm font-semibold">Annulla</button>
+                                                <button type="submit" disabled={syncing || (!icsUrl && !current.icsUrl)} className="h-10 rounded-[10px] bg-[#0F0F0D] px-4 text-sm font-semibold text-white disabled:opacity-50">{syncing ? 'Sincronizzo…' : 'Collega e sincronizza'}</button>
+                                                <button type="button" onClick={() => { setLinking(false); setIcsUrl(''); }} className="h-10 rounded-[10px] border border-[#DEDAD0] px-3 text-sm font-semibold">Annulla</button>
                                             </div>
-                                            <p className="text-xs text-[#5F626B]">Si importano gli eventi dagli ultimi 30 giorni in poi; quelli ricorrenti per ora si saltano. Le persone le puoi aggiungere nell'Hub, non vengono sovrascritte.</p>
+                                            <p className="text-xs text-[#5A5850]">Si importano gli eventi dagli ultimi 30 giorni in poi; quelli ricorrenti per ora si saltano. Le persone le puoi aggiungere nell'Hub, non vengono sovrascritte.</p>
                                         </form>
                                     )}
                                 </div>
@@ -310,26 +310,26 @@ export default function CalendariPage() {
                                 {/* mese in piccolo */}
                                 <div className={cn(card, 'h-fit p-4')}>
                                     <div className="mb-2 flex items-center justify-between">
-                                        <button type="button" onClick={() => setMonthShift((m) => m - 1)} aria-label="Mese precedente" className="inline-flex h-7 w-7 items-center justify-center rounded-md hover:bg-[#F3F1EB]"><ChevronLeft className="h-4 w-4" /></button>
+                                        <button type="button" onClick={() => setMonthShift((m) => m - 1)} aria-label="Mese precedente" className="inline-flex h-7 w-7 items-center justify-center rounded-md hover:bg-[#F3F1EA]"><ChevronLeft className="h-4 w-4" /></button>
                                         <span className="text-sm font-semibold">{monthLabel(shown.getFullYear(), shown.getMonth())}</span>
-                                        <button type="button" onClick={() => setMonthShift((m) => m + 1)} aria-label="Mese successivo" className="inline-flex h-7 w-7 items-center justify-center rounded-md hover:bg-[#F3F1EB]"><ChevronRight className="h-4 w-4" /></button>
+                                        <button type="button" onClick={() => setMonthShift((m) => m + 1)} aria-label="Mese successivo" className="inline-flex h-7 w-7 items-center justify-center rounded-md hover:bg-[#F3F1EA]"><ChevronRight className="h-4 w-4" /></button>
                                     </div>
-                                    <div className="grid grid-cols-7 text-center text-[11px] font-semibold text-[#9A9DA6]">{WEEKDAYS.map((d, i) => <span key={i} className="py-1">{d}</span>)}</div>
+                                    <div className="grid grid-cols-7 text-center text-[11px] font-semibold text-[#8C897F]">{WEEKDAYS.map((d, i) => <span key={i} className="py-1">{d}</span>)}</div>
                                     {grid.map((w, wi) => (
                                         <div key={wi} className="grid grid-cols-7">
                                             {w.map(({ day, inMonth }) => {
                                                 const n = dotsByDay[day] ?? 0;
                                                 return (
                                                     <button key={day} type="button" onClick={() => (n ? setFocusDay(day) : setNewActivity(day))} title={n ? `${n} attività` : `Nuova attività il ${dayLabel(day)}`}
-                                                        className={cn('relative mx-auto flex h-9 w-9 flex-col items-center justify-center rounded-full text-[13px] hover:bg-[#F3F1EB]', !inMonth && 'text-[#C8CAD0]', day === today && 'font-bold ring-1 ring-[#141518]', focusDay === day && 'bg-[#141518] text-white hover:bg-[#141518]')}>
+                                                        className={cn('relative mx-auto flex h-9 w-9 flex-col items-center justify-center rounded-full text-[13px] hover:bg-[#F3F1EA]', !inMonth && 'text-[#CFCCC3]', day === today && 'font-bold ring-1 ring-[#0F0F0D]', focusDay === day && 'bg-[#0F0F0D] text-white hover:bg-[#0F0F0D]')}>
                                                         {Number(day.slice(-2))}
-                                                        {n > 0 && <span className="absolute bottom-1 flex gap-0.5">{Array.from({ length: Math.min(n, 3) }).map((_, i) => <span key={i} className="h-1 w-1 rounded-full" style={{ background: focusDay === day ? '#fff' : current.color || '#B9BBC2' }} />)}</span>}
+                                                        {n > 0 && <span className="absolute bottom-1 flex gap-0.5">{Array.from({ length: Math.min(n, 3) }).map((_, i) => <span key={i} className="h-1 w-1 rounded-full" style={{ background: focusDay === day ? '#fff' : current.color || '#B8B5AC' }} />)}</span>}
                                                     </button>
                                                 );
                                             })}
                                         </div>
                                     ))}
-                                    <p className="mt-2 text-[11px] text-[#9A9DA6]">Clic su un giorno vuoto per aggiungere un'attività.</p>
+                                    <p className="mt-2 text-[11px] text-[#8C897F]">Clic su un giorno vuoto per aggiungere un'attività.</p>
                                 </div>
 
                                 {/* agenda */}
@@ -340,10 +340,10 @@ export default function CalendariPage() {
                                             <span className="flex gap-3"><button type="button" onClick={() => setNewActivity(focusDay)} className="font-semibold text-[#8A6A00] hover:underline">+ attività</button><button type="button" onClick={() => setFocusDay(null)} className="font-semibold text-[#8A6A00] hover:underline">tutte</button></span>
                                         </div>
                                     )}
-                                    {items.length === 0 && !focusDay && <div className={cn(card, 'p-5 text-sm text-[#5F626B]')}>Niente in programma nei prossimi 60 giorni. <button type="button" onClick={() => setNewActivity(today)} className="font-semibold text-[#8A6A00] hover:underline">Aggiungi la prima attività</button>.</div>}
+                                    {items.length === 0 && !focusDay && <div className={cn(card, 'p-5 text-sm text-[#5A5850]')}>Niente in programma nei prossimi 60 giorni. <button type="button" onClick={() => setNewActivity(today)} className="font-semibold text-[#8A6A00] hover:underline">Aggiungi la prima attività</button>.</div>}
                                     {Object.entries(byDay).filter(([day]) => !focusDay || day === focusDay).map(([day, list]) => (
                                         <div key={day} className={cn(card, 'overflow-hidden')}>
-                                            <div className={cn('flex items-center justify-between px-5 py-2.5 text-sm font-semibold', day === today ? 'bg-[#FFF6D1] text-[#8A6A00]' : 'bg-[#F3F1EB]')}>
+                                            <div className={cn('flex items-center justify-between px-5 py-2.5 text-sm font-semibold', day === today ? 'bg-[#FFF6D1] text-[#8A6A00]' : 'bg-[#F3F1EA]')}>
                                                 <span>{dayLabel(day)}{day === today ? ' · oggi' : ''}</span>
                                                 <button type="button" onClick={() => setNewActivity(day)} className="text-xs font-semibold text-[#8A6A00] hover:underline">+ attività</button>
                                             </div>
@@ -351,14 +351,14 @@ export default function CalendariPage() {
                                         </div>
                                     ))}
                                     {focusDay && !byDay[focusDay] && (
-                                        <div className={cn(card, 'p-5 text-sm text-[#5F626B]')}>
+                                        <div className={cn(card, 'p-5 text-sm text-[#5A5850]')}>
                                             {pastAll.some((a) => a.day === focusDay && a.calendarId === current.id) ? 'Quel giorno è passato: le attività sono tra quelle degli ultimi 30 giorni.' : 'Quel giorno è oltre i prossimi 60 giorni: '}
                                             <Link href={`/calendario?calendar=${current.id}&view=agenda`} className="font-semibold text-[#8A6A00] hover:underline">aprilo nel calendario</Link>.
                                         </div>
                                     )}
                                     {past.length > 0 && (
                                         <div className={cn(card, 'overflow-hidden')}>
-                                            <button type="button" onClick={() => setShowPast((v) => !v)} className="flex w-full items-center justify-between px-5 py-2.5 text-sm font-semibold text-[#5F626B] hover:bg-[#FAF9F5]">
+                                            <button type="button" onClick={() => setShowPast((v) => !v)} className="flex w-full items-center justify-between px-5 py-2.5 text-sm font-semibold text-[#5A5850] hover:bg-[#FAF9F5]">
                                                 <span>Ultimi 30 giorni · {past.length}</span><span className="text-xs">{showPast ? 'nascondi' : 'mostra'}</span>
                                             </button>
                                             {showPast && <ul className="divide-y divide-[#ECE9E1] border-t border-[#ECE9E1]">{past.map((a) => row(a, true))}</ul>}
@@ -368,7 +368,7 @@ export default function CalendariPage() {
                             </div>
 
                             {isAdmin && (
-                                <p className="px-1 text-xs text-[#5F626B]">
+                                <p className="px-1 text-xs text-[#5A5850]">
                                     Da Google:{' '}
                                     {!current.icsUrl && !linking && (
                                         <><button type="button" onClick={() => { setDefaultUserId(current.defaultUserId ?? currentUser.id); setLinking(true); }} className="font-semibold text-[#8A6A00] hover:underline">collega il calendario</button>{' · '}</>
@@ -397,7 +397,7 @@ export default function CalendariPage() {
                 <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
                     <div className="flex items-center justify-between pr-6">
                         <DialogTitle>Modifica attività</DialogTitle>
-                        <button type="button" onClick={() => setDeleting(editing)} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#DCD8CE] px-2.5 text-xs font-semibold text-[#5F626B] hover:border-[#E8B4A6] hover:text-[#C4442A]"><Trash2 className="h-3.5 w-3.5" />Elimina</button>
+                        <button type="button" onClick={() => setDeleting(editing)} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#DEDAD0] px-2.5 text-xs font-semibold text-[#5A5850] hover:border-[#E8B4A6] hover:text-[#C4442A]"><Trash2 className="h-3.5 w-3.5" />Elimina</button>
                     </div>
                     {editing && <CalendarActivityForm key={editing.id} activity={editing} onSuccess={() => { setEditing(null); refetchData('calendarActivities'); }} onCancel={() => setEditing(null)} />}
                 </DialogContent>
@@ -409,7 +409,7 @@ export default function CalendariPage() {
                     <DialogTitle className="text-lg font-semibold">Eliminare l'attività?</DialogTitle>
                     <p className="text-sm">«{deleting?.title}» sparisce dal calendario di tutti. Non si può annullare.</p>
                     <div className="flex justify-end gap-2 pt-2">
-                        <button type="button" onClick={() => setDeleting(null)} className="h-9 rounded-lg px-3 text-sm font-semibold text-[#5F626B] hover:bg-[#F3F1EB]">Annulla</button>
+                        <button type="button" onClick={() => setDeleting(null)} className="h-9 rounded-lg px-3 text-sm font-semibold text-[#5A5850] hover:bg-[#F3F1EA]">Annulla</button>
                         <button type="button" onClick={async () => { if (!deleting) return; try { await deleteCalendarActivity(deleting.id); await refetchData('calendarActivities'); toast.success('Attività eliminata'); setDeleting(null); setEditing(null); } catch (e: any) { toast.error(e?.message || 'Non è andata: riprova.'); } }} className="h-9 rounded-lg bg-[#C4442A] px-4 text-sm font-semibold text-white hover:bg-[#A93A23]">Elimina</button>
                     </div>
                 </DialogContent>
@@ -419,7 +419,7 @@ export default function CalendariPage() {
                     <DialogTitle className="text-lg font-semibold">Eliminare il calendario «{removingCal?.name}»?</DialogTitle>
                     <p className="text-sm">Le sue {removingCal ? upcomingAll.filter((a) => a.calendarId === removingCal.id).length + pastAll.filter((a) => a.calendarId === removingCal.id).length : 0} attività restano, ma tornano personali: le vede solo chi ci lavora.</p>
                     <div className="flex justify-end gap-2 pt-2">
-                        <button type="button" onClick={() => setRemovingCal(null)} className="h-9 rounded-lg px-3 text-sm font-semibold text-[#5F626B] hover:bg-[#F3F1EB]">Annulla</button>
+                        <button type="button" onClick={() => setRemovingCal(null)} className="h-9 rounded-lg px-3 text-sm font-semibold text-[#5A5850] hover:bg-[#F3F1EA]">Annulla</button>
                         <button type="button" onClick={() => removingCal && removeCal(removingCal)} className="h-9 rounded-lg bg-[#C4442A] px-4 text-sm font-semibold text-white hover:bg-[#A93A23]">Elimina calendario</button>
                     </div>
                 </DialogContent>

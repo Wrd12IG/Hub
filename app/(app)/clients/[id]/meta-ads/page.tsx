@@ -135,11 +135,11 @@ export default function MetaAdsPage({ params: propsParams }: { params?: { id: st
 
   if (error && inScheda) {
     return (
-      <div className="flex items-start gap-3 rounded-xl border border-[#C4442A]/30 bg-[#FBEFEC] px-4 py-3 text-sm text-[#141518]">
+      <div className="flex items-start gap-3 rounded-xl border border-[#C4442A]/30 bg-[#FBEFEC] px-4 py-3 text-sm text-[#0F0F0D]">
         <AlertCircle size={16} className="mt-0.5 shrink-0 text-[#C4442A]" />
         <div>
           <p className="font-semibold">Non riesco a leggere Meta Ads</p>
-          <p className="text-[#5F626B]">{error}</p>
+          <p className="text-[#5A5850]">{error}</p>
           <button onClick={() => { setLoading(true); setReloadKey((k) => k + 1); }} className={`${PAPER.button} mt-2`}>Riprova</button>
         </div>
       </div>
@@ -162,7 +162,7 @@ export default function MetaAdsPage({ params: propsParams }: { params?: { id: st
       isPrimary: true,
       sortable: true,
       render: (row: Campaign) => (
-        <span className={inScheda ? 'font-medium text-[#141518]' : 'font-medium text-foreground'}>{row.name}</span>
+        <span className={inScheda ? 'font-medium text-[#0F0F0D]' : 'font-medium text-foreground'}>{row.name}</span>
       )
     },
     { 
@@ -170,7 +170,7 @@ export default function MetaAdsPage({ params: propsParams }: { params?: { id: st
       label: 'Stato', 
       sortable: true,
       render: (row: Campaign) => inScheda ? (
-        <span className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${row.status === 'ACTIVE' ? 'bg-[#E3F3EA] text-[#1F8A5B]' : 'bg-[#F3F1EB] text-[#5F626B]'}`}>
+        <span className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${row.status === 'ACTIVE' ? 'bg-[#E3F3EA] text-[#1F8A5B]' : 'bg-[#F3F1EA] text-[#5A5850]'}`}>
           {row.status === 'ACTIVE' ? 'Attiva' : row.status === 'PAUSED' ? 'In pausa' : row.status}
         </span>
       ) : (
@@ -221,9 +221,9 @@ export default function MetaAdsPage({ params: propsParams }: { params?: { id: st
     return (
       <div className="space-y-6 pb-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-[#5F626B]">
+          <p className="text-sm text-[#5A5850]">
             Campagne Facebook e Instagram, ultimi {days} giorni
-            {conversionLabel && <> · conversioni misurate su <strong className="font-semibold text-[#141518]">{conversionLabel.toLowerCase()}</strong></>}
+            {conversionLabel && <> · conversioni misurate su <strong className="font-semibold text-[#0F0F0D]">{conversionLabel.toLowerCase()}</strong></>}
           </p>
           <div className="flex items-center gap-2">
             <div className={PAPER.pillGroup} role="group" aria-label="Periodo">
@@ -264,9 +264,9 @@ export default function MetaAdsPage({ params: propsParams }: { params?: { id: st
         )}
 
         <section className={PAPER.section}>
-          <h2 className={PAPER.h2}>Campagne <span className="font-normal text-[#7E818A]">· {campaigns.length}</span></h2>
+          <h2 className={PAPER.h2}>Campagne <span className="font-normal text-[#77746B]">· {campaigns.length}</span></h2>
           {campaigns.length === 0 ? (
-            <p className={`${PAPER.card} p-6 text-sm text-[#5F626B]`}>Nessuna campagna Meta in questo periodo.</p>
+            <p className={`${PAPER.card} p-6 text-sm text-[#5A5850]`}>Nessuna campagna Meta in questo periodo.</p>
           ) : (
             <MetricoolTable columns={columns} data={campaigns} filename="campagne_meta_ads.csv" searchPlaceholder="Cerca campagna…" />
           )}

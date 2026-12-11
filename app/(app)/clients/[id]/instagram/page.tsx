@@ -28,7 +28,7 @@ export default function InstagramDashboard() {
   // Dentro la scheda cliente nuova: stile carta, colori dei grafici della scheda.
   const paper = useInScheda();
   const C = paper
-    ? { grid: PAPER_CHART.grid, tick: PAPER_CHART.tick, bars: '#ECD98A', l1: '#141518', l2: '#C9A100', l3: '#1F8A5B', l4: '#C4442A', pos: PAPER_CHART.positive, neg: PAPER_CHART.negative, age: '#F5C518', tooltip: PAPER_CHART.tooltip }
+    ? { grid: PAPER_CHART.grid, tick: PAPER_CHART.tick, bars: '#ECD98A', l1: '#0F0F0D', l2: '#C9A100', l3: '#1F8A5B', l4: '#C4442A', pos: PAPER_CHART.positive, neg: PAPER_CHART.negative, age: '#FFD21F', tooltip: PAPER_CHART.tooltip }
     : { grid: 'hsl(var(--border))', tick: 'hsl(var(--muted-foreground))', bars: '#f59e0b', l1: '#60a5fa', l2: '#c084fc', l3: '#34d399', l4: '#f472b6', pos: '#34d399', neg: '#f472b6', age: '#8b9af7', tooltip: { borderRadius: '8px', border: '1px solid hsl(var(--border))' } };
   const box = paper ? PAPER.card : 'bg-card border rounded-xl shadow-sm';
   const h2 = paper ? PAPER.h2 : 'text-xl font-semibold tracking-tight';
@@ -102,7 +102,7 @@ export default function InstagramDashboard() {
             <span className="text-sm line-clamp-1">{row.title}</span>
             <div className="flex gap-1">
               {(row.tags || []).map((tag: string) => (
-                <Badge key={tag} variant="secondary" className={paper ? "text-[11px] py-0 px-1.5 font-normal bg-[#F3F1EB] text-[#5F626B] hover:bg-[#F3F1EB]" : "text-xs py-0 px-1 font-normal bg-emerald-100 text-emerald-800 hover:bg-emerald-100/80"}>{tag}</Badge>
+                <Badge key={tag} variant="secondary" className={paper ? "text-[11px] py-0 px-1.5 font-normal bg-[#F3F1EA] text-[#5A5850] hover:bg-[#F3F1EA]" : "text-xs py-0 px-1 font-normal bg-emerald-100 text-emerald-800 hover:bg-emerald-100/80"}>{tag}</Badge>
               ))}
             </div>
           </div>
@@ -132,7 +132,7 @@ export default function InstagramDashboard() {
             <span className="text-sm line-clamp-1">{row.title}</span>
             <div className="flex gap-1">
               {(row.tags || []).map((tag: string) => (
-                <Badge key={tag} variant="secondary" className={paper ? "text-[11px] py-0 px-1.5 font-normal bg-[#F3F1EB] text-[#5F626B] hover:bg-[#F3F1EB]" : "text-xs py-0 px-1 font-normal bg-emerald-100 text-emerald-800 hover:bg-emerald-100/80"}>{tag}</Badge>
+                <Badge key={tag} variant="secondary" className={paper ? "text-[11px] py-0 px-1.5 font-normal bg-[#F3F1EA] text-[#5A5850] hover:bg-[#F3F1EA]" : "text-xs py-0 px-1 font-normal bg-emerald-100 text-emerald-800 hover:bg-emerald-100/80"}>{tag}</Badge>
               ))}
             </div>
           </div>
@@ -276,7 +276,7 @@ export default function InstagramDashboard() {
           
           {/* Genere - Donut */}
           <div className={`${box} p-4 flex flex-col h-[300px]`}>
-            <h3 className={paper ? "mb-3 text-xs font-semibold text-[#5F626B]" : "text-sm font-medium text-muted-foreground mb-4"}>Genere</h3>
+            <h3 className={paper ? "mb-3 text-xs font-semibold text-[#5A5850]" : "text-sm font-medium text-muted-foreground mb-4"}>Genere</h3>
             <div className="flex-1 min-h-0 relative flex items-center">
               <ResponsiveContainer width="50%" height="100%">
                 <PieChart>
@@ -310,7 +310,7 @@ export default function InstagramDashboard() {
 
           {/* Età - Bar */}
           <div className={`${box} p-4 flex flex-col h-[300px]`}>
-            <h3 className={paper ? "mb-3 text-xs font-semibold text-[#5F626B]" : "text-sm font-medium text-muted-foreground mb-4"}>Età</h3>
+            <h3 className={paper ? "mb-3 text-xs font-semibold text-[#5A5850]" : "text-sm font-medium text-muted-foreground mb-4"}>Età</h3>
             <div className="flex-1 min-h-0">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={(data.demographics?.eta ?? [])} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
@@ -326,7 +326,7 @@ export default function InstagramDashboard() {
 
           {/* Paese - Donut */}
           <div className={`${box} p-4 flex flex-col h-[350px]`}>
-            <h3 className={paper ? "mb-3 text-xs font-semibold text-[#5F626B]" : "text-sm font-medium text-muted-foreground mb-4"}>Followers per paese</h3>
+            <h3 className={paper ? "mb-3 text-xs font-semibold text-[#5A5850]" : "text-sm font-medium text-muted-foreground mb-4"}>Followers per paese</h3>
             <div className="flex-1 min-h-0 relative flex items-center">
               <ResponsiveContainer width="50%" height="100%">
                 <PieChart>
@@ -360,7 +360,7 @@ export default function InstagramDashboard() {
 
           {/* Città - Table */}
           <div className={`${box} p-4 flex flex-col h-[350px] overflow-hidden`}>
-            <h3 className={paper ? "mb-3 text-xs font-semibold text-[#5F626B]" : "text-sm font-medium text-muted-foreground mb-4"}>Followers per città</h3>
+            <h3 className={paper ? "mb-3 text-xs font-semibold text-[#5A5850]" : "text-sm font-medium text-muted-foreground mb-4"}>Followers per città</h3>
             <div className="flex-1 overflow-auto -mx-4 px-4">
               <MetricoolTable 
                 data={data.demographics?.citta ?? []} 

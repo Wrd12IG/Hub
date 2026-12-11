@@ -31,7 +31,7 @@ export function ClientMark({ client, name, size = 36, className }: { client?: Cl
     if (!src) {
         return (
             <span
-                className={cn('flex shrink-0 items-center justify-center bg-[#2B2D33] font-bold text-white', className)}
+                className={cn('flex shrink-0 items-center justify-center bg-[#2A2A26] font-bold text-white', className)}
                 style={{ width: size, height: size, borderRadius: radius, fontSize: Math.max(9, Math.round(size * 0.3)) }}
                 aria-hidden="true"
             >

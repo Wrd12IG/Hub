@@ -38,7 +38,7 @@ export function SortButton({ label, sortKey, sort, onSort, align = 'left', class
             type="button"
             onClick={() => onSort(sortKey)}
             className={cn(
-                'group/sort inline-flex max-w-full items-center gap-1 rounded hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#141518]',
+                'group/sort inline-flex max-w-full items-center gap-1 rounded hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F0F0D]',
                 align === 'right' && 'flex-row-reverse',
                 active && 'text-foreground',
                 className,

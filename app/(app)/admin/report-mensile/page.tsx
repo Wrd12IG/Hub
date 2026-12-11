@@ -113,17 +113,17 @@ export default function ReportMensilePage() {
       <ReportSectionNav />
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex max-w-4xl flex-col gap-1.5">
-          <span className="text-[13px] text-[#7E818A]">Mail mensile dei KPI{mailDate ? ` · prossimo invio ${new Intl.DateTimeFormat('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }).format(mailDate)}` : ''}</span>
+          <span className="text-[13px] text-[#77746B]">Mail mensile dei KPI{mailDate ? ` · prossimo invio ${new Intl.DateTimeFormat('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }).format(mailDate)}` : ''}</span>
           <h1 className="text-[30px] font-semibold leading-[1.15] tracking-[-0.8px]">
             Parte a <span className="text-[#8A6A00]">{counts.included} clienti</span>{counts.no_profile + noSources.length > 0 ? <>, <span className="text-[#C4442A]">{counts.no_profile + noSources.length} da sistemare</span> prima.</> : '. Tutto pronto.'}
           </h1>
-          <p className="text-sm text-[#5F626B]">Per ogni cliente scegli il profilo (decide quali KPI guardare) e se entra nella mail. Un cliente nuovo non compare finché non accendi «Nella mail».</p>
+          <p className="text-sm text-[#5A5850]">Per ogni cliente scegli il profilo (decide quali KPI guardare) e se entra nella mail. Un cliente nuovo non compare finché non accendi «Nella mail».</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href="/admin/report-mensile/anteprima" className="inline-flex h-9 items-center rounded-[10px] bg-[#F5C518] px-3.5 text-[13px] font-semibold text-[#141518] hover:bg-[#E9BA12]">Anteprima della mail</Link>
-          <Link href="/admin/report-mensile/dati-reali" className="inline-flex h-9 items-center rounded-[10px] border border-[#DCD8CE] bg-white px-3.5 text-[13px] font-semibold hover:bg-[#FAF9F5]">Dati reali del mese</Link>
+          <Link href="/admin/report-mensile/anteprima" className="inline-flex h-9 items-center rounded-[10px] bg-[#FFD21F] px-3.5 text-[13px] font-semibold text-[#0F0F0D] hover:bg-[#F0C30F]">Anteprima della mail</Link>
+          <Link href="/admin/report-mensile/dati-reali" className="inline-flex h-9 items-center rounded-[10px] border border-[#DEDAD0] bg-white px-3.5 text-[13px] font-semibold hover:bg-[#FAF9F5]">Dati reali del mese</Link>
           <button type="button" onClick={applySuggested} disabled={bulk || toFill.length === 0}
-            className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-[#DCD8CE] bg-white px-3.5 text-[13px] font-semibold hover:bg-[#FAF9F5] disabled:cursor-not-allowed disabled:opacity-50">
+            className="inline-flex h-9 items-center gap-2 rounded-[10px] border border-[#DEDAD0] bg-white px-3.5 text-[13px] font-semibold hover:bg-[#FAF9F5] disabled:cursor-not-allowed disabled:opacity-50">
             {bulk && <Loader2 size={14} className="animate-spin" />}Applica proposta iniziale ({toFill.length})
           </button>
         </div>
@@ -131,11 +131,11 @@ export default function ReportMensilePage() {
 
       <section aria-label="Prima dell'invio" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {check.map((c) => (
-          <div key={c.title} className="flex gap-3 rounded-2xl border border-[#DCD8CE] bg-white p-4">
+          <div key={c.title} className="flex gap-3 rounded-2xl border border-[#DEDAD0] bg-white p-4">
             <span className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${c.ok ? 'bg-[#E3F3EA] text-[#1F8A5B]' : 'bg-[#FBEFEC] text-[#C4442A]'}`}>{c.ok ? '✓' : '!'}</span>
             <span className="flex min-w-0 flex-col gap-0.5">
               <span className="text-sm font-semibold">{c.title}</span>
-              <span className="truncate text-xs text-[#7E818A]">{c.sub}</span>
+              <span className="truncate text-xs text-[#77746B]">{c.sub}</span>
               {c.action && <span className="text-xs">{c.action}</span>}
             </span>
           </div>
@@ -143,19 +143,19 @@ export default function ReportMensilePage() {
       </section>
 
       <div className="flex flex-wrap items-center gap-2.5">
-        <div className="flex flex-wrap rounded-full border border-[#DCD8CE] bg-white p-[3px]">
+        <div className="flex flex-wrap rounded-full border border-[#DEDAD0] bg-white p-[3px]">
           {([['all', `Tutti ${rows.length}`], ['included', `Nella mail ${counts.included}`], ['excluded', `Esclusi ${counts.excluded}`], ['fix', `Da sistemare ${counts.no_profile + noSources.length}`]] as const).map(([k, label]) => (
-            <button key={k} type="button" onClick={() => setFilter(k)} aria-pressed={filter === k} className={`rounded-full px-3 py-1 text-[13px] font-semibold ${filter === k ? 'bg-[#141518] text-white' : 'text-[#5F626B] hover:text-[#141518]'}`}>{label}</button>
+            <button key={k} type="button" onClick={() => setFilter(k)} aria-pressed={filter === k} className={`rounded-full px-3 py-1 text-[13px] font-semibold ${filter === k ? 'bg-[#0F0F0D] text-white' : 'text-[#5A5850] hover:text-[#0F0F0D]'}`}>{label}</button>
           ))}
         </div>
         <span className="flex-1" />
         <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Cerca cliente…" aria-label="Cerca cliente"
-          className="h-9 w-56 rounded-full border border-[#DCD8CE] bg-white px-3 text-[13px] outline-none" />
+          className="h-9 w-56 rounded-full border border-[#DEDAD0] bg-white px-3 text-[13px] outline-none" />
       </div>
 
-      <div className="overflow-x-auto rounded-2xl border border-[#DCD8CE] bg-white">
+      <div className="overflow-x-auto rounded-2xl border border-[#DEDAD0] bg-white">
         <table className="w-full text-sm">
-          <thead className="border-b border-[#ECE9E1] text-left text-xs font-medium text-[#7E818A]">
+          <thead className="border-b border-[#ECE9E1] text-left text-xs font-medium text-[#77746B]">
             <tr>
               <th className="px-3 py-2">Cliente</th>
               <th className="px-3 py-2 w-56">Profilo</th>
@@ -413,7 +413,7 @@ function MailSettingsCard({ onSaved }: { onSaved?: (sendDay: number, recipients:
   }
 
   return (
-    <div className="rounded-2xl border border-[#DCD8CE] bg-white p-5">
+    <div className="rounded-2xl border border-[#DEDAD0] bg-white p-5">
       <h2 className="text-[15px] font-semibold">Invio della mail</h2>
       <p className="mt-0.5 text-xs text-muted-foreground">Una sola mail al mese con tutti i clienti, solo a questi indirizzi. L&apos;invio automatico non è ancora attivo.</p>
       {loading ? <p className="mt-2 flex items-center gap-2 text-xs text-muted-foreground"><Loader2 size={12} className="animate-spin" /> Carico…</p> : (
