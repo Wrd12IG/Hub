@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import {
@@ -23,7 +23,7 @@ import type { SyncStatus } from '@/lib/dealer-kpi/sync'
 
 type KpiRange = { from: string; to: string; days: number; previousFrom: string; previousTo: string; wholeMonths: string[] | null }
 type Period = { kind: 'month'; month: string } | { kind: 'range'; from: string; to: string }
-type KpiPayload = { month: string | null; range?: KpiRange | null; profile?: string; profileLabel?: string; groups: { label: string; ids: string[] }[]; kpis: KpiResult[]; alerts: string[]; partial: { days: number } | null; computedAt?: string; cached?: boolean }
+type KpiPayload = { month: string | null; range?: KpiRange | null; profile?: string; profileLabel?: string; groups: { label: string; ids: string[] }[]; kpis: KpiResult[]; alerts: string[]; partial: { days: number } | null; computedAt?: string; cached?: boolean; stale?: boolean }
 
 type Payload = {
   clientName: string
@@ -285,18 +285,28 @@ export default function DealerKpiPage() {
   }, [authFetch, id])
   useEffect(() => { load() }, [load])
 
-  // I KPI si leggono subito, in parallelo con lo Sheet: il mese di partenza è quello in corso e non dipende dai dati
-  const loadKpis = useCallback(async (p: Period, fresh = false) => {
+  // I KPI si leggono subito, in parallelo con lo Sheet: il mese di partenza è quello in corso e non dipende dai dati.
+  // Se il server restituisce una copia scaduta (stale) la si mostra subito e si rilegge in sottofondo, senza nascondere i numeri.
+  const [kpiRefreshing, setKpiRefreshing] = useState(false)
+  const kpiReq = useRef(0)
+  const loadKpis = useCallback(async (p: Period, fresh = false, background = false) => {
     if (p.kind === 'month' && !isMonthKey(p.month)) return
-    setKpiLoading(true); setKpiError(null); setNoProfile(false)
+    const req = ++kpiReq.current
+    if (background) setKpiRefreshing(true)
+    else { setKpiLoading(true); setKpiError(null); setNoProfile(false) }
     try {
       const res = await authFetch(`/api/clients/${id}/dealer-kpi/kpis?${periodQuery(p)}${fresh ? '&fresh=1' : ''}`)
       const json = await res.json()
-      if (!res.ok) { setNoProfile(!!json?.noProfile); throw new Error(json?.error || `Il server ha risposto ${res.status}.`) }
+      if (req !== kpiReq.current) return
+      if (!res.ok) { if (background) return; setNoProfile(!!json?.noProfile); throw new Error(json?.error || `Il server ha risposto ${res.status}.`) }
       setKpiData(json)
+      if (json?.stale && !fresh) setTimeout(() => { if (req === kpiReq.current) loadKpis(p, true, true) }, 0)
     } catch (e) {
+      if (req !== kpiReq.current || background) return
       setKpiData(null); setKpiError(e instanceof Error ? e.message : 'Errore')
-    } finally { setKpiLoading(false) }
+    } finally {
+      if (req === kpiReq.current) { if (background) setKpiRefreshing(false); else setKpiLoading(false) }
+    }
   }, [authFetch, id])
   useEffect(() => { loadKpis(period) }, [period, loadKpis])
 
@@ -418,7 +428,7 @@ export default function DealerKpiPage() {
               </form>
             )}
             <button type="button" onClick={() => loadKpis(period, true)} disabled={kpiLoading} className={btn} title={kpiData?.computedAt ? `Dati letti alle ${timeLabel(kpiData.computedAt)}: rileggi le piattaforme adesso` : 'Rileggi le piattaforme adesso'}>
-              <RefreshCw className={`h-4 w-4 ${kpiLoading ? 'animate-spin' : ''}`} /> Aggiorna
+              <RefreshCw className={`h-4 w-4 ${kpiLoading || kpiRefreshing ? 'animate-spin' : ''}`} /> {kpiRefreshing ? 'Aggiorno…' : 'Aggiorna'}
             </button>
             {isDealer && (
               <button onClick={downloadCsv} disabled={data.months.length === 0 && !kpiData}
@@ -466,7 +476,7 @@ export default function DealerKpiPage() {
       <section className="space-y-3">
         <div className="flex items-baseline justify-between gap-2">
           <h2 className="text-sm font-extrabold tracking-tight">KPI di <span className="capitalize">{label}</span>{kpiData?.range && !kpiLoading ? <span className="ml-2 text-xs font-normal text-muted-foreground">{kpiData.range.days} {kpiData.range.days === 1 ? 'giorno' : 'giorni'}</span> : null}</h2>
-          <p className="text-xs text-muted-foreground">dalle piattaforme collegate in Setup API{kpiData?.computedAt && !kpiLoading ? ` · letti alle ${timeLabel(kpiData.computedAt)}` : ''}</p>
+          <p className="text-xs text-muted-foreground">dalle piattaforme collegate in Setup API{kpiData?.computedAt && !kpiLoading ? ` · letti alle ${timeLabel(kpiData.computedAt)}${kpiRefreshing ? ' · sto rileggendo le piattaforme' : ''}` : ''}</p>
         </div>
         {kpiLoading && (
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">

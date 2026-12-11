@@ -40,6 +40,7 @@ export default function InstagramDashboard() {
   });
 
   useEffect(() => {
+    let cancelled = false;
     async function fetchData() {
       setError(null);
       try {
@@ -53,6 +54,13 @@ export default function InstagramDashboard() {
         await throwIfNotOk(res, 'Instagram');
         const json = await res.json();
         setData(json);
+        // Copia vecchia (più di 30 minuti): si mostra subito e si rilegge Windsor in sottofondo
+        if (json?._cache?.stale) {
+          fetch(url + (url.includes('?') ? '&' : '?') + 'fresh=1', { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((j) => { if (j && !cancelled) setData(j); })
+            .catch(() => { /* resta la copia */ });
+        }
       } catch (err: any) {
         console.error(err);
         setError(err.message);
@@ -61,6 +69,7 @@ export default function InstagramDashboard() {
       }
     }
     fetchData();
+    return () => { cancelled = true; };
   }, [clientId, dateRange, reloadKey]);
 
   // L'errore va controllato PRIMA dello scheletro: con `loading || !data` per primo una richiesta fallita lasciava

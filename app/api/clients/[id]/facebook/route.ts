@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyAuth, unauthorizedResponse, denyUnlessClientAllowed } from '@/lib/api-auth';
+import { readSocialCache, socialCacheKey, writeSocialCache } from '@/lib/social-cache';
 import { getFacebookPageData } from '@/lib/meta-client';
 import { getFacebookWindsorDashboard } from '@/lib/facebook-windsor';
 import { adminDb } from '@/lib/firebase-admin';
@@ -26,8 +27,16 @@ export async function GET(
   const snap = await adminDb.collection('clients').doc(params.id).get();
   const windsorPageId = snap.exists ? (snap.data() as any)?.windsorAccounts?.facebook_page : null;
   if (windsorPageId) {
+    // Copia per pagina e giorni (le date dalla pagina cambiano al millisecondo a ogni apertura: si usa solo il giorno)
+    const cacheKey = socialCacheKey('facebook', String(windsorPageId), `${startDate.toISOString().slice(0, 10)}_${endDate.toISOString().slice(0, 10)}`);
+    if (searchParams.get('fresh') !== '1') {
+      const hit = await readSocialCache(params.id, cacheKey);
+      if (hit) return NextResponse.json(hit);
+    }
     try {
-      return NextResponse.json(await getFacebookWindsorDashboard(windsorPageId, startDate.toISOString(), endDate.toISOString()));
+      const payload = await getFacebookWindsorDashboard(windsorPageId, startDate.toISOString(), endDate.toISOString());
+      await writeSocialCache(params.id, cacheKey, payload);
+      return NextResponse.json({ ...payload, _cache: { computedAt: new Date().toISOString(), stale: false } });
     } catch (err: any) {
       console.error(`[facebook] Windsor fallito per ${params.id}:`, err.message);
       return NextResponse.json({ error: err.message || 'Facebook non disponibile al momento' }, { status: 503 });

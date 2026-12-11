@@ -3,6 +3,7 @@ import { aggregateHashtags, postsPerDay } from '@/lib/instagram-hashtags';
 import { verifyAuth, unauthorizedResponse, denyUnlessClientAllowed } from '@/lib/api-auth';
 import { adminDb } from '@/lib/firebase-admin';
 import { getData } from '@/lib/windsor-client';
+import { readSocialCache, socialCacheKey, writeSocialCache } from '@/lib/social-cache';
 
 export const maxDuration = 60;
 
@@ -48,6 +49,12 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
   const raw = request.nextUrl.searchParams.get('days');
   const days = raw === '7' ? 7 : raw === '90' ? 90 : 30;
   const preset = `last_${days}d`;
+  const fresh = request.nextUrl.searchParams.get('fresh') === '1';
+  const cacheKey = socialCacheKey('instagram', String(accountId), String(days));
+  if (!fresh) {
+    const hit = await readSocialCache(params.id, cacheKey);
+    if (hit) return NextResponse.json(hit);
+  }
 
   try {
     const q = (fields: string[]) =>
@@ -128,7 +135,7 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
     const coperturaTotale = sum('copertura');
     const nPost = posts.length + reels.length;
 
-    return NextResponse.json({
+    const payload = {
       account: { nome: String(a.account_name ?? ''), followers, seguiti },
 
       crescitaSummary: { followers, seguiti, contenutiTotali },
@@ -200,7 +207,10 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
       // Windsor non ha un campo hashtag, ma la didascalia di ogni contenuto li contiene: si estraggono da lì.
       hashtags: aggregateHashtags(media),
       _meta: { source: 'windsor', days },
-    });
+    };
+    // Se Windsor non ha risposto per niente (liste vuote) non si salva: al prossimo giro si riprova
+    if (account.length || daily.length) await writeSocialCache(params.id, cacheKey, payload);
+    return NextResponse.json({ ...payload, _cache: { computedAt: new Date().toISOString(), stale: false } });
   } catch (err: any) {
     console.error(`[instagram] fallita per ${params.id}:`, err.message);
     return NextResponse.json({ error: err.message }, { status: 503 });

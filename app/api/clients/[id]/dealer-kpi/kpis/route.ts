@@ -9,7 +9,8 @@
  * Velocità: la lettura delle piattaforme dura 10-20 s (Windsor 8-12 s a chiamata), quindi il risultato resta in cache su
  * Firestore (clients/{id}/cache/kpi1_…): 15 minuti per il mese in corso, 6 ore per un mese chiuso. La chiave contiene le
  * fonti collegate e l'elenco dei KPI, così cambiare un account in Setup API o un KPI invalida la copia. `fresh=1` (pulsante
- * «Aggiorna» e dopo «Sincronizza ora») rilegge sempre. Il confronto con l'anno scorso non si legge: la pagina non lo mostra.
+ * «Aggiorna» e dopo «Sincronizza ora») rilegge sempre. Una copia scaduta da meno di 7 giorni torna subito con `stale: true`:
+ * la pagina la mostra e chiede `fresh=1` in sottofondo. Il confronto con l'anno scorso non si legge: la pagina non lo mostra.
  * NON salva la fotografia della mail mensile.
  */
 import { createHash } from 'crypto';
@@ -26,6 +27,7 @@ export const maxDuration = 60;
 
 const TTL_PARTIAL_MS = 15 * 60 * 1000;
 const TTL_CLOSED_MS = 6 * 60 * 60 * 1000;
+const STALE_MAX_MS = 7 * 24 * 60 * 60 * 1000;
 
 function kpiCacheKey(month: string, client: any, kpiIds: string[]): string {
     const sig = createHash('sha1').update(sourcesSignature(client) + '|' + kpiIds.join(',')).digest('hex').slice(0, 12);
@@ -59,8 +61,12 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
         if (!fresh) {
             const hit = await cacheRef.get().catch(() => null);
             const c = hit?.exists ? (hit.data() as any) : null;
-            if (c?.computedAt && Array.isArray(c.kpis) && Date.now() - Date.parse(c.computedAt) < (c.ttlMs ?? TTL_PARTIAL_MS)) {
-                return NextResponse.json({ month: byRange ? null : month, range: c.range ?? null, profile, profileLabel: PROFILE_DEFS[profile].label, groups, kpis: c.kpis, alerts: c.alerts ?? [], partial: c.partial ?? null, computedAt: c.computedAt, cached: true });
+            const age = c?.computedAt ? Date.now() - Date.parse(c.computedAt) : Infinity;
+            // Copia valida → si usa. Copia scaduta ma recente (meno di 7 giorni) → si restituisce subito con stale: true e la
+            // pagina la mostra mentre rilegge le piattaforme in sottofondo (niente 20 s di «Sto caricando»).
+            if (c && Array.isArray(c.kpis) && age < STALE_MAX_MS) {
+                const stale = age >= (c.ttlMs ?? TTL_PARTIAL_MS);
+                return NextResponse.json({ month: byRange ? null : month, range: c.range ?? null, profile, profileLabel: PROFILE_DEFS[profile].label, groups, kpis: c.kpis, alerts: c.alerts ?? [], partial: c.partial ?? null, computedAt: c.computedAt, cached: true, stale });
             }
         }
 
