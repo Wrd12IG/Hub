@@ -62,3 +62,24 @@ describe('pedContentFromTask', () => {
         expect(c).toMatchObject({ topic: 'Post Natale', status: 'Approvato', publicationDate: '2026-12-20', taskId: 't1', imageUrls: ['https://x/a.jpg'], focus: 'Obiettivo: vendere', copy: '' });
     });
 });
+
+describe('activityForService', () => {
+    const real = [
+        { name: 'Creazione Landing  Page', category: 'Sito web' }, { name: 'Creazione sito web', category: 'Sito web' }, { name: 'Modifca sito web', category: 'Sito web' },
+        { name: 'Programmazione post', category: 'Social' }, { name: 'Realizzazione Carosello', category: 'Social' }, { name: 'Creazione IG stories', category: 'Social' },
+        { name: 'Realizzazione grafica', category: 'Grafica e video' }, { name: 'Realizzazione logo', category: 'Grafica e video' }, { name: 'Montaggio video', category: 'Grafica e video' },
+        { name: 'Shooting', category: 'Grafica e video' }, { name: 'Creazione DEM', category: 'ADV ed email' },
+    ];
+    it('non si fa ingannare da «creazione» e usa gli indizi', async () => {
+        const { activityForService } = await import('@/lib/brief-flow');
+        expect(activityForService('Creazione contenuti social', real)).toBe('Programmazione post');
+        expect(activityForService('Landing page', real)).toBe('Creazione Landing  Page');
+        expect(activityForService('Flyer e volantini', real)).toBe('Realizzazione grafica');
+        expect(activityForService('Progettazione logo (nuovo o restyling)', real)).toBe('Realizzazione logo');
+        expect(activityForService('Video per social (reels, stories)', real)).toBe('Montaggio video');
+        expect(activityForService('Foto per social media', real)).toBe('Shooting');
+        expect(activityForService('Campagne DEM', real)).toBe('Creazione DEM');
+        expect(activityForService('Restyling sito esistente', real)).toBe('Modifca sito web');
+        expect(activityForService('Ufficio stampa', real)).toBe('');
+    });
+});

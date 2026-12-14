@@ -11,7 +11,7 @@
  * «Vedi come il cliente», e la mail arriva a chi ha approvato il task, segnata come prova.
  */
 import type { ActivityType, Brief, BriefService, Task } from './data';
-import { suggestActivities } from './activity-suggest';
+import { paroleDi } from './activity-suggest';
 
 /** Accendere quando lo staff ha provato il flusso: il cliente vede «Consegne» e riceve la mail. */
 export const CONSEGNE_VISIBILI_AI_CLIENTI = false;
@@ -39,6 +39,43 @@ export interface TaskProposal {
     isPost: boolean;
     dueDate: string;
     description: string;
+}
+
+/** Parole che non dicono il tipo di lavoro («creazione», «gestione»…): non devono far scegliere un tipo a caso. */
+const GENERICHE = new Set(['creazione', 'realizzazione', 'gestione', 'servizi', 'servizio', 'progettazione', 'nuovo', 'esistente', 'aziendali', 'aziendale', 'completo', 'campagne', 'campagna', 'per']);
+const parole = (s: string) => paroleDi(s).filter((w) => !GENERICHE.has(w));
+
+/** Servizi del brief → tipo di attività, quando le parole non bastano (nome del tipo come in Admin → Attività dei task). */
+const INDIZI: readonly [RegExp, string[]][] = [
+    [/landing/i, ['Creazione Landing Page', 'Creazione Landing  Page']],
+    [/logo/i, ['Realizzazione logo']],
+    [/flyer|volantin|brochure|depliant|manifest|poster|catalog|biglietti|carta intestata|packaging/i, ['Realizzazione grafica']],
+    [/video|reel/i, ['Montaggio video']],
+    [/foto|shooting|reportage|riprese/i, ['Shooting']],
+    [/\bdem\b|newsletter|email/i, ['Creazione DEM']],
+    [/\bseo\b/i, ['Ottimizzazione SEO', 'Seo']],
+    [/restyling sito|manutenzione|aggiornamenti sito/i, ['Modifca sito web', 'Manutenzione Sito Web']],
+    [/\bsito\b|e-?commerce/i, ['Creazione sito web']],
+    [/stories|storie/i, ['Creazione IG stories']],
+    [/social|post|contenuti/i, ['Programmazione post', 'Realizzazione Carosello']],
+];
+
+/** Il tipo di attività più vicino al nome di un servizio del brief; '' se non c'è niente di convincente. */
+export function activityForService(serviceName: string, activityTypes: readonly Pick<ActivityType, 'name' | 'category'>[]): string {
+    const norm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
+    const byName = new Map(activityTypes.map((t) => [norm(t.name), t.name]));
+    const words = new Set(parole(serviceName));
+    let best = ''; let bestScore = 0;
+    for (const t of activityTypes) {
+        const overlap = parole(t.name).filter((w) => words.has(w)).length;
+        if (overlap > bestScore || (overlap === bestScore && overlap > 0 && t.name.length < best.length)) { best = t.name; bestScore = overlap; }
+    }
+    if (bestScore > 0) return best;
+    for (const [re, nomi] of INDIZI) {
+        if (!re.test(serviceName)) continue;
+        for (const n of nomi) { const hit = byName.get(norm(n)); if (hit) return hit; }
+    }
+    return '';
 }
 
 const riga = (label: string, v?: string | number | null) => (v === undefined || v === null || String(v).trim() === '' ? '' : `${label}: ${String(v).trim()}`);
@@ -72,14 +109,13 @@ export function proposeBriefTasks(opts: {
 }): TaskProposal[] {
     const { brief, services, activityTypes } = opts;
     const nomeBrief = (brief.title || brief.projectName || 'Richiesta del cliente').trim();
-    const available = activityTypes.map((a) => a.name);
     const due = (brief.deadline ?? '').slice(0, 10);
     const description = briefSummary(brief);
     const scelti = (brief.selectedServiceIds ?? []).map((id) => services.find((s) => s.id === id)).filter((s): s is Pick<BriefService, 'id' | 'name'> => !!s);
     const voci = scelti.length ? scelti.map((s) => ({ key: s.id, nome: s.name })) : [{ key: 'brief', nome: '' }];
     return voci.map(({ key, nome }) => {
         const title = nome ? `${nome} · ${nomeBrief}` : nomeBrief;
-        const activityType = suggestActivities({ title: nome || nomeBrief, clientId: brief.clientId, tasks: opts.pastTasks ?? [], available, max: 1 })[0] ?? '';
+        const activityType = activityForService(nome || nomeBrief, activityTypes);
         return { key, title, activityType, isPost: isPostActivity(activityType, activityTypes), dueDate: due, description };
     });
 }
