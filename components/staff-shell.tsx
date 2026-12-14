@@ -103,6 +103,11 @@ export function StaffShell({ children, switchOn, onSwitch }: { children: React.R
     const { resolvedTheme } = useTheme();
 
     const [paperDark, setPaperDark] = useState(false);
+    // Finestre e menu si aprono fuori dal contenitore (portal): data-paper-ui su <html> dà loro lo stile carta (app/globals.css)
+    useEffect(() => {
+        document.documentElement.setAttribute('data-paper-ui', '');
+        return () => document.documentElement.removeAttribute('data-paper-ui');
+    }, []);
     useEffect(() => { try { setPaperDark(window.localStorage.getItem(PAPER_THEME_KEY) === 'dark'); } catch { /* storage non disponibile */ } }, []);
     const toggleDark = () => setPaperDark((d) => { try { window.localStorage.setItem(PAPER_THEME_KEY, d ? 'light' : 'dark'); } catch { /* idem */ } return !d; });
 

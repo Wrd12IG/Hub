@@ -3255,3 +3255,32 @@ html[data-paper-theme="dark"] [data-paper-main] [role="tablist"].bg-muted > [rol
 html[data-paper-theme="dark"] [data-paper-main] [data-ui="card"] { border-color: #2A2A26; }
 html[data-paper-theme="dark"] [data-paper-main] [data-ui="table-row"] { border-color: #2A2A26; }
 html[data-paper-theme="dark"] [data-paper-main] [data-ui="table-row"]:hover { background: #1C1C19; }
+
+/* ─────────────────────────────────────────────────────────────────────
+   Finestre, menu, campi e bottoni nella nuova interfaccia. staff-shell mette data-paper-ui su <html> finché è montato:
+   le finestre e i menu si aprono fuori dal contenuto (portal) e senza questo resterebbero nella grafica vecchia.
+   ───────────────────────────────────────────────────────────────────── */
+html[data-paper-ui] [data-ui="overlay"] { background: rgba(15, 15, 13, 0.45); }
+html[data-paper-ui] [data-ui="dialog"] {
+  font-family: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
+  background: #fff; color: #0F0F0D; border: 1px solid #DEDAD0; border-radius: 18px;
+  box-shadow: 0 24px 60px -12px rgba(15, 15, 13, 0.28);
+}
+html[data-paper-ui] [data-ui="dialog-title"] { font-size: 20px; font-weight: 600; letter-spacing: -0.3px; line-height: 1.25; }
+html[data-paper-ui] [data-ui="menu"] {
+  font-family: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
+  background: #fff; border: 1px solid #DEDAD0; border-radius: 12px; box-shadow: 0 12px 32px -8px rgba(15, 15, 13, 0.18);
+}
+html[data-paper-ui] [data-ui="menu"] [role="menuitem"], html[data-paper-ui] [data-ui="menu"] [role="option"] { border-radius: 8px; font-size: 13px; }
+html[data-paper-ui] [data-ui="field"] { background-color: #fff; border-color: #DEDAD0; }
+html[data-paper-ui] [data-ui="field"]:focus, html[data-paper-ui] [data-ui="field"]:focus-visible { border-color: #0F0F0D; --tw-ring-color: rgba(255, 210, 31, 0.45); --tw-ring-offset-width: 0px; }
+html[data-paper-ui] textarea[data-ui="field"] { border-radius: 12px; }
+html[data-paper-ui] [data-ui="button"] { border-radius: 9999px; font-weight: 600; box-shadow: none; }
+html[data-paper-ui] [data-ui="button"][data-variant="default"] { background: #FFD21F; color: #0F0F0D; }
+html[data-paper-ui] [data-ui="button"][data-variant="default"]:hover { background: #F5C400; }
+html[data-paper-ui] [data-ui="button"][data-variant="outline"] { background: #fff; border-color: #DEDAD0; }
+html[data-paper-ui] [data-ui="button"][data-variant="outline"]:hover { border-color: #B8B5AC; background: #fff; }
+html[data-paper-ui][data-paper-theme="dark"] [data-ui="dialog"],
+html[data-paper-ui][data-paper-theme="dark"] [data-ui="menu"] { background: #1C1C19; color: #F3F1EA; border-color: #2A2A26; }
+html[data-paper-ui][data-paper-theme="dark"] [data-ui="field"] { background-color: #0F0F0D; border-color: #2A2A26; color: #F3F1EA; }
+html[data-paper-ui][data-paper-theme="dark"] [data-ui="button"][data-variant="outline"] { background: #1C1C19; border-color: #2A2A26; }
