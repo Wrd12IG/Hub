@@ -75,6 +75,8 @@ export interface WaMessage {
     timestamp: string;
     attachments: WaAttachment[];
     error?: string;
+    /** Reazione (👍 su un messaggio): non è un messaggio a sé, va sul messaggio a cui si riferisce. Emoji vuota = tolta. */
+    reaction?: { to: string; emoji: string };
 }
 
 export interface WaEvent {
@@ -197,10 +199,40 @@ export function parseKapsoWebhook(body: any, eventHeader: string | null | undefi
                 timestamp: toIso(msg.timestamp),
                 attachments: attachmentsOf(msg),
                 error: errors[0] ? String(errors[0].title || errors[0].message || errors[0].code) : undefined,
+                reaction: msg.type === 'reaction' && msg.reaction?.message_id ? { to: String(msg.reaction.message_id), emoji: String(msg.reaction.emoji || '') } : undefined,
             },
         });
     }
     return out;
+}
+
+/**
+ * Un messaggio dello storico (GET /{phone_number_id}/messages con i campi kapso) → evento come quelli del webhook.
+ * Lo stato viene da kapso.status, non dall'evento.
+ */
+export function historyMessageToEvent(msg: any, phoneNumberId: string): WaEvent | null {
+    if (!msg?.id) return null;
+    const k = msg.kapso || {};
+    const [ev] = parseKapsoWebhook({
+        message: msg,
+        conversation: { phone_number: k.phone_number, contact_name: k.contact_name, id: k.whatsapp_conversation_id, phone_number_id: phoneNumberId },
+        phone_number_id: phoneNumberId,
+    }, 'whatsapp.message.history');
+    return ev ?? null;
+}
+
+/** Una pagina dello storico dei messaggi di un numero (dal più recente). `after` = cursore della pagina dopo. */
+export async function listKapsoMessages(apiKey: string, phoneNumberId: string, after?: string): Promise<{ data: any[]; after: string | null }> {
+    const q = new URLSearchParams({ limit: '100', fields: 'kapso(direction,status,phone_number,contact_name,whatsapp_conversation_id,media_url,media_data,content,has_media,transcript)' });
+    if (after) q.set('after', after);
+    const res = await fetch(`https://api.kapso.ai/meta/whatsapp/v24.0/${encodeURIComponent(phoneNumberId)}/messages?${q}`, {
+        headers: { 'X-API-Key': apiKey }, cache: 'no-store', signal: AbortSignal.timeout(20_000),
+    });
+    const json: any = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(`Kapso non dà lo storico (${res.status}).`);
+    const data = Array.isArray(json?.data) ? json.data : [];
+    const next = json?.paging?.cursors?.after;
+    return { data, after: data.length && next ? String(next) : null };
 }
 
 /** Documento della conversazione: una per numero dell'agenzia e numero del cliente. */

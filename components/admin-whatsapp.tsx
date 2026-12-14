@@ -41,6 +41,29 @@ export default function AdminWhatsapp() {
     const [busy, setBusy] = useState<string | null>(null);
     const [apiKey, setApiKey] = useState('');
     const [manualSecret, setManualSecret] = useState<string | null>(null);
+    const [importing, setImporting] = useState<{ saved: number; seen: number; done: boolean } | null>(null);
+
+    const importa = async () => {
+        let cursor: unknown = null;
+        let saved = 0, seen = 0;
+        setImporting({ saved, seen, done: false });
+        try {
+            for (let round = 0; round < 60; round++) {
+                const res = await authFetch('/api/whatsapp/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'importHistory', cursor }) });
+                const json = await res.json().catch(() => ({}));
+                if (!res.ok) { toast.error(json.error || 'Lo storico non si è importato.'); setImporting(null); return; }
+                saved += json.saved || 0; seen += json.seen || 0;
+                setImporting({ saved, seen, done: !!json.done });
+                if (json.done) break;
+                cursor = json.cursor;
+            }
+            toast.success(saved ? `Storico importato: ${saved} messaggi` : 'Nessun messaggio nuovo nello storico');
+            void load();
+        } catch {
+            toast.error('Lo storico non si è importato.');
+            setImporting(null);
+        }
+    };
 
     const load = useCallback(async () => {
         const res = await authFetch('/api/whatsapp/settings');
@@ -115,6 +138,17 @@ export default function AdminWhatsapp() {
                             <button type="button" className={paperBtn.secondary} disabled={!state.hasApiKey || busy === 'connect'} onClick={() => void act('connect', {}, 'Numeri collegati')}>
                                 {busy === 'connect' && <Loader2 className="h-4 w-4 animate-spin" />} {state.numbers.length ? 'Ricollega i numeri' : 'Collega i numeri'}
                             </button>
+                        </div>
+                    </li>
+
+                    <li className="flex flex-col gap-2">
+                        <span className="text-sm font-semibold text-[#0F0F0D]">3. Chat vecchie</span>
+                        <p className="text-[13px] text-[#5A5850]">Porta nell'Hub i messaggi che Kapso ha ricevuto col collegamento (le chat condivise, fino a 6 mesi). Le conversazioni importate arrivano già lette e gestite; i messaggi già presenti si saltano, quindi si può rifare.</p>
+                        <div className="flex flex-wrap items-center gap-3">
+                            <button type="button" className={paperBtn.secondary} disabled={!state.numbers.length || (importing !== null && !importing.done)} onClick={() => void importa()}>
+                                {importing && !importing.done && <Loader2 className="h-4 w-4 animate-spin" />} Importa le chat vecchie
+                            </button>
+                            {importing && <span className="text-[12px] text-[#5A5850]">{importing.done ? 'Fatto' : 'In corso'}: {importing.seen} messaggi letti, {importing.saved} nuovi</span>}
                         </div>
                     </li>
 

@@ -110,22 +110,32 @@ async function copyAttachment(a: WaAttachment, path: string, deadline: number): 
 const clean = <T extends object>(o: T): T => JSON.parse(JSON.stringify(o));
 
 /** Salva un evento: conversazione (con cliente abbinato) e messaggio. Un evento di stato aggiorna il messaggio già salvato. */
-export async function saveWaEvent(ev: WaEvent, deadline: number): Promise<void> {
+export async function saveWaEvent(ev: WaEvent, deadline: number, opts: { history?: boolean } = {}): Promise<'saved' | 'skipped'> {
     const cid = conversationId(ev.phoneNumberId, ev.contactPhone);
     const convRef = adminDb.collection('waConversations').doc(cid);
+
+    // Una reazione va sul messaggio a cui si riferisce (reactions.in / reactions.out), non diventa un messaggio
+    if (ev.message.reaction) {
+        const target = convRef.collection('messages').doc(ev.message.reaction.to.replace(/\//g, '_'));
+        const t = await target.get();
+        if (t.exists) await target.update({ [`reactions.${ev.message.direction}`]: ev.message.reaction.emoji || FieldValue.delete() });
+        return 'skipped';
+    }
+
     const msgRef = convRef.collection('messages').doc(ev.message.id.replace(/\//g, '_'));
     const [convSnap, msgSnap] = await Promise.all([convRef.get(), msgRef.get()]);
     const m = ev.message;
 
     if (msgSnap.exists) {
         // Stesso messaggio: solo lo stato può avanzare (consegnato → letto), mai tornare indietro
+        if (opts.history) return 'skipped';
         const status = laterStatus(msgSnap.get('status') as WaStatus | undefined, m.status);
         await msgRef.update(clean({ status, error: m.error, updatedAt: new Date().toISOString() }));
-        return;
+        return 'skipped';
     }
 
     // Uno stato (formato Meta) di un messaggio che non abbiamo: niente da aggiornare, e non si crea un messaggio vuoto
-    if (m.type === 'status') return;
+    if (m.type === 'status') return 'skipped';
 
     const attachments = await Promise.all(m.attachments.map((a, i) => copyAttachment(a, `whatsapp/${cid}/${msgRef.id}-${i}`, deadline)));
     await msgRef.set(clean({ ...m, attachments, createdAt: new Date().toISOString() }));
@@ -144,9 +154,15 @@ export async function saveWaEvent(ev: WaEvent, deadline: number): Promise<void> 
         base.lastMessagePreview = previewOf(m);
         base.lastDirection = m.direction;
     }
-    if (m.direction === 'in') {
+    if (m.direction === 'in' && String(convSnap.get('lastInboundAt') || '') < m.timestamp) {
         base.lastInboundAt = m.timestamp; // apre la finestra di 24 ore per rispondere senza template
-        base.unreadCount = FieldValue.increment(1);
+    }
+    if (m.direction === 'in' && !opts.history) base.unreadCount = FieldValue.increment(1);
+    if (!convSnap.exists && opts.history) {
+        // Conversazione che arriva solo dallo storico: già vista e già gestita, non deve finire tra le cose da fare
+        base.readBaseline = now;
+        base.handledAt = now;
+        base.importedAt = now;
     }
     if (!convSnap.exists) {
         const remembered = await rememberedContact(ev.contactPhone);
@@ -158,6 +174,7 @@ export async function saveWaEvent(ev: WaEvent, deadline: number): Promise<void> 
         base.createdAt = now;
     }
     await convRef.set(base, { merge: true });
+    return 'saved';
 }
 
 /** Ultime conversazioni, per controllare dalla pagina WhatsApp che i messaggi arrivino. */

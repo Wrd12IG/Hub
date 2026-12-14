@@ -57,12 +57,13 @@ export function splitLinks(text: string): { text: string; href?: string }[] {
     return out;
 }
 
-export interface ConvState { lastInboundAt?: string | null; lastDirection?: string | null; readBy?: Record<string, string> | null; handledAt?: string | null }
+export interface ConvState { lastInboundAt?: string | null; lastDirection?: string | null; readBy?: Record<string, string> | null; handledAt?: string | null; readBaseline?: string | null }
 
 /** Non letta per questa persona: ognuno ha la sua lettura, aprirla io non la toglie agli altri. */
 export function isUnreadFor(c: ConvState, uid: string | null | undefined): boolean {
     if (!uid || !c.lastInboundAt) return false;
-    const seen = c.readBy?.[uid];
+    // readBaseline: conversazione importata dallo storico, già letta per tutti fino a quel momento
+    const seen = [c.readBy?.[uid], c.readBaseline].filter(Boolean).sort().pop();
     return !seen || seen < c.lastInboundAt;
 }
 
@@ -94,4 +95,16 @@ export function waitingFor(iso: string | null | undefined, now = Date.now()): st
     if (h < 24) return `da ${Math.floor(h)} ${Math.floor(h) === 1 ? 'ora' : 'ore'}`;
     const d = Math.floor(h / 24);
     return `da ${d} ${d === 1 ? 'giorno' : 'giorni'}`;
+}
+
+/**
+ * Messaggi che WhatsApp non passa alle app collegate (sondaggi, «visualizza una volta», alcuni tipi nuovi: errore 131051)
+ * o segnaposto tecnici di Kapso («[Reaction message]»): al posto del testo grezzo una nota chiara.
+ */
+export function systemNote(text: string | null | undefined, type?: string | null): string | null {
+    const t = String(text || '').trim();
+    if (type === 'unsupported' || /^\[Unsupported message/i.test(t)) return 'Questo messaggio non arriva nell\'Hub (WhatsApp non lo passa alle app collegate, es. sondaggi o «visualizza una volta»): aprilo sul telefono.';
+    if (type === 'reaction' || /^\[Reaction message\]$/i.test(t)) return 'Ha reagito a un messaggio';
+    if (/^\[[A-Za-z ]+ message\]$/.test(t)) return 'Messaggio di un tipo che l\'Hub non mostra: aprilo sul telefono.';
+    return null;
 }
