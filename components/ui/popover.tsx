@@ -16,6 +16,7 @@ const PopoverContent = React.forwardRef<
 >(({ className, align = "center", sideOffset = 4, ...props }, ref) => (
   <PopoverPrimitive.Portal>
     <PopoverPrimitive.Content
+      data-ui="menu"
       ref={ref}
       align={align}
       sideOffset={sideOffset}
