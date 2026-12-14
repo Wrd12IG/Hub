@@ -62,7 +62,7 @@ function ActivityHeatmap({ data }: { data: ReturnType<typeof buildHeatmapData> }
 
 /**
  * Convert tasks to TimeEntry array for the hourly productivity chart.
- * Tasks store `timeSpent` in minutes total but no per-hour breakdown.
+ * Tasks store `timeSpent` in SECONDS (come il timer e lib/cost-model), without a per-hour breakdown.
  * We approximate: distribute timeSpent minutes at the hour of `updatedAt`.
  */
 function tasksToTimeEntries(tasks: Task[], cutoffDate: Date): TimeEntry[] {
@@ -78,7 +78,7 @@ function tasksToTimeEntries(tasks: Task[], cutoffDate: Date): TimeEntry[] {
       userId: task.assignedUserId ?? 'unknown',
       date: d.toISOString().slice(0, 10),
       hour: d.getHours(),
-      minutes: Math.min(task.timeSpent, 480), // cap at 8h to avoid outliers
+      minutes: Math.min(task.timeSpent / 60, 480), // secondi → minuti, massimo 8h per non falsare
     })
   }
   return entries
@@ -101,7 +101,7 @@ function tasksToDayActivities(tasks: Task[], days: number): DayActivity[] {
     const dateStr = d.toISOString().slice(0, 10)
     const prev = map.get(dateStr) ?? { totalMinutes: 0, taskCount: 0 }
     map.set(dateStr, {
-      totalMinutes: prev.totalMinutes + (task.timeSpent ?? 0),
+      totalMinutes: prev.totalMinutes + (task.timeSpent ?? 0) / 60, // secondi → minuti
       taskCount: prev.taskCount + 1,
     })
   }
@@ -128,7 +128,7 @@ function buildClientInputs(
     const rawDate = task.updatedAt ?? task.createdAt
     if (rawDate && new Date(rawDate) < cutoffDate) continue
     const prev = hoursMap.get(task.clientId) ?? 0
-    hoursMap.set(task.clientId, prev + task.timeSpent / 60)
+    hoursMap.set(task.clientId, prev + task.timeSpent / 3600) // secondi → ore
   }
 
   const result: ClientRevenueInput[] = []
@@ -164,7 +164,7 @@ function buildProjectInputs(
     const rawDate = task.updatedAt ?? task.createdAt
     if (rawDate && new Date(rawDate) < cutoffDate) continue
     const prev = hoursMap.get(task.projectId) ?? 0
-    hoursMap.set(task.projectId, prev + task.timeSpent / 60)
+    hoursMap.set(task.projectId, prev + task.timeSpent / 3600) // secondi → ore
   }
 
   const result: ProjectROIInput[] = []
@@ -196,7 +196,7 @@ function buildMonthlyLaborCosts(tasks: Task[], users: User[]): number[] {
     const d = new Date(rawDate)
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
     const prev = monthMap.get(key) ?? 0
-    monthMap.set(key, prev + task.timeSpent / 60)
+    monthMap.set(key, prev + task.timeSpent / 3600) // secondi → ore
   }
 
   // Build last 6 months (sorted ascending)
@@ -322,7 +322,7 @@ export default function AnalyticsPage() {
         <div className="flex flex-col gap-4">
           <StatRow>
             <StatTile label="Fascia più attiva" value={pending(timeEntries.length > 0 ? peak.label : 'N/D')} sub="quando si lavora di più" />
-            <StatTile label="Ore medie al giorno" value={pending(`${Math.round(avgMinPerDay / 60 * 10) / 10}h`)} sub={`ultimi ${periodDays} giorni`} />
+            <StatTile label="Ore medie al giorno" value={pending(`${Math.round(avgMinPerDay / 60 * 10) / 10}h`)} sub={`tutta la squadra, ultimi ${periodDays} giorni`} />
             <StatTile label="Giorni attivi" value={pending(`${activeDays}`)} sub={`su ${periodDays} giorni`} />
             <StatTile label="Task completati" value={pending(`${completedTasks}`)} sub="nel periodo" />
           </StatRow>
