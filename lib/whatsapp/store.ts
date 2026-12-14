@@ -1,0 +1,165 @@
+import crypto from 'crypto';
+import { FieldValue } from 'firebase-admin/firestore';
+import { adminDb, adminStorage } from '@/lib/firebase-admin';
+import { decryptToken, encryptToken } from '@/lib/api-auth';
+import { conversationId, laterStatus, matchClient, previewOf, type WaAttachment, type WaEvent, type WaStatus } from './kapso';
+
+// WhatsApp nel database. Tutto passa dall'Admin SDK (route del server).
+//   settings/whatsapp                       chiave API di Kapso e segreti dei webhook, cifrati con ENCRYPTION_KEY
+//   waConversations/{numeroAgenzia_numeroCliente}           una conversazione, col cliente abbinato o «da assegnare»
+//   waConversations/{id}/messages/{wamid}   i messaggi; l'id WhatsApp come id evita i doppioni
+//   waWebhookEvents/{chiave}                le consegne di Kapso già lavorate (X-Idempotency-Key)
+
+const settingsRef = () => adminDb.collection('settings').doc('whatsapp');
+
+export interface WaNumberSetting { phoneNumberId: string; display: string; name: string; webhookId: string; secretEnc: string; connectedAt: string }
+export interface WaSettings {
+    apiKeyEnc?: string;
+    apiKeySetAt?: string;
+    numbers?: Record<string, WaNumberSetting>;
+    /** Webhook impostato a mano nella dashboard di Kapso (es. il numero di prova): un segreto senza numero. */
+    manualSecretEnc?: string;
+    manualSecretAt?: string;
+}
+
+export async function getWaSettings(): Promise<WaSettings> {
+    const snap = await settingsRef().get();
+    return (snap.exists ? snap.data() : {}) as WaSettings;
+}
+
+export async function saveWaSettings(patch: Partial<WaSettings> | Record<string, unknown>): Promise<void> {
+    await settingsRef().set({ ...patch, updatedAt: new Date().toISOString() }, { merge: true });
+}
+
+export function apiKeyOf(s: WaSettings): string | null {
+    return s.apiKeyEnc ? decryptToken(s.apiKeyEnc) : null;
+}
+
+export const newSecret = () => crypto.randomBytes(32).toString('hex');
+export const sealSecret = (s: string) => encryptToken(s);
+
+/** I segreti con cui una consegna può essere firmata (uno per numero, più quello a mano). */
+export async function webhookSecrets(): Promise<string[]> {
+    const s = await getWaSettings();
+    const enc = [...Object.values(s.numbers || {}).map((n) => n.secretEnc), s.manualSecretEnc].filter(Boolean) as string[];
+    return enc.map((e) => { try { return decryptToken(e); } catch { return ''; } }).filter(Boolean);
+}
+
+/** Segna la consegna come lavorata. false = già vista: Kapso la ritenta se non riceve 200 in tempo. */
+export async function claimDelivery(key: string | null): Promise<boolean> {
+    if (!key) return true;
+    const id = key.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 200);
+    if (!id) return true;
+    try {
+        await adminDb.collection('waWebhookEvents').doc(id).create({ at: new Date().toISOString() });
+        return true;
+    } catch (e: any) {
+        if (e?.code === 6 || /already exists/i.test(String(e?.message))) return false;
+        throw e;
+    }
+}
+
+/** Se il salvataggio fallisce si libera la chiave, così il nuovo tentativo di Kapso viene lavorato davvero. */
+export async function releaseDelivery(key: string | null): Promise<void> {
+    const id = (key || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 200);
+    if (id) await adminDb.collection('waWebhookEvents').doc(id).delete().catch(() => undefined);
+}
+
+let clientsCache: { at: number; list: { id: string; phone?: string | null }[] } | null = null;
+async function clientPhones() {
+    if (clientsCache && Date.now() - clientsCache.at < 5 * 60_000) return clientsCache.list;
+    const snap = await adminDb.collection('clients').select('phone').get();
+    clientsCache = { at: Date.now(), list: snap.docs.map((d) => ({ id: d.id, phone: d.get('phone') ?? null })) };
+    return clientsCache.list;
+}
+
+const EXT: Record<string, string> = {
+    'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'video/mp4': 'mp4',
+    'audio/ogg': 'ogg', 'audio/mpeg': 'mp3', 'audio/mp4': 'm4a', 'application/pdf': 'pdf',
+};
+
+/** Copia un allegato da Kapso nel nostro archivio. Tempo massimo stretto: Kapso vuole il 200 entro 10 secondi. */
+async function copyAttachment(a: WaAttachment, path: string, deadline: number): Promise<WaAttachment> {
+    const bucketName = process.env.FIREBASE_STORAGE_BUCKET || process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
+    const left = deadline - Date.now();
+    if (!a.sourceUrl || !bucketName || left < 1500 || !/^https:\/\//.test(a.sourceUrl)) return a;
+    try {
+        const res = await fetch(a.sourceUrl, { cache: 'no-store', signal: AbortSignal.timeout(left - 500) });
+        if (!res.ok) return a;
+        const type = (a.mimeType || res.headers.get('content-type') || 'application/octet-stream').split(';')[0];
+        const buf = Buffer.from(await res.arrayBuffer());
+        if (buf.byteLength > 25 * 1024 * 1024) return a;
+        const ext = EXT[type] || (a.fileName?.split('.').pop() || 'bin').replace(/[^A-Za-z0-9]/g, '').slice(0, 5);
+        const full = `${path}.${ext}`;
+        const token = crypto.randomUUID();
+        await adminStorage.bucket(bucketName).file(full).save(buf, { contentType: type, metadata: { metadata: { firebaseStorageDownloadTokens: token } }, resumable: false });
+        return { ...a, mimeType: type, url: `https://firebasestorage.googleapis.com/v0/b/${bucketName}/o/${encodeURIComponent(full)}?alt=media&token=${token}` };
+    } catch {
+        return a; // resta l'indirizzo di Kapso: la copia si può rifare
+    }
+}
+
+const clean = <T extends object>(o: T): T => JSON.parse(JSON.stringify(o));
+
+/** Salva un evento: conversazione (con cliente abbinato) e messaggio. Un evento di stato aggiorna il messaggio già salvato. */
+export async function saveWaEvent(ev: WaEvent, deadline: number): Promise<void> {
+    const cid = conversationId(ev.phoneNumberId, ev.contactPhone);
+    const convRef = adminDb.collection('waConversations').doc(cid);
+    const msgRef = convRef.collection('messages').doc(ev.message.id.replace(/\//g, '_'));
+    const [convSnap, msgSnap] = await Promise.all([convRef.get(), msgRef.get()]);
+    const m = ev.message;
+
+    if (msgSnap.exists) {
+        // Stesso messaggio: solo lo stato può avanzare (consegnato → letto), mai tornare indietro
+        const status = laterStatus(msgSnap.get('status') as WaStatus | undefined, m.status);
+        await msgRef.update(clean({ status, error: m.error, updatedAt: new Date().toISOString() }));
+        return;
+    }
+
+    // Uno stato (formato Meta) di un messaggio che non abbiamo: niente da aggiornare, e non si crea un messaggio vuoto
+    if (m.type === 'status') return;
+
+    const attachments = await Promise.all(m.attachments.map((a, i) => copyAttachment(a, `whatsapp/${cid}/${msgRef.id}-${i}`, deadline)));
+    await msgRef.set(clean({ ...m, attachments, createdAt: new Date().toISOString() }));
+
+    const now = new Date().toISOString();
+    const isLatest = !convSnap.exists || String(convSnap.get('lastMessageAt') || '') <= m.timestamp;
+    const base: Record<string, unknown> = {
+        phoneNumberId: ev.phoneNumberId,
+        contactPhone: ev.contactPhone,
+        updatedAt: now,
+    };
+    if (ev.contactName) base.contactName = ev.contactName;
+    if (ev.kapsoConversationId) base.kapsoConversationId = ev.kapsoConversationId;
+    if (isLatest) {
+        base.lastMessageAt = m.timestamp;
+        base.lastMessagePreview = previewOf(m);
+        base.lastDirection = m.direction;
+    }
+    if (m.direction === 'in') {
+        base.lastInboundAt = m.timestamp; // apre la finestra di 24 ore per rispondere senza template
+        base.unreadCount = FieldValue.increment(1);
+    }
+    if (!convSnap.exists) {
+        const clientId = matchClient(ev.contactPhone, await clientPhones());
+        base.clientId = clientId;
+        base.status = clientId ? 'assegnata' : 'da-assegnare';
+        base.assigneeId = null;
+        base.createdAt = now;
+    }
+    await convRef.set(base, { merge: true });
+}
+
+/** Ultime conversazioni, per controllare dalla pagina WhatsApp che i messaggi arrivino. */
+export async function recentConversations(limit = 10) {
+    const snap = await adminDb.collection('waConversations').orderBy('lastMessageAt', 'desc').limit(limit).get();
+    return snap.docs.map((d) => ({
+        id: d.id,
+        contactName: String(d.get('contactName') || ''),
+        contactPhone: String(d.get('contactPhone') || ''),
+        clientId: (d.get('clientId') as string | null) ?? null,
+        lastMessageAt: String(d.get('lastMessageAt') || ''),
+        lastMessagePreview: String(d.get('lastMessagePreview') || ''),
+        lastDirection: String(d.get('lastDirection') || ''),
+    }));
+}

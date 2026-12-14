@@ -91,7 +91,7 @@ import { Badge } from '@/components/ui/badge';
 import { AdminPermissions } from '@/components/admin-permissions';
 import { toggle as togglePermission } from '@/lib/admin-permissions-model';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, MoreVertical, X, Plus, Trash2, Pencil, LayoutDashboard, Mail, Volume2, Zap, Coins, Image as ImageIcon, Users, Building2, Shield, Sliders, CheckSquare, Calendar, FileText, CalendarDays, UserCog } from 'lucide-react';
+import { MoreHorizontal, MoreVertical, X, Plus, Trash2, Pencil, LayoutDashboard, Mail, Volume2, Zap, Coins, Image as ImageIcon, Users, Building2, Shield, Sliders, CheckSquare, Calendar, FileText, CalendarDays, UserCog, MessageCircle } from 'lucide-react';
 import {
     DropdownMenu,
     DropdownMenuTrigger,
@@ -151,6 +151,8 @@ const AdminClientCosts = dynamic(() => import('@/components/admin-client-costs')
 const AdminCompanyCosts = dynamic(() => import('@/components/admin-company-costs'), {
     loading: () => <div className="p-6 flex justify-center"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div></div>,
 });
+
+const AdminWhatsapp = dynamic(() => import('@/components/admin-whatsapp'), { ssr: false });
 
 const AdminSiteIcons = dynamic(() => import('@/components/admin-site-icons'), {
     loading: () => <div className="p-6 flex justify-center"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div></div>,
@@ -1451,6 +1453,13 @@ function AdminPageContent() {
                     <AdminAutomations />
                 </TabsContent>
 
+                {/* WhatsApp (Kapso): collegamento, solo amministratori */}
+                <TabsContent value="whatsapp">
+                    {currentUser?.role === 'Amministratore'
+                        ? <AdminWhatsapp />
+                        : <p className="text-sm text-[#5A5850]">Il collegamento WhatsApp lo gestisce chi amministra l'Hub.</p>}
+                </TabsContent>
+
                 {/* Company Costs Tab */}
                 <TabsContent value="company_costs">
                     <div className="space-y-10">
@@ -1688,6 +1697,7 @@ const ADMIN_GROUPS: { label: string; tabs: { value: string; label: string; Icon:
     { label: 'Comunicazione', tabs: [
         { value: 'email_templates', label: 'Template email', Icon: Mail, color: 'text-sky-400' },
         { value: 'automations', label: 'Automazioni', Icon: Zap, color: 'text-amber-400' },
+        { value: 'whatsapp', label: 'WhatsApp', Icon: MessageCircle, color: 'text-emerald-400' },
     ] },
     { label: 'Aspetto', tabs: [
         { value: 'dashboard_widgets', label: 'Widget della dashboard', Icon: LayoutDashboard, color: 'text-cyan-400' },

@@ -1,0 +1,100 @@
+import { describe, expect, it } from 'vitest';
+import { conversationId, laterStatus, matchClient, parseKapsoWebhook, previewOf, samePhone, signBody, signatureMatches } from '@/lib/whatsapp/kapso';
+
+const received = {
+    message: {
+        id: 'wamid.ABC', timestamp: '1765706400', type: 'text', from: '393401234567',
+        text: { body: 'Ciao, ci serve un volantino per sabato' },
+        kapso: { direction: 'inbound', status: 'received' },
+    },
+    conversation: { id: 'conv-1', contact_name: 'Mario Rossi', phone_number: '+39 340 123 4567', phone_number_id: '111' },
+    is_new_conversation: true,
+    phone_number_id: '111',
+};
+
+describe('firma del webhook', () => {
+    it('accetta solo il corpo firmato con il segreto giusto', () => {
+        const raw = JSON.stringify(received);
+        const sig = signBody(raw, 'segreto');
+        expect(signatureMatches(raw, 'segreto', sig)).toBe(true);
+        expect(signatureMatches(raw, 'segreto', `sha256=${sig}`)).toBe(true);
+        expect(signatureMatches(raw, 'altro', sig)).toBe(false);
+        expect(signatureMatches(raw + ' ', 'segreto', sig)).toBe(false);
+        expect(signatureMatches(raw, 'segreto', null)).toBe(false);
+        expect(signatureMatches(raw, 'segreto', 'abc')).toBe(false);
+    });
+});
+
+describe('numeri e clienti', () => {
+    it('riconosce lo stesso numero scritto in modi diversi', () => {
+        expect(samePhone('+39 340 123 4567', '393401234567')).toBe(true);
+        expect(samePhone('0039 340-1234567', '3401234567')).toBe(true);
+        expect(samePhone('3401234567', '3401234568')).toBe(false);
+        expect(samePhone('1234', '1234')).toBe(false);
+        expect(samePhone(undefined, '3401234567')).toBe(false);
+    });
+    it('abbina il cliente solo se il numero è di un cliente solo', () => {
+        const clients = [{ id: 'a', phone: '340 123 4567' }, { id: 'b', phone: '02 1234567' }, { id: 'c' }];
+        expect(matchClient('393401234567', clients)).toBe('a');
+        expect(matchClient('393409999999', clients)).toBeNull();
+        expect(matchClient('393401234567', [...clients, { id: 'd', phone: '+39 3401234567' }])).toBeNull();
+    });
+});
+
+describe('parseKapsoWebhook', () => {
+    it('legge un messaggio di testo in arrivo', () => {
+        const [ev] = parseKapsoWebhook(received, 'whatsapp.message.received');
+        expect(ev).toMatchObject({ phoneNumberId: '111', contactPhone: '393401234567', contactName: 'Mario Rossi', kapsoConversationId: 'conv-1' });
+        expect(ev.message).toMatchObject({ id: 'wamid.ABC', direction: 'in', status: 'received', type: 'text', text: 'Ciao, ci serve un volantino per sabato', attachments: [] });
+        expect(ev.message.timestamp).toBe(new Date(1765706400 * 1000).toISOString());
+    });
+
+    it('legge foto e vocali con didascalia, file e trascrizione', () => {
+        const photo = { ...received, message: { id: 'wamid.P', timestamp: '1765706400', type: 'image', from: '393401234567', image: { id: 'm1', caption: 'Questa è la vetrina' }, kapso: { direction: 'inbound', media_url: 'https://kapso/x.jpg', media_data: { url: 'https://kapso/x.jpg', filename: 'x.jpg', content_type: 'image/jpeg', byte_size: 1200 } } } };
+        const voice = { ...received, message: { id: 'wamid.V', timestamp: '1765706400', type: 'audio', from: '393401234567', audio: { id: 'm2' }, kapso: { direction: 'inbound', media_url: 'https://kapso/v.ogg', transcript: { text: 'Mi richiami domani' } } } };
+        const [p] = parseKapsoWebhook(photo, 'whatsapp.message.received');
+        expect(p.message.text).toBe('Questa è la vetrina');
+        expect(p.message.attachments).toEqual([{ kind: 'image', sourceUrl: 'https://kapso/x.jpg', mimeType: 'image/jpeg', fileName: 'x.jpg', size: 1200, transcript: undefined }]);
+        const [v] = parseKapsoWebhook(voice, 'whatsapp.message.received');
+        expect(v.message.attachments[0]).toMatchObject({ kind: 'audio', transcript: 'Mi richiami domani' });
+        expect(previewOf(v.message)).toBe('🎤 Mi richiami domani');
+    });
+
+    it('riconosce i messaggi in uscita e gli stati', () => {
+        const sent = { ...received, message: { id: 'wamid.O', timestamp: '1765706500', type: 'text', to: '393401234567', text: { body: 'Ricevuto!' }, kapso: { direction: 'outbound', status: 'delivered' } } };
+        const [ev] = parseKapsoWebhook(sent, 'whatsapp.message.delivered');
+        expect(ev.contactPhone).toBe('393401234567');
+        expect(ev.message).toMatchObject({ direction: 'out', status: 'delivered', text: 'Ricevuto!' });
+    });
+
+    it('apre i pacchetti batch e salta ciò che non è un messaggio', () => {
+        const batch = { type: 'whatsapp.message.received', batch: true, data: [received, { ...received, message: { ...received.message, id: 'wamid.DEF' } }, { message: { status: 'not_sent' } }] };
+        expect(parseKapsoWebhook(batch, null).map((e) => e.message.id)).toEqual(['wamid.ABC', 'wamid.DEF']);
+        expect(parseKapsoWebhook({}, null)).toEqual([]);
+    });
+
+    it('legge anche il formato Meta (webhook impostato a mano)', () => {
+        const meta = { object: 'whatsapp_business_account', entry: [{ changes: [{ value: {
+            metadata: { phone_number_id: '222' },
+            contacts: [{ wa_id: '393401234567', profile: { name: 'Mario' } }],
+            messages: [{ id: 'wamid.M', from: '393401234567', timestamp: '1765706400', type: 'text', text: { body: 'Buongiorno' } }],
+            statuses: [{ id: 'wamid.S', recipient_id: '393401234567', status: 'read', timestamp: '1765706401' }],
+        } }] }] };
+        const evs = parseKapsoWebhook(meta, null);
+        expect(evs[0]).toMatchObject({ phoneNumberId: '222', contactName: 'Mario', message: { id: 'wamid.M', direction: 'in', text: 'Buongiorno' } });
+        expect(evs[1]).toMatchObject({ message: { id: 'wamid.S', direction: 'out', status: 'read', type: 'status' } });
+    });
+});
+
+describe('stato e conversazione', () => {
+    it('lo stato non torna indietro', () => {
+        expect(laterStatus('read', 'delivered')).toBe('read');
+        expect(laterStatus('sent', 'delivered')).toBe('delivered');
+        expect(laterStatus(undefined, 'sent')).toBe('sent');
+        expect(laterStatus('delivered', 'failed')).toBe('failed');
+    });
+    it('id della conversazione stabile e senza caratteri strani', () => {
+        expect(conversationId('111', '393401234567')).toBe('111_393401234567');
+        expect(conversationId('1/1', '39.340')).toBe('11_39340');
+    });
+});
