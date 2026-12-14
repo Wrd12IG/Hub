@@ -32,8 +32,8 @@ export async function POST(request: NextRequest) {
 
     const conv = await adminDb.collection('waConversations').doc(convId).get();
     if (!conv.exists) return NextResponse.json({ error: 'Conversazione non trovata.' }, { status: 404 });
-    if (!canReplyFreely(conv.get('lastInboundAt'))) {
-        return NextResponse.json({ error: 'Sono passate più di 24 ore dall\'ultimo messaggio del cliente: WhatsApp accetta solo un modello approvato.' }, { status: 409 });
+    if (!canReplyFreely(conv.get('lastLiveInboundAt'))) {
+        return NextResponse.json({ error: 'Da qui si risponde entro 24 ore da un messaggio del cliente arrivato dopo il collegamento all\'Hub: rispondi dal telefono.' }, { status: 409 });
     }
     const apiKey = apiKeyOf(await getWaSettings());
     if (!apiKey) return NextResponse.json({ error: 'WhatsApp non è collegato (manca la chiave di Kapso).' }, { status: 503 });

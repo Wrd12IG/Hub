@@ -250,7 +250,7 @@ function MessageBubble({
 
           {/* Message text */}
           {message.text && (
-            <p className="text-sm text-[#0F0F0D] dark:text-[#F3F1EA] whitespace-pre-wrap break-words pr-14">
+            <p className="text-[15px] leading-relaxed text-[#0F0F0D] dark:text-[#F3F1EA] whitespace-pre-wrap break-words pr-14">
               {message.text}
             </p>
           )}
@@ -955,10 +955,10 @@ function ChatPageContent({ queryClient }: { queryClient: QueryClient }) {
             {/* Messages Area with WhatsApp wallpaper */}
             <div
               ref={chatContainerRef}
-              className="flex-1 overflow-y-auto px-16 py-4"
+              className="flex-1 overflow-y-auto bg-[#EFEAE2] px-16 py-4"
               style={{
                 backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23d4d4d4' fill-opacity='0.15'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
-                backgroundColor: '#efeae2'
+                // il colore è nella classe bg-[#EFEAE2], così il tema scuro lo cambia (globals.css)
               }}
             >
               {isLoadingMessages ? (

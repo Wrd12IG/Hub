@@ -105,6 +105,16 @@ export function systemNote(text: string | null | undefined, type?: string | null
     const t = String(text || '').trim();
     if (type === 'unsupported' || /^\[Unsupported message/i.test(t)) return 'Questo messaggio non arriva nell\'Hub (WhatsApp non lo passa alle app collegate, es. sondaggi o «visualizza una volta»): aprilo sul telefono.';
     if (type === 'reaction' || /^\[Reaction message\]$/i.test(t)) return 'Ha reagito a un messaggio';
+    if (/^\[Media - pending\]$/i.test(t)) return 'File in arrivo: se non compare, aprilo sul telefono.';
     if (/^\[[A-Za-z ]+ message\]$/.test(t)) return 'Messaggio di un tipo che l\'Hub non mostra: aprilo sul telefono.';
     return null;
+}
+
+/** Errori di consegna di WhatsApp in italiano (il resto resta com'è). */
+export function deliveryError(err: string | null | undefined): string {
+    const e = String(err || '');
+    if (/re-?engagement|131047/i.test(e)) return 'Non consegnato: per WhatsApp sono passate più di 24 ore dall\'ultimo messaggio del cliente arrivato da quando il numero è collegato all\'Hub. Rispondi dal telefono.';
+    if (/131051|unsupported/i.test(e)) return 'Non consegnato: tipo di messaggio non supportato.';
+    if (/131026|undeliverable/i.test(e)) return 'Non consegnato: il numero non è raggiungibile su WhatsApp.';
+    return e ? `Non consegnato: ${e}` : 'Non consegnato.';
 }

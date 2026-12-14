@@ -188,3 +188,14 @@ describe('storico, reazioni e messaggi non supportati', () => {
         expect(systemNote('Ciao')).toBeNull();
     });
 });
+
+import { deliveryError } from '@/lib/whatsapp/view';
+
+describe('errori di consegna', () => {
+    it('spiega in italiano la finestra delle 24 ore', () => {
+        expect(deliveryError('Re-engagement message')).toMatch(/24 ore/);
+        expect(deliveryError('131047')).toMatch(/telefono/);
+        expect(deliveryError('altro')).toBe('Non consegnato: altro');
+        expect(deliveryError(undefined)).toBe('Non consegnato.');
+    });
+});

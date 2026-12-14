@@ -16,7 +16,7 @@ import { useAuthFetch } from '@/hooks/useAuthFetch';
 import { SearchSelect } from '@/components/search-select';
 import { paperBtn } from '@/components/paper';
 import { cn } from '@/lib/utils';
-import { WA_MAX_MB, canReplyFreely, dayLabel, displayText, formatPhone, isUnreadFor, needsReply, splitLinks, systemNote, waKindForMime, waitingFor } from '@/lib/whatsapp/view';
+import { WA_MAX_MB, canReplyFreely, dayLabel, displayText, formatPhone, isUnreadFor, needsReply, splitLinks, systemNote, deliveryError, waKindForMime, waitingFor } from '@/lib/whatsapp/view';
 
 const EmojiPicker = dynamic(() => import('emoji-picker-react').then((m) => m.default), { ssr: false });
 
@@ -32,6 +32,7 @@ interface Conv {
     lastMessagePreview?: string;
     lastDirection?: string;
     lastInboundAt?: string;
+    lastLiveInboundAt?: string;
     unreadCount?: number;
     customName?: string;
     readBy?: Record<string, string>;
@@ -51,14 +52,28 @@ function listTime(iso?: string) {
     return d.toDateString() === new Date().toDateString() ? time(iso) : d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' });
 }
 
-function Attachment({ a }: { a: Att }) {
-    const src = a.url || a.sourceUrl;
-    if (!src) return <p className="text-[12px] italic text-[#77746B]">Allegato non disponibile</p>;
+function Attachment({ a, recover }: { a: Att; recover?: () => Promise<string | null> }) {
+    const [src, setSrc] = useState(a.url || a.sourceUrl);
+    const [state, setState] = useState<'ok' | 'trying' | 'lost'>('ok');
+    useEffect(() => { setSrc(a.url || a.sourceUrl); setState('ok'); }, [a.url, a.sourceUrl]);
+    // Il link di Kapso può essere scaduto: si chiede al server di copiarlo nel nostro archivio, una volta sola
+    const onBroken = async () => {
+        if (state !== 'ok' || !recover) { setState('lost'); return; }
+        setState('trying');
+        const url = await recover().catch(() => null);
+        if (url) { setSrc(url); setState('ok'); } else setState('lost');
+    };
+    const lost = (
+        <span className="inline-flex items-center gap-2 rounded-lg border border-[#DEDAD0] bg-[#FAF9F5] px-3 py-2 text-[13px] text-[#5A5850]">
+            <FileText className="h-4 w-4" /> {a.fileName || (a.kind === 'image' ? 'Foto' : 'Allegato')} · non più scaricabile, è sul telefono
+        </span>
+    );
+    if (!src || state === 'lost') return lost;
     if (a.kind === 'image' || a.kind === 'sticker') {
         return (
             <a href={src} target="_blank" rel="noreferrer" className="block">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={src} alt={a.fileName || 'Foto'} className={cn('rounded-lg object-cover', a.kind === 'sticker' ? 'h-28 w-28' : 'max-h-72 max-w-full')} loading="lazy" />
+                <img src={src} alt={a.fileName || 'Foto'} onError={() => void onBroken()} className={cn('rounded-lg object-cover', a.kind === 'sticker' ? 'h-28 w-28' : 'max-h-72 max-w-full', state === 'trying' && 'opacity-40')} loading="lazy" />
             </a>
         );
     }
@@ -178,6 +193,13 @@ export default function WhatsappInbox() {
         await updateDoc(doc(db, 'waConversations', selected.id), { assigneeId: value === NONE ? null : value }).catch(() => toast.error('Non sono riuscito a salvare.'));
     };
 
+    const recupera = async (messageId: string, index: number): Promise<string | null> => {
+        if (!selected) return null;
+        const res = await authFetch('/api/whatsapp/media', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ conversationId: selected.id, messageId, index }) });
+        const json = await res.json().catch(() => ({}));
+        return res.ok && json.url ? String(json.url) : null;
+    };
+
     const rinomina = async () => {
         if (!selected || renaming === null) return;
         const name = renaming.trim();
@@ -241,7 +263,7 @@ export default function WhatsappInbox() {
         }
     };
 
-    const aperta = selected ? canReplyFreely(selected.lastInboundAt) : false;
+    const aperta = selected ? canReplyFreely(selected.lastLiveInboundAt) : false;
 
     return (
         <div className="flex h-[100dvh] min-h-0 bg-[#F3F1EA]">
@@ -287,11 +309,11 @@ export default function WhatsappInbox() {
                                     <ClientMark client={clientObj} name={nameOf(c)} size={34} className="mt-0.5" />
                                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                                         <span className="flex items-baseline justify-between gap-2">
-                                            <span className={cn('truncate text-sm text-[#0F0F0D]', unread ? 'font-bold' : 'font-semibold')}>{nameOf(c)}</span>
+                                            <span className={cn('truncate text-[15px] text-[#0F0F0D]', unread ? 'font-bold' : 'font-semibold')}>{nameOf(c)}</span>
                                             <span className={cn('shrink-0 text-[11px]', unread ? 'font-semibold text-[#1F8A5B]' : 'text-[#77746B]')}>{listTime(c.lastMessageAt)}</span>
                                         </span>
                                         <span className="flex items-center justify-between gap-2">
-                                            <span className={cn('truncate text-[13px]', unread ? 'font-semibold text-[#0F0F0D]' : 'text-[#5A5850]')}>{c.lastDirection === 'out' ? 'Noi: ' : ''}{systemNote(c.lastMessagePreview) ? (/Reaction/i.test(c.lastMessagePreview || '') ? 'Reazione' : 'Messaggio non visibile') : (displayText(c.lastMessagePreview, /attached \(/i.test(c.lastMessagePreview || '')) || 'Allegato')}</span>
+                                            <span className={cn('truncate text-[14px]', unread ? 'font-semibold text-[#0F0F0D]' : 'text-[#5A5850]')}>{c.lastDirection === 'out' ? 'Noi: ' : ''}{systemNote(c.lastMessagePreview) ? (/Reaction/i.test(c.lastMessagePreview || '') ? 'Reazione' : 'Messaggio non visibile') : (displayText(c.lastMessagePreview, /attached \(/i.test(c.lastMessagePreview || '')) || 'Allegato')}</span>
                                             {unread && <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#1F8A5B]" aria-label="Non letta" />}
                                         </span>
                                         <span className="flex flex-wrap gap-1.5 pt-0.5">
@@ -362,7 +384,7 @@ export default function WhatsappInbox() {
                                         return (
                                             <div key={m.id} className="flex flex-col gap-2">
                                                 {showDay && <span className="mx-auto my-2 rounded-full bg-[#ECE9E1] px-3 py-1 text-[11px] font-semibold capitalize text-[#5A5850]">{day}</span>}
-                                                <p className={cn('max-w-[80%] text-[12px] italic text-[#77746B]', out ? 'self-end text-right' : 'self-start')}>{out ? 'Noi · ' : ''}{note} · {time(m.timestamp)}</p>
+                                                <p className={cn('max-w-[80%] text-[13px] italic text-[#77746B]', out ? 'self-end text-right' : 'self-start')}>{out ? 'Noi · ' : ''}{note} · {time(m.timestamp)}</p>
                                             </div>
                                         );
                                     }
@@ -371,20 +393,20 @@ export default function WhatsappInbox() {
                                         <div key={m.id} className="flex flex-col gap-2">
                                             {showDay && <span className="mx-auto my-2 rounded-full bg-[#ECE9E1] px-3 py-1 text-[11px] font-semibold capitalize text-[#5A5850]">{day}</span>}
                                             <div className={cn('relative flex max-w-[80%] flex-col gap-1.5 rounded-2xl px-3 py-2 shadow-[0_1px_0_rgba(15,15,13,0.06)]', out ? 'self-end rounded-br-md bg-[#FFF4C2]' : 'self-start rounded-bl-md bg-white', reazioni.length > 0 && 'mb-3')}>
-                                                {atts.map((a, j) => <Attachment key={j} a={a} />)}
+                                                {atts.map((a, j) => <Attachment key={j} a={a} recover={a.url ? undefined : () => recupera(m.id, j)} />)}
                                                 {text && (
-                                                    <p className="whitespace-pre-wrap break-words text-[14px] leading-snug text-[#0F0F0D]">
+                                                    <p className="whitespace-pre-wrap break-words text-[15.5px] leading-relaxed text-[#0F0F0D]">
                                                         {splitLinks(text).map((p, k) => p.href
                                                             ? <a key={k} href={p.href} target="_blank" rel="noopener noreferrer" className="font-medium text-[#2E63E8] underline underline-offset-2 hover:text-[#1D4ED8]">{p.text}</a>
                                                             : <span key={k}>{p.text}</span>)}
                                                     </p>
                                                 )}
-                                                <span className="flex items-center justify-end gap-1 text-[11px] text-[#77746B]">
+                                                <span className="flex items-center justify-end gap-1 text-[12px] text-[#77746B]">
                                                     {out && m.sentByName && <span>{m.sentByName.split(' ')[0]} ·</span>}
                                                     {time(m.timestamp)}
                                                     {out && <Ticks status={m.status} />}
                                                 </span>
-                                                {m.status === 'failed' && m.error && <span className="text-[11px] text-[#B3261E]">{m.error}</span>}
+                                                {m.status === 'failed' && <span className="text-[12px] text-[#B3261E]">{deliveryError(m.error)}</span>}
                                                 {reazioni.length > 0 && (
                                                     <span className={cn('absolute -bottom-3 rounded-full border border-[#DEDAD0] bg-white px-1.5 text-[13px] leading-5 shadow-sm', out ? 'right-2' : 'left-2')} title={[m.reactions?.in && 'Cliente', m.reactions?.out && 'Noi'].filter(Boolean).join(' e ')}>{reazioni.join(' ')}</span>
                                                 )}
@@ -424,7 +446,7 @@ export default function WhatsappInbox() {
                                             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void manda(); } }}
                                             onPaste={(e) => { const f = e.clipboardData.files?.[0]; if (f) { e.preventDefault(); scegliFile(f); } }}
                                             placeholder={file ? 'Aggiungi una didascalia (facoltativa)' : 'Scrivi una risposta (Invio per mandare, Maiusc+Invio per andare a capo)'} aria-label="Risposta"
-                                            className="min-h-[40px] flex-1 resize-none rounded-2xl border border-[#DEDAD0] bg-[#FAF9F5] px-4 py-2.5 text-[14px] text-[#0F0F0D] outline-none focus:border-[#0F0F0D]"
+                                            className="min-h-[44px] flex-1 resize-none rounded-2xl border border-[#DEDAD0] bg-[#FAF9F5] px-4 py-2.5 text-[15px] text-[#0F0F0D] outline-none focus:border-[#0F0F0D]"
                                         />
                                         <button type="submit" className={paperBtn.primary} disabled={(!testo.trim() && !file) || sending} aria-label="Manda">
                                             {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} Manda
@@ -433,7 +455,7 @@ export default function WhatsappInbox() {
                                 </form>
                             ) : (
                                 <p className="mx-auto max-w-3xl text-[13px] text-[#5A5850]">
-                                    Sono passate più di 24 ore dall&apos;ultimo messaggio del cliente: WhatsApp permette di scrivere solo con un modello approvato da Meta (arriva più avanti). Intanto puoi rispondere dal telefono, oppure aspettare che il cliente riscriva.
+                                    Da qui si può rispondere entro 24 ore da un messaggio del cliente arrivato da quando WhatsApp è collegato all&apos;Hub (i messaggi di prima, per WhatsApp, non contano). Oltre serve un modello approvato da Meta (arriva più avanti): intanto rispondi dal telefono, oppure aspetta che il cliente riscriva.
                                 </p>
                             )}
                         </footer>

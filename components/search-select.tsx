@@ -37,7 +37,7 @@ export const SearchSelect = React.forwardRef<HTMLButtonElement, {
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
                 <button
-                    ref={ref} id={id} type="button" role="combobox" aria-expanded={open} aria-invalid={rest['aria-invalid']} disabled={disabled}
+                    ref={ref} id={id} data-ui="field" type="button" role="combobox" aria-expanded={open} aria-invalid={rest['aria-invalid']} disabled={disabled}
                     className={cn(
                         'flex h-10 w-full items-center gap-2 rounded-full border border-input bg-background px-4 text-left text-sm transition-colors',
                         'hover:border-[#77746B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFD21F] focus-visible:ring-offset-1',

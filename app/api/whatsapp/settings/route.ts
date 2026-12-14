@@ -58,7 +58,13 @@ export async function POST(request: NextRequest) {
             const s = await getWaSettings();
             const apiKey = apiKeyOf(s);
             if (!apiKey) return NextResponse.json({ error: 'Prima salva la chiave API di Kapso.' }, { status: 400 });
-            const found = await listKapsoNumbers(apiKey);
+            // Il numero di prova (Sandbox) di Kapso non si collega: serve solo per le prove nella dashboard di Kapso
+            const all = await listKapsoNumbers(apiKey);
+            const found = all.filter((n) => !/sandbox/i.test(n.name));
+            for (const n of all.filter((x) => /sandbox/i.test(x.name))) {
+                const old = s.numbers?.[n.phoneNumberId];
+                if (old?.webhookId) await deleteKapsoWebhook(apiKey, n.phoneNumberId, old.webhookId);
+            }
             if (found.length === 0) return NextResponse.json({ error: 'Su Kapso non c\'è ancora nessun numero collegato. Per il numero di prova usa «Collega a mano».' }, { status: 400 });
             const numbers: Record<string, WaNumberSetting> = {};
             for (const n of found) {
@@ -68,6 +74,7 @@ export async function POST(request: NextRequest) {
                 const webhookId = await createKapsoWebhook(apiKey, n.phoneNumberId, webhookUrlFor(request), secret);
                 numbers[n.phoneNumberId] = { ...n, webhookId, secretEnc: sealSecret(secret), connectedAt: new Date().toISOString() };
             }
+            await saveWaSettings({ numbers: FieldValue.delete() });
             await saveWaSettings({ numbers });
             return NextResponse.json(await state(request));
         }
@@ -79,6 +86,8 @@ export async function POST(request: NextRequest) {
             const apiKey = apiKeyOf(s);
             if (!apiKey) return NextResponse.json({ error: 'Prima salva la chiave API di Kapso.' }, { status: 400 });
             const numbers = Object.values(s.numbers || {}).map((n) => n.phoneNumberId);
+            // Le chat tra i nostri numeri (es. col numero di prova di Kapso) non sono clienti: si saltano
+            const own = new Set(Object.values(s.numbers || {}).map((n) => n.display.replace(/\D/g, '')).concat(['56920403095']));
             const stop = Date.now() + 40_000;
             let i = body.cursor?.number ?? 0;
             let after = body.cursor?.after ?? null;
@@ -87,7 +96,7 @@ export async function POST(request: NextRequest) {
                 const page = await listKapsoMessages(apiKey, numbers[i], after || undefined);
                 for (const raw of page.data) {
                     const ev = historyMessageToEvent(raw, numbers[i]);
-                    if (!ev) continue;
+                    if (!ev || own.has(ev.contactPhone)) continue;
                     seen++;
                     if ((await saveWaEvent(ev, 0, { history: true })) === 'saved') saved++;
                 }
