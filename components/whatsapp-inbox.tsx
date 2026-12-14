@@ -12,7 +12,7 @@ import { SearchSelect } from '@/components/search-select';
 import { Segmented } from '@/components/filter-bar';
 import { paperBtn } from '@/components/paper';
 import { cn } from '@/lib/utils';
-import { canReplyFreely, dayLabel, displayText, formatPhone } from '@/lib/whatsapp/view';
+import { canReplyFreely, dayLabel, displayText, formatPhone, splitLinks } from '@/lib/whatsapp/view';
 
 interface Conv {
     id: string;
@@ -255,7 +255,13 @@ export default function WhatsappInbox() {
                                             {showDay && <span className="mx-auto my-2 rounded-full bg-[#ECE9E1] px-3 py-1 text-[11px] font-semibold capitalize text-[#5A5850]">{day}</span>}
                                             <div className={cn('flex max-w-[80%] flex-col gap-1.5 rounded-2xl px-3 py-2 shadow-[0_1px_0_rgba(15,15,13,0.06)]', out ? 'self-end rounded-br-md bg-[#FFF4C2]' : 'self-start rounded-bl-md bg-white')}>
                                                 {atts.map((a, j) => <Attachment key={j} a={a} />)}
-                                                {text && <p className="whitespace-pre-wrap break-words text-[14px] leading-snug text-[#0F0F0D]">{text}</p>}
+                                                {text && (
+                                                    <p className="whitespace-pre-wrap break-words text-[14px] leading-snug text-[#0F0F0D]">
+                                                        {splitLinks(text).map((p, k) => p.href
+                                                            ? <a key={k} href={p.href} target="_blank" rel="noopener noreferrer" className="font-medium text-[#2E63E8] underline underline-offset-2 hover:text-[#1D4ED8]">{p.text}</a>
+                                                            : <span key={k}>{p.text}</span>)}
+                                                    </p>
+                                                )}
                                                 <span className="flex items-center justify-end gap-1 text-[11px] text-[#77746B]">
                                                     {out && m.sentByName && <span>{m.sentByName.split(' ')[0]} ·</span>}
                                                     {time(m.timestamp)}

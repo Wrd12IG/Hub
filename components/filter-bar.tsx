@@ -19,7 +19,7 @@ export function Segmented({ options, value, onChange }: { options: { value: stri
         <span className="inline-flex h-9 items-center rounded-full border border-[#DEDAD0] bg-white p-0.5" role="group">
             {options.map((o) => (
                 <button key={o.value} type="button" onClick={() => onChange(o.value)} aria-pressed={value === o.value}
-                    className={cn('h-8 rounded-full px-3.5 text-[13px] font-semibold transition-colors focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#FFD21F]', value === o.value ? 'bg-[#0F0F0D] text-white' : 'text-[#5A5850] hover:text-[#0F0F0D]')}>
+                    className={cn('h-8 whitespace-nowrap rounded-full px-3.5 text-[13px] font-semibold transition-colors focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#FFD21F]', value === o.value ? 'bg-[#0F0F0D] text-white' : 'text-[#5A5850] hover:text-[#0F0F0D]')}>
                     {o.label}
                 </button>
             ))}

@@ -38,3 +38,21 @@ export function puoVedereInboxWhatsapp(role: string | null | undefined): boolean
     if (!role || STAFF_NON_AMMINISTRATORI_ESCLUSI.includes(role)) return false;
     return INBOX_PER_TUTTA_LA_SQUADRA || role === 'Amministratore';
 }
+
+/** Divide il testo in pezzi semplici e link (http/https o www.), per renderli cliccabili. */
+export function splitLinks(text: string): { text: string; href?: string }[] {
+    const out: { text: string; href?: string }[] = [];
+    const re = /\b(https?:\/\/[^\s<]+|www\.[^\s<]+)/gi;
+    let last = 0;
+    for (let m = re.exec(text); m; m = re.exec(text)) {
+        let url = m[0];
+        const trail = /[.,;:!?)\]»"']+$/.exec(url)?.[0] || ''; // la punteggiatura dopo il link non ne fa parte
+        url = url.slice(0, url.length - trail.length);
+        if (m.index > last) out.push({ text: text.slice(last, m.index) });
+        out.push({ text: url, href: /^https?:/i.test(url) ? url : `https://${url}` });
+        last = m.index + url.length;
+        re.lastIndex = last;
+    }
+    if (last < text.length) out.push({ text: text.slice(last) });
+    return out;
+}

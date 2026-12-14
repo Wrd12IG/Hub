@@ -126,3 +126,14 @@ describe('Inbox', () => {
         expect(puoVedereInboxWhatsapp(undefined)).toBe(false);
     });
 });
+
+import { splitLinks } from '@/lib/whatsapp/view';
+
+describe('link nei messaggi', () => {
+    it('rende cliccabili http e www, senza la punteggiatura finale', () => {
+        expect(splitLinks('Guarda https://www.wrdigital.it.')).toEqual([{ text: 'Guarda ' }, { text: 'https://www.wrdigital.it', href: 'https://www.wrdigital.it' }, { text: '.' }]);
+        expect(splitLinks('www.esempio.it/promo')).toEqual([{ text: 'www.esempio.it/promo', href: 'https://www.esempio.it/promo' }]);
+        expect(splitLinks('nessun link')).toEqual([{ text: 'nessun link' }]);
+        expect(splitLinks('a https://x.it/a e https://y.it/b?c=1')).toHaveLength(4);
+    });
+});
