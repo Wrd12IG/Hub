@@ -9,9 +9,27 @@
 /** Chiave in localStorage: '1' = nuova interfaccia su tutte le pagine staff. Assente = classica (tranne il Cruscotto). */
 export const NUOVA_INTERFACCIA_KEY = 'hub:nuova-interfaccia';
 
-/** L'interruttore «Nuova interfaccia ovunque» è acceso salvo che la persona l'abbia spento ('0' nel browser). */
+/**
+ * L'interruttore «Nuova interfaccia ovunque» non c'è più (dicembre 2026): tutto lo staff nel pilota vede sempre la nuova
+ * interfaccia, qualunque cosa sia rimasta salvata nel browser. Chi deve restare sulla classica ha `nuovaInterfaccia: false`.
+ */
 export function switchOnFromStorage(): boolean {
-    try { return window.localStorage.getItem(NUOVA_INTERFACCIA_KEY) !== '0'; } catch { return true; }
+    return true;
+}
+
+/**
+ * Le pagine classiche che hanno una gemella nuova: chi è nel pilota ci viene portato (link vecchi, segnalibri).
+ * «vista=classica» nell'indirizzo le lascia aperte.
+ */
+export function paginaNuovaPer(pathname: string, search = ''): string | null {
+    const q = new URLSearchParams(search);
+    if (q.get('vista') === 'classica') return null;
+    if (pathname === '/dashboard') return '/oggi';
+    if (pathname === '/editorial-plan') {
+        const client = q.get('client') || q.get('clientId');
+        return client ? `/contenuti?cliente=${encodeURIComponent(client)}` : '/contenuti';
+    }
+    return null;
 }
 
 /** Le pagine che hanno SOLO la nuova interfaccia, a prescindere dall'interruttore: sono nate dentro di lei. */
