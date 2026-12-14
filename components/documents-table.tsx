@@ -1,6 +1,7 @@
 
 'use client';
 
+import { FilterBar, PillSelect, ResetLink } from '@/components/filter-bar';
 import {
   Table,
   TableHeader,
@@ -19,14 +20,12 @@ import {
 } from '@/components/ui/card';
 import { deleteAttachment } from '@/lib/actions';
 import type { Task, Attachment, Client, Project, User, ActivityType } from '@/lib/data';
-import { Download, FileText, Trash2, Filter } from 'lucide-react';
+import { Download, FileText, Trash2 } from 'lucide-react';
 import { useState, useMemo, useEffect } from 'react';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { useLayoutData, useTaskHistory } from '@/app/(app)/layout-context';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Label } from '@/components/ui/label';
 import { displayAttachmentName } from '@/lib/attachment-name';
 import { SortButton, TableSearch, ariaSort, useTableSort } from '@/components/table-sort';
 
@@ -137,64 +136,23 @@ export function DocumentsTable() {
 
   return (
     <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2"><Filter className="h-5 w-5" />Filtri Archivio</CardTitle>
-          <CardDescription>Cerca tra i documenti utilizzando i filtri sottostanti.</CardDescription>
-        </CardHeader>
-        <CardContent className="grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-          <div>
-            <Label htmlFor="client-filter">Cliente</Label>
-            <Select value={filters.clientId} onValueChange={(v) => handleFilterChange('clientId', v)}>
-              <SelectTrigger id="client-filter"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Tutti i Clienti</SelectItem>
-                {[...clients].sort((a, b) => (a.name || '').localeCompare(b.name || '')).map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
-          <div>
-            <Label htmlFor="project-filter">Progetto</Label>
-            <Select value={filters.projectId} onValueChange={(v) => handleFilterChange('projectId', v)}>
-              <SelectTrigger id="project-filter"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Tutti i Progetti</SelectItem>
-                {[...projectsForFilter].sort((a, b) => (a.name || '').localeCompare(b.name || '')).map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
-          <div>
-            <Label htmlFor="user-filter">Utente</Label>
-            <Select value={filters.userId} onValueChange={(v) => handleFilterChange('userId', v)}>
-              <SelectTrigger id="user-filter"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Tutti gli Utenti</SelectItem>
-                {[...users].sort((a, b) => (a.name || '').localeCompare(b.name || '')).map(u => <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
-          <div>
-            <Label htmlFor="activity-filter">Attività</Label>
-            <Select value={filters.activityType} onValueChange={(v) => handleFilterChange('activityType', v)}>
-              <SelectTrigger id="activity-filter"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Tutte le Attività</SelectItem>
-                {[...activityTypes].sort((a, b) => (a.name || '').localeCompare(b.name || '')).map(a => <SelectItem key={a.id} value={a.name}>{a.name}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="flex items-end">
-            <Button variant="ghost" onClick={resetFilters} className="w-full">Pulisci Filtri</Button>
-          </div>
-        </CardContent>
-      </Card>
-
+      <FilterBar>
+        <PillSelect label="Cliente" value={filters.clientId} onChange={(v) => handleFilterChange('clientId', v || 'all')} allLabel="tutti"
+          options={[...clients].sort((a, b) => (a.name || '').localeCompare(b.name || '')).map(c => ({ value: c.id, label: c.name }))} />
+        <PillSelect label="Progetto" value={filters.projectId} onChange={(v) => handleFilterChange('projectId', v || 'all')} allLabel="tutti"
+          options={[...projectsForFilter].sort((a, b) => (a.name || '').localeCompare(b.name || '')).map(p => ({ value: p.id, label: p.name }))} />
+        <PillSelect label="Persona" value={filters.userId} onChange={(v) => handleFilterChange('userId', v || 'all')} allLabel="tutte"
+          options={[...users].sort((a, b) => (a.name || '').localeCompare(b.name || '')).map(u => ({ value: u.id, label: u.name }))} />
+        <PillSelect label="Attività" value={filters.activityType} onChange={(v) => handleFilterChange('activityType', v || 'all')} allLabel="tutte"
+          options={[...activityTypes].sort((a, b) => (a.name || '').localeCompare(b.name || '')).map(a => ({ value: a.name, label: a.name }))} />
+        {(filters.clientId !== 'all' || filters.projectId !== 'all' || filters.userId !== 'all' || filters.activityType !== 'all') && <ResetLink onClick={resetFilters} />}
+      </FilterBar>
 
       <Card>
         <CardHeader>
-          <CardTitle>Archivio Documenti</CardTitle>
+          <CardTitle>Archivio</CardTitle>
           <CardDescription>
-            {filteredAttachments.length} file trovati in base ai filtri applicati.
+            {filteredAttachments.length} {filteredAttachments.length === 1 ? 'file' : 'file'} con questi filtri.
           </CardDescription>
           <TableSearch className="pt-2" value={docSort.query} onChange={docSort.setQuery} placeholder="Cerca file, task o cliente" count={docSort.view.length} total={filteredAttachments.length} />
         </CardHeader>
@@ -203,9 +161,9 @@ export function DocumentsTable() {
             <TableHeader>
               <TableRow>
                 <TableHead className="w-[80px]">Tipo</TableHead>
-                <TableHead aria-sort={ariaSort(docSort.sort, 'name')}>{docHead('name', 'Nome File')}</TableHead>
+                <TableHead aria-sort={ariaSort(docSort.sort, 'name')}>{docHead('name', 'Nome file')}</TableHead>
                 <TableHead className="hidden sm:table-cell" aria-sort={ariaSort(docSort.sort, 'where')}>{docHead('where', 'Cliente · Task')}</TableHead>
-                <TableHead className="hidden md:table-cell" aria-sort={ariaSort(docSort.sort, 'date')}>{docHead('date', 'Data Caricamento')}</TableHead>
+                <TableHead className="hidden md:table-cell" aria-sort={ariaSort(docSort.sort, 'date')}>{docHead('date', 'Caricato il')}</TableHead>
                 <TableHead className="text-right">
                   <span className="sr-only">Azioni</span>
                 </TableHead>

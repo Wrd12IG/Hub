@@ -85,7 +85,7 @@ function DateSeparator({ date }: { date: Date }) {
 
   return (
     <div className="flex justify-center my-4">
-      <span className="bg-[#e1f2fb] dark:bg-slate-700 text-[#54656f] dark:text-slate-300 text-xs px-3 py-1 rounded-lg shadow-sm font-medium">
+      <span className="bg-[#ECE9E1] dark:bg-slate-700 text-[#5A5850] dark:text-slate-300 text-xs px-3 py-1 rounded-lg shadow-sm font-medium">
         {label}
       </span>
     </div>
@@ -129,10 +129,10 @@ function MessageBubble({
 
   // `readBy` non viene scritto da nessuna parte: due spunte «lette» sarebbero false. Finché non c'è il letto vero, una sola spunta = inviato.
   const StatusIcon = isRead ? CheckCheck : Check;
-  const statusColor = isRead ? "text-[#53bdeb]" : "text-[#667781] dark:text-[#8696a0]"; // WhatsApp blue/green for read
+  const statusColor = isRead ? "text-[#2E63E8]" : "text-[#77746B] dark:text-[#B8B5AC]"; // WhatsApp blue/green for read
   // Adjust: User asked for Green for read. WhatsApp uses Blue. I'll use Green as requested or Blue as standard?
   // User asked: "due spunte verdi letto". OK Green.
-  const statusClassName = isRead ? "text-green-500" : "text-[#667781] dark:text-[#8696a0]";
+  const statusClassName = isRead ? "text-green-500" : "text-[#77746B] dark:text-[#B8B5AC]";
 
   // Deleted message handling
   if (message.deleted) {
@@ -191,8 +191,8 @@ function MessageBubble({
         className={cn(
           "relative max-w-[65%] min-w-[80px] shadow-sm",
           isCurrentUser
-            ? "bg-[#d9fdd3] dark:bg-[#005c4b]"
-            : "bg-white dark:bg-[#202c33]",
+            ? "bg-[#FFF3C2] dark:bg-[#4A3D00]"
+            : "bg-white dark:bg-[#1C1C19]",
           // Rounded corners based on position in group
           isFirstInGroup && isLastInGroup && (isCurrentUser ? "rounded-2xl rounded-br-md" : "rounded-2xl rounded-bl-md"),
           isFirstInGroup && !isLastInGroup && (isCurrentUser ? "rounded-t-2xl rounded-l-2xl rounded-br-md" : "rounded-t-2xl rounded-r-2xl rounded-bl-md"),
@@ -206,8 +206,8 @@ function MessageBubble({
             className={cn(
               "absolute bottom-0 w-3 h-3",
               isCurrentUser
-                ? "-right-1.5 bg-[#d9fdd3] dark:bg-[#005c4b]"
-                : "-left-1.5 bg-white dark:bg-[#202c33]"
+                ? "-right-1.5 bg-[#FFF3C2] dark:bg-[#4A3D00]"
+                : "-left-1.5 bg-white dark:bg-[#1C1C19]"
             )}
             style={{
               clipPath: isCurrentUser
@@ -227,9 +227,9 @@ function MessageBubble({
 
           {/* Quoted Message (Reply) */}
           {message.replyTo && (
-            <div className="mb-1 rounded-md bg-black/5 dark:bg-white/5 border-l-4 border-[#25d366] p-2 bg-opacity-50">
-              <p className="text-xs font-bold text-[#25d366] mb-0.5">{message.replyTo.username || 'Utente'}</p>
-              <p className="text-xs text-[#111b21] dark:text-[#e9edef] truncate line-clamp-2 opacity-80">{message.replyTo.text}</p>
+            <div className="mb-1 rounded-md bg-black/5 dark:bg-white/5 border-l-4 border-[#FFD21F] p-2 bg-opacity-50">
+              <p className="text-xs font-bold text-[#8A6A00] mb-0.5">{message.replyTo.username || 'Utente'}</p>
+              <p className="text-xs text-[#0F0F0D] dark:text-[#F3F1EA] truncate line-clamp-2 opacity-80">{message.replyTo.text}</p>
             </div>
           )}
 
@@ -250,7 +250,7 @@ function MessageBubble({
 
           {/* Message text */}
           {message.text && (
-            <p className="text-sm text-[#111b21] dark:text-[#e9edef] whitespace-pre-wrap break-words pr-14">
+            <p className="text-sm text-[#0F0F0D] dark:text-[#F3F1EA] whitespace-pre-wrap break-words pr-14">
               {message.text}
             </p>
           )}
@@ -266,7 +266,7 @@ function MessageBubble({
                   rel="noopener noreferrer"
                   className="flex items-center gap-2 p-2 rounded-lg bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 transition"
                 >
-                  <FileIcon className="h-4 w-4 text-[#54656f]" />
+                  <FileIcon className="h-4 w-4 text-[#5A5850]" />
                   <span className="text-sm truncate">{att.filename}</span>
                 </a>
               ))}
@@ -278,8 +278,8 @@ function MessageBubble({
             "flex items-center gap-1 justify-end mt-1",
             message.text ? "" : ""
           )}>
-            {message.isEdited && <span className="text-xs text-[#667781] dark:text-[#8696a0] italic mr-1">modificato</span>}
-            <span className="text-xs text-[#667781] dark:text-[#8696a0]">
+            {message.isEdited && <span className="text-xs text-[#77746B] dark:text-[#B8B5AC] italic mr-1">modificato</span>}
+            <span className="text-xs text-[#77746B] dark:text-[#B8B5AC]">
               {time}
             </span>
             {isCurrentUser && (
@@ -313,7 +313,7 @@ function MessageBubble({
         <Popover>
           <PopoverTrigger asChild>
             <button className="p-1 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition">
-              <Smile className="h-4 w-4 text-[#54656f]" />
+              <Smile className="h-4 w-4 text-[#5A5850]" />
             </button>
           </PopoverTrigger>
           <PopoverContent className="w-auto p-1 border-0" side="top">
@@ -335,14 +335,14 @@ function MessageBubble({
           onClick={onReply}
           title="Rispondi"
         >
-          <MessageCircleReply className="h-4 w-4 text-[#54656f]" />
+          <MessageCircleReply className="h-4 w-4 text-[#5A5850]" />
         </button>
 
         {isCurrentUser && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button className="p-1 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition">
-                <MoreVertical className="h-4 w-4 text-[#54656f]" />
+                <MoreVertical className="h-4 w-4 text-[#5A5850]" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align={isCurrentUser ? "end" : "start"}>
@@ -774,11 +774,11 @@ function ChatPageContent({ queryClient }: { queryClient: QueryClient }) {
 
 
   return (
-    <div className="flex h-full flex-1 bg-[#f0f2f5] dark:bg-[#111b21]">
+    <div className="flex h-full flex-1 bg-[#F3F1EA] dark:bg-[#0F0F0D]">
       {/* Sidebar */}
-      <div className="w-[350px] flex-shrink-0 border-r border-[#e9edef] dark:border-[#222d34] bg-white dark:bg-[#111b21] flex flex-col">
+      <div className="w-[350px] flex-shrink-0 border-r border-[#ECE9E1] dark:border-[#2A2A26] bg-white dark:bg-[#0F0F0D] flex flex-col">
         {/* Sidebar Header */}
-        <div className="h-14 px-4 flex items-center justify-between bg-[#f0f2f5] dark:bg-[#202c33]">
+        <div className="h-14 px-4 flex items-center justify-between bg-[#F3F1EA] dark:bg-[#1C1C19]">
           <div className="flex items-center gap-3">
             {currentUser && (
               <Avatar className="h-10 w-10">
@@ -791,47 +791,47 @@ function ChatPageContent({ queryClient }: { queryClient: QueryClient }) {
           <div className="flex items-center gap-2">
             <Popover>
               <PopoverTrigger asChild>
-                <Button variant="ghost" size="icon" className="rounded-full text-[#54656f] hover:bg-[#e9edef] dark:hover:bg-[#374248]">
+                <Button variant="ghost" size="icon" className="rounded-full text-[#5A5850] hover:bg-[#ECE9E1] dark:hover:bg-[#2A2A26]">
                   <Plus className="h-5 w-5" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-56 p-1" align="start">
                 <button
-                  className="flex items-center gap-3 w-full px-3 py-2 text-sm text-left rounded-md hover:bg-[#f0f2f5] dark:hover:bg-[#202c33] transition"
+                  className="flex items-center gap-3 w-full px-3 py-2 text-sm text-left rounded-md hover:bg-[#F3F1EA] dark:hover:bg-[#1C1C19] transition"
                   onClick={() => setShowNewChatDialog(true)}
                 >
-                  <UserIcon className="h-4 w-4 text-[#54656f]" />
+                  <UserIcon className="h-4 w-4 text-[#5A5850]" />
                   <span>Nuova chat diretta</span>
                 </button>
                 <button
-                  className="flex items-center gap-3 w-full px-3 py-2 text-sm text-left rounded-md hover:bg-[#f0f2f5] dark:hover:bg-[#202c33] transition"
+                  className="flex items-center gap-3 w-full px-3 py-2 text-sm text-left rounded-md hover:bg-[#F3F1EA] dark:hover:bg-[#1C1C19] transition"
                   onClick={() => setShowGroupDialog(true)}
                 >
-                  <Users className="h-4 w-4 text-[#54656f]" />
+                  <Users className="h-4 w-4 text-[#5A5850]" />
                   <span>Nuovo gruppo</span>
                 </button>
                 <button
-                  className="flex items-center gap-3 w-full px-3 py-2 text-sm text-left rounded-md hover:bg-[#f0f2f5] dark:hover:bg-[#202c33] transition"
+                  className="flex items-center gap-3 w-full px-3 py-2 text-sm text-left rounded-md hover:bg-[#F3F1EA] dark:hover:bg-[#1C1C19] transition"
                   onClick={() => setShowClientChannelDialog(true)}
                 >
-                  <Building2 className="h-4 w-4 text-[#54656f]" />
+                  <Building2 className="h-4 w-4 text-[#5A5850]" />
                   <span>Chat cliente</span>
                 </button>
               </PopoverContent>
             </Popover>
-            <Button variant="ghost" size="icon" className="rounded-full text-[#54656f] hover:bg-[#e9edef] dark:hover:bg-[#374248]">
+            <Button variant="ghost" size="icon" className="rounded-full text-[#5A5850] hover:bg-[#ECE9E1] dark:hover:bg-[#2A2A26]">
               <MoreVertical className="h-5 w-5" />
             </Button>
           </div>
         </div>
 
         {/* Search */}
-        <div className="p-2 bg-white dark:bg-[#111b21]">
+        <div className="p-2 bg-white dark:bg-[#0F0F0D]">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#54656f]" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#5A5850]" />
             <Input
               placeholder="Cerca o inizia una nuova chat"
-              className="pl-10 bg-[#f0f2f5] dark:bg-[#202c33] border-0 rounded-lg h-9 text-sm"
+              className="pl-10 bg-[#F3F1EA] dark:bg-[#1C1C19] border-0 rounded-lg h-9 text-sm"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -859,8 +859,8 @@ function ChatPageContent({ queryClient }: { queryClient: QueryClient }) {
                   className={cn(
                     "flex items-center gap-3 px-3 py-3 cursor-pointer transition-colors",
                     isSelected
-                      ? "bg-[#f0f2f5] dark:bg-[#2a3942]"
-                      : "hover:bg-[#f5f6f6] dark:hover:bg-[#202c33]"
+                      ? "bg-[#F3F1EA] dark:bg-[#2A2A26]"
+                      : "hover:bg-[#FAF9F5] dark:hover:bg-[#1C1C19]"
                   )}
                   onClick={() => handleConversationSelect(conv.id)}
                 >
@@ -872,24 +872,24 @@ function ChatPageContent({ queryClient }: { queryClient: QueryClient }) {
                       {getConversationDisplayName(conv).split(' ').map(n => n[0]).join('').slice(0, 2)}
                     </AvatarFallback>
                   </Avatar>
-                  <div className="flex-1 min-w-0 border-b border-[#e9edef] dark:border-[#222d34] py-1">
+                  <div className="flex-1 min-w-0 border-b border-[#ECE9E1] dark:border-[#2A2A26] py-1">
                     <div className="flex justify-between items-center">
-                      <span className="font-medium text-[#111b21] dark:text-[#e9edef] truncate">
+                      <span className="font-medium text-[#0F0F0D] dark:text-[#F3F1EA] truncate">
                         {getConversationDisplayName(conv)}
                       </span>
                       <span className={cn(
                         "text-xs flex-shrink-0 ml-2",
-                        unreadCount > 0 ? "text-[#25d366]" : "text-[#667781] dark:text-[#8696a0]"
+                        unreadCount > 0 ? "text-[#8A6A00]" : "text-[#77746B] dark:text-[#B8B5AC]"
                       )}>
                         {formatTime(conv.lastMessage?.timestamp)}
                       </span>
                     </div>
                     <div className="flex justify-between items-center mt-0.5">
-                      <p className="text-sm text-[#667781] dark:text-[#8696a0] truncate">
+                      <p className="text-sm text-[#77746B] dark:text-[#B8B5AC] truncate">
                         {conv.lastMessage?.text || 'Nessun messaggio'}
                       </p>
                       {unreadCount > 0 && (
-                        <span className="ml-2 px-1.5 min-w-[20px] h-5 flex items-center justify-center bg-[#25d366] text-white text-xs rounded-full">
+                        <span className="ml-2 px-1.5 min-w-[20px] h-5 flex items-center justify-center bg-[#FFD21F] text-[#0F0F0D] text-xs rounded-full">
                           {unreadCount}
                         </span>
                       )}
@@ -906,7 +906,7 @@ function ChatPageContent({ queryClient }: { queryClient: QueryClient }) {
         {selectedConversationId && selectedConversation ? (
           <>
             {/* Chat Header */}
-            <div className="h-14 px-4 flex items-center justify-between bg-[#f0f2f5] dark:bg-[#202c33] border-b border-[#e9edef] dark:border-[#222d34]">
+            <div className="h-14 px-4 flex items-center justify-between bg-[#F3F1EA] dark:bg-[#1C1C19] border-b border-[#ECE9E1] dark:border-[#2A2A26]">
               <div className="flex items-center gap-3">
                 {(() => {
                   const otherUser = getOtherUser(selectedConversation);
@@ -921,7 +921,7 @@ function ChatPageContent({ queryClient }: { queryClient: QueryClient }) {
                         </AvatarFallback>
                       </Avatar>
                       <div>
-                        <h3 className="font-medium text-[#111b21] dark:text-[#e9edef]">
+                        <h3 className="font-medium text-[#0F0F0D] dark:text-[#F3F1EA]">
                           {getConversationDisplayName(selectedConversation)}
                         </h3>
                       </div>
@@ -930,13 +930,13 @@ function ChatPageContent({ queryClient }: { queryClient: QueryClient }) {
                 })()}
               </div>
               <div className="flex items-center gap-1">
-                <Button variant="ghost" size="icon" className="rounded-full text-[#54656f]">
+                <Button variant="ghost" size="icon" className="rounded-full text-[#5A5850]">
                   <Search className="h-5 w-5" />
                 </Button>
 
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="rounded-full text-[#54656f]">
+                    <Button variant="ghost" size="icon" className="rounded-full text-[#5A5850]">
                       <MoreVertical className="h-5 w-5" />
                     </Button>
                   </DropdownMenuTrigger>
@@ -963,7 +963,7 @@ function ChatPageContent({ queryClient }: { queryClient: QueryClient }) {
             >
               {isLoadingMessages ? (
                 <div className="flex justify-center items-center h-full">
-                  <Loader2 className="h-8 w-8 animate-spin text-[#25d366]" />
+                  <Loader2 className="h-8 w-8 animate-spin text-[#8A6A00]" />
                 </div>
               ) : (
                 <>
@@ -1004,15 +1004,15 @@ function ChatPageContent({ queryClient }: { queryClient: QueryClient }) {
             </div>
 
             {/* Input Area */}
-            <div className="px-4 py-3 bg-[#f0f2f5] dark:bg-[#202c33]">
+            <div className="px-4 py-3 bg-[#F3F1EA] dark:bg-[#1C1C19]">
               {/* Reply/Edit Banner */}
               {(replyingTo || editingMessage) && (
-                <div className="flex items-center justify-between bg-white dark:bg-[#2a3942] p-2 rounded-t-lg border-b border-gray-200 dark:border-gray-700 mb-1">
-                  <div className={cn("flex flex-col border-l-4 pl-2", editingMessage ? "border-blue-500" : "border-[#25d366]")}>
-                    <span className={cn("text-xs font-bold", editingMessage ? "text-blue-500" : "text-[#25d366]")}>
+                <div className="flex items-center justify-between bg-white dark:bg-[#2A2A26] p-2 rounded-t-lg border-b border-gray-200 dark:border-gray-700 mb-1">
+                  <div className={cn("flex flex-col border-l-4 pl-2", editingMessage ? "border-blue-500" : "border-[#FFD21F]")}>
+                    <span className={cn("text-xs font-bold", editingMessage ? "text-blue-500" : "text-[#8A6A00]")}>
                       {editingMessage ? 'Modifica messaggio' : `Rispondi a ${replyingTo?.userId ? usersById[replyingTo.userId]?.name : 'Utente'}`}
                     </span>
-                    <span className="text-xs truncate text-[#54656f] dark:text-[#8696a0] max-w-[300px]">
+                    <span className="text-xs truncate text-[#5A5850] dark:text-[#B8B5AC] max-w-[300px]">
                       {editingMessage ? editingMessage.text : replyingTo?.text}
                     </span>
                   </div>
@@ -1026,15 +1026,15 @@ function ChatPageContent({ queryClient }: { queryClient: QueryClient }) {
               {filesToUpload.length > 0 && (
                 <div className="mb-2 flex flex-wrap gap-2">
                   {filesToUpload.map((file, index) => (
-                    <div key={index} className="flex items-center gap-2 bg-white dark:bg-[#2a3942] rounded-lg p-2 pr-3">
+                    <div key={index} className="flex items-center gap-2 bg-white dark:bg-[#2A2A26] rounded-lg p-2 pr-3">
                       {file.type.startsWith('image/') ? (
                         <img src={URL.createObjectURL(file)} alt="" className="h-10 w-10 object-cover rounded" />
                       ) : (
-                        <FileIcon className="h-5 w-5 text-[#54656f]" />
+                        <FileIcon className="h-5 w-5 text-[#5A5850]" />
                       )}
                       <span className="text-sm truncate max-w-[100px]">{file.name}</span>
                       <button onClick={() => setFilesToUpload(prev => prev.filter((_, i) => i !== index))}>
-                        <X className="h-4 w-4 text-[#54656f] hover:text-red-500" />
+                        <X className="h-4 w-4 text-[#5A5850] hover:text-red-500" />
                       </button>
                     </div>
                   ))}
@@ -1057,14 +1057,14 @@ function ChatPageContent({ queryClient }: { queryClient: QueryClient }) {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="rounded-full text-[#54656f] hover:text-[#54656f] hover:bg-[#e9edef] dark:hover:bg-[#374248] flex-shrink-0"
+                  className="rounded-full text-[#5A5850] hover:text-[#5A5850] hover:bg-[#ECE9E1] dark:hover:bg-[#2A2A26] flex-shrink-0"
                   onClick={() => fileInputRef.current?.click()}
                 >
                   <Plus className="h-6 w-6" />
                 </Button>
 
                 {/* Input container with rounded pill shape */}
-                <div className="flex-1 flex items-center gap-2 bg-white dark:bg-[#2a3942] rounded-full px-4 py-2 shadow-sm">
+                <div className="flex-1 flex items-center gap-2 bg-white dark:bg-[#2A2A26] rounded-full px-4 py-2 shadow-sm">
                   <Input
                     type="text"
                     placeholder="Scrivi un messaggio"
@@ -1076,7 +1076,7 @@ function ChatPageContent({ queryClient }: { queryClient: QueryClient }) {
 
                   <Popover>
                     <PopoverTrigger asChild>
-                      <button className="text-[#54656f] hover:text-[#25d366] transition flex-shrink-0">
+                      <button className="text-[#5A5850] hover:text-[#8A6A00] transition flex-shrink-0">
                         <Smile className="h-5 w-5" />
                       </button>
                     </PopoverTrigger>
@@ -1090,7 +1090,7 @@ function ChatPageContent({ queryClient }: { queryClient: QueryClient }) {
                 {/* Send button */}
                 <Button
                   size="icon"
-                  className="rounded-full bg-[#00a884] hover:bg-[#008f72] h-10 w-10 flex-shrink-0"
+                  className="rounded-full bg-[#0F0F0D] text-white hover:bg-[#2A2A26] h-10 w-10 flex-shrink-0"
                   onClick={handleSendMessage}
                   disabled={sendMessageMutation.isPending || isUploading || (!messageText.trim() && filesToUpload.length === 0)}
                 >
@@ -1104,19 +1104,13 @@ function ChatPageContent({ queryClient }: { queryClient: QueryClient }) {
           </>
         ) : (
           /* Empty State */
-          <div className="flex-1 flex items-center justify-center bg-[#f0f2f5] dark:bg-[#222e35]">
+          <div className="flex-1 flex items-center justify-center bg-[#F3F1EA] dark:bg-[#1C1C19]">
             <div className="text-center max-w-md px-8">
-              <div className="w-64 h-64 mx-auto mb-6 relative">
-                <svg viewBox="0 0 303 172" className="w-full h-full text-[#8696a0] opacity-20">
-                  <path fill="currentColor" d="M229.565 160.229c32.647-26.09 54.922-64.903 56.04-108.935 0.205-8.125-5.973-14.983-14.098-15.188-0.345-0.009-0.692-0.009-1.037 0.002-17.37 0.475-35.145 5.093-50.596 13.465-0.696 0.378-1.406 0.753-2.128 1.123-29.752 15.209-71.631 16.393-102.926 2.907-18.399-7.93-37.689-11.926-57.336-11.885-4.085 0.009-7.394 3.313-7.404 7.398-0.007 2.614 1.358 5.034 3.612 6.408 4.667 2.847 9.009 6.223 12.93 10.08 32.132 31.584 40.588 80.251 21.29 122.414-3.549 7.752 0.193 16.899 8.361 20.441 19.478 8.446 40.476 12.715 62.434 12.715 29.158 0 57.128-7.783 81.427-22.402l0.062-0.037c6.445-4.021 12.478-8.599 18.005-13.673 5.05-4.635 5.391-12.465 0.756-17.515z" />
-                  <circle fill="currentColor" cx="126" cy="81" r="22" />
-                </svg>
-              </div>
-              <h2 className="text-3xl font-light text-[#41525d] dark:text-[#e9edef] mb-4">
-                W[r]Digital Chat
+              <h2 className="mb-2 text-[22px] font-semibold tracking-tight text-[#0F0F0D] dark:text-[#F3F1EA]">
+                Scegli una conversazione
               </h2>
-              <p className="text-sm text-[#667781] dark:text-[#8696a0]">
-                Invia e ricevi messaggi con il tuo team. Seleziona una conversazione dalla barra laterale o iniziane una nuova.
+              <p className="text-sm text-[#77746B] dark:text-[#B8B5AC]">
+                Apri una chat dall'elenco a sinistra o iniziane una nuova con una persona o un gruppo.
               </p>
             </div>
           </div>
@@ -1234,7 +1228,7 @@ function ChatPageContent({ queryClient }: { queryClient: QueryClient }) {
                           key={user.id}
                           className={cn(
                             "flex items-center gap-3 w-full p-2 rounded-lg transition text-left",
-                            isSelected ? "bg-[#25d366]/10 border border-[#25d366]" : "hover:bg-muted"
+                            isSelected ? "bg-[#FFD21F]/10 border border-[#FFD21F]" : "hover:bg-muted"
                           )}
                           onClick={() => {
                             if (isSelected) {
@@ -1250,7 +1244,7 @@ function ChatPageContent({ queryClient }: { queryClient: QueryClient }) {
                             </AvatarFallback>
                           </Avatar>
                           <span className="flex-1 text-sm">{user.name}</span>
-                          {isSelected && <Check className="h-4 w-4 text-[#25d366]" />}
+                          {isSelected && <Check className="h-4 w-4 text-[#8A6A00]" />}
                         </button>
                       );
                     })}
@@ -1263,7 +1257,7 @@ function ChatPageContent({ queryClient }: { queryClient: QueryClient }) {
                 Annulla
               </Button>
               <Button
-                className="flex-1 bg-[#25d366] hover:bg-[#1da851]"
+                className="flex-1 bg-[#FFD21F] text-[#0F0F0D] hover:bg-[#F5C400]"
                 onClick={handleCreateGroup}
                 disabled={isCreatingGroup || !groupName.trim() || selectedGroupMembers.length === 0}
               >
@@ -1397,9 +1391,9 @@ export default function ChatPage() {
 
 function ChatSkeleton() {
   return (
-    <div className="flex h-full flex-1 bg-[#f0f2f5] dark:bg-[#111b21]">
-      <div className="w-[350px] flex-shrink-0 border-r border-[#e9edef] dark:border-[#222d34] bg-white dark:bg-[#111b21]">
-        <div className="h-14 px-4 flex items-center bg-[#f0f2f5] dark:bg-[#202c33]">
+    <div className="flex h-full flex-1 bg-[#F3F1EA] dark:bg-[#0F0F0D]">
+      <div className="w-[350px] flex-shrink-0 border-r border-[#ECE9E1] dark:border-[#2A2A26] bg-white dark:bg-[#0F0F0D]">
+        <div className="h-14 px-4 flex items-center bg-[#F3F1EA] dark:bg-[#1C1C19]">
           <Skeleton className="h-10 w-10 rounded-full" />
         </div>
         <div className="p-2">
@@ -1417,8 +1411,8 @@ function ChatSkeleton() {
           ))}
         </div>
       </div>
-      <div className="flex-1 flex items-center justify-center bg-[#f0f2f5] dark:bg-[#222e35]">
-        <Loader2 className="h-8 w-8 animate-spin text-[#25d366]" />
+      <div className="flex-1 flex items-center justify-center bg-[#F3F1EA] dark:bg-[#1C1C19]">
+        <Loader2 className="h-8 w-8 animate-spin text-[#8A6A00]" />
       </div>
     </div>
   );

@@ -283,7 +283,7 @@ export default function AdminCompanyCosts({ users }: AdminCompanyCostsProps) {
                             </CardContent>
                         </Card>
 
-                        <Card className="bg-blue-500/5 border-blue-500/20">
+                        <Card className="bg-[#FAF9F5]">
                             <CardContent className="pt-4">
                                 <div className="text-sm text-muted-foreground">Totale Annuale</div>
                                 <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">

@@ -1,5 +1,6 @@
 'use client';
 
+import { PaperHeader } from '@/components/paper';
 import {
     Card,
     CardContent,
@@ -797,38 +798,33 @@ function AdminPageContent() {
     }
 
     return (
-        <div className="space-y-6">
-            <div>
-                <h1 className="text-3xl font-bold font-headline">
-                    Pannello di Amministrazione
-                </h1>
-                <p className="text-muted-foreground">
-                    Persone e accessi, regole di lavoro, costi, comunicazioni e aspetto dell&apos;app.
-                </p>
-            </div>
+        <div className="mx-auto flex w-full max-w-[1520px] flex-col gap-6">
+            <PaperHeader
+                eyebrow="Admin"
+                title="Impostazioni dell'Hub"
+                description="Persone e accessi, regole di lavoro, costi, comunicazioni e aspetto dell'app."
+            />
 
-            <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-                <TabsList className="h-auto flex-col items-stretch gap-3 bg-transparent p-0">
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="grid items-start gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
+                {/* Indice a sinistra, diviso per area: la scelta attiva è una pillola nera come nelle barre delle pagine nuove */}
+                <TabsList className="h-auto flex-col items-stretch gap-4 rounded-none bg-transparent p-0 lg:sticky lg:top-6">
                     {ADMIN_GROUPS.map((group) => (
-                        <div key={group.label} className="flex flex-wrap items-center gap-2">
-                            <span className="w-full text-[11px] font-semibold uppercase tracking-wider text-muted-foreground sm:w-36">{group.label}</span>
-                            {group.tabs.map(({ value, label, Icon, color }) => (
-                                <TabsTrigger key={value} value={value} className="border border-input bg-background hover:bg-accent hover:text-accent-foreground data-[state=active]:border-primary data-[state=active]:border-2 data-[state=active]:shadow-md transition-all flex items-center gap-1.5"><Icon className={`h-4 w-4 ${color}`} /> {label}</TabsTrigger>
+                        <div key={group.label} className="flex flex-col gap-0.5">
+                            <span className="px-3 pb-1 text-[12px] text-[#77746B]">{group.label}</span>
+                            {group.tabs.map(({ value, label }) => (
+                                <TabsTrigger key={value} value={value} className="h-8 justify-start rounded-full px-3 text-[13px] font-semibold text-[#5A5850] shadow-none hover:bg-[#ECE9E1] hover:text-[#0F0F0D] data-[state=active]:bg-[#0F0F0D] data-[state=active]:text-white data-[state=active]:shadow-none">{label}</TabsTrigger>
                             ))}
-                            {/* Collegamento a una pagina a parte (non è una scheda): stesso aspetto, solo amministratori. */}
+                            {/* Collegamenti a pagine a parte (non sono schede): stesso aspetto, solo amministratori. */}
                             {group.label === 'Persone e accessi' && currentUser?.role === 'Amministratore' && (
-                                <Link href="/admin/assegnazioni" className="inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 border border-input bg-background hover:bg-accent hover:text-accent-foreground gap-1.5">
-                                    <UserCog className="h-4 w-4 text-orange-400" /> Assegnazioni
-                                </Link>
+                                <Link href="/admin/assegnazioni" className="inline-flex h-8 w-full items-center rounded-full px-3 text-[13px] font-semibold text-[#5A5850] transition-colors hover:bg-[#ECE9E1] hover:text-[#0F0F0D]">Assegnazioni</Link>
                             )}
                             {group.label === 'Azienda' && currentUser?.role === 'Amministratore' && (
-                                <Link href="/admin/report-mensile" className="inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 border border-input bg-background hover:bg-accent hover:text-accent-foreground gap-1.5">
-                                    <Mail className="h-4 w-4 text-sky-400" /> Mail mensile KPI
-                                </Link>
+                                <Link href="/admin/report-mensile" className="inline-flex h-8 w-full items-center rounded-full px-3 text-[13px] font-semibold text-[#5A5850] transition-colors hover:bg-[#ECE9E1] hover:text-[#0F0F0D]">Mail mensile KPI</Link>
                             )}
                         </div>
                     ))}
                 </TabsList>
+                <div className="min-w-0">
 
                 <TabsContent value="users">
                     <Card>
@@ -876,14 +872,9 @@ function AdminPageContent() {
                                                 </TableCell>
                                                 <TableCell className="hidden md:table-cell">{user.role}</TableCell>
                                                 <TableCell className="hidden md:table-cell">
-                                                    <Badge
-                                                        variant={user.status === 'Attivo' ? 'default' : 'secondary'}
-                                                        className={
-                                                            user.status === 'Attivo' ? 'bg-green-500' : 'bg-red-500'
-                                                        }
-                                                    >
-                                                        {user.status}
-                                                    </Badge>
+                                                    <span className={user.status === 'Attivo' ? 'inline-flex items-center gap-1.5 rounded-full bg-[#EEF8F2] px-2.5 py-0.5 text-[12px] font-semibold text-[#1F8A5B]' : 'inline-flex items-center gap-1.5 rounded-full bg-[#FBEFEB] px-2.5 py-0.5 text-[12px] font-semibold text-[#C4442A]'}>
+                                                        <span className="h-1.5 w-1.5 rounded-full bg-current" />{user.status}
+                                                    </span>
                                                 </TableCell>
                                                 <TableCell className="text-right">
                                                     <DropdownMenu>
@@ -1424,7 +1415,7 @@ function AdminPageContent() {
                 <TabsContent value="company_costs">
                     <div className="space-y-10">
                         <section>
-                            <h2 className="mb-3 text-xl font-semibold tracking-tight">Costi fissi</h2>
+                            <h2 className="mb-3 text-base font-semibold">Costi fissi</h2>
                             <AdminCompanyCosts users={users} />
                         </section>
                         <AdminClientCosts />
@@ -1435,6 +1426,7 @@ function AdminPageContent() {
                 <TabsContent value="site_icons">
                     <AdminSiteIcons />
                 </TabsContent>
+                </div>
             </Tabs>
 
 

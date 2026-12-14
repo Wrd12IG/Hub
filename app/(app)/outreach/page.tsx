@@ -7,6 +7,7 @@ import { useAuthFetch } from '@/hooks/useAuthFetch'
 import { useLayoutData } from '@/app/(app)/layout-context'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { btn, type Overview } from './shared'
+import { PaperPage, PaperHeader } from '@/components/paper'
 import { MAX_BATCH } from '@/lib/outreach-exclusions'
 import { OutboxTab } from './outbox-tab'
 import { RepliesTab } from './replies-tab'
@@ -143,13 +144,12 @@ export default function OutreachPage() {
   const goToDraft = (id: string) => { setTab('email'); setOpenId(id); setTimeout(() => document.getElementById(`email-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50) }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Outreach</h1>
-          <p className="text-sm text-muted-foreground">Prospezione via email con Sellbird. Nulla parte senza la tua approvazione.</p>
-        </div>
-        <div className="flex gap-2">
+    <PaperPage wide={false}>
+      <PaperHeader
+        eyebrow="Report · Outreach"
+        title={toReview > 0 ? `${toReview} ${toReview === 1 ? 'email da approvare' : 'email da approvare'}` : 'Nessuna email da approvare'}
+        description="Prospezione via email con Sellbird. Nulla parte senza la tua approvazione."
+        actions={<>
           {data?.meta && (
             <button className={btn} onClick={toggleSending} disabled={busy === 'sending' || !!sendingCommand}>
               {paused === null ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
@@ -159,18 +159,18 @@ export default function OutreachPage() {
           <button className={btn} onClick={() => load()} disabled={loading}>
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />} Aggiorna
           </button>
-        </div>
-      </div>
+        </>}
+      />
 
       {stale && (
-        <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+        <div className="rounded-[14px] border border-[#F2DFA0] bg-[#FFF6D6] px-5 py-3 text-sm text-[#5C4700]">
           {minutes === null
             ? 'Sellbird non ha mai sincronizzato. Controlla che il ponte sia acceso sul server di Sellbird.'
             : `Ultima sincronizzazione ${minutes} minuti fa: Sellbird o il ponte potrebbero essere fermi. Le decisioni restano in coda finché non riparte.`}
         </div>
       )}
       {paused !== null && (
-        <div className="rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-sm">
+        <div className="rounded-[14px] border border-[#F0C9BE] bg-[#FBEFEB] px-5 py-3 text-sm text-[#8A2E1A]">
           Gli invii sono <strong>in pausa</strong> ({paused}). Le email approvate non partono finché non riprendi.
         </div>
       )}
@@ -209,6 +209,6 @@ export default function OutreachPage() {
           <PipelineTab stats={data?.meta?.stats ?? null} />
         </TabsContent>
       </Tabs>
-    </div>
+    </PaperPage>
   )
 }

@@ -1,7 +1,9 @@
 'use client';
 
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent } from '@/components/ui/tabs';
+import { PaperPage, PaperHeader } from '@/components/paper';
+import { Segmented } from '@/components/filter-bar';
 import { DocumentsTable } from '@/components/documents-table';
 import { AssetsGallery } from '@/components/assets-gallery';
 
@@ -19,19 +21,17 @@ export function DocumentsHub() {
     };
 
     return (
-        <div className="space-y-6">
-            <div>
-                <h1 className="text-3xl font-bold font-headline">Documenti e Media</h1>
-                <p className="text-muted-foreground">Tutti gli allegati dei task, come archivio con filtri o come galleria.</p>
-            </div>
+        <PaperPage>
+            <PaperHeader
+                eyebrow="Contenuti · Documenti"
+                title="Documenti e media"
+                description="Tutti gli allegati dei task: come archivio da filtrare o come galleria."
+                actions={<Segmented value={tab} onChange={onTabChange} options={[{ value: 'elenco', label: 'Archivio' }, { value: 'media', label: 'Galleria' }]} />}
+            />
             <Tabs value={tab} onValueChange={onTabChange}>
-                <TabsList>
-                    <TabsTrigger value="elenco">Archivio</TabsTrigger>
-                    <TabsTrigger value="media">Galleria media</TabsTrigger>
-                </TabsList>
-                <TabsContent value="elenco" className="mt-4"><DocumentsTable /></TabsContent>
-                <TabsContent value="media" className="mt-4"><AssetsGallery /></TabsContent>
+                <TabsContent value="elenco" className="mt-0"><DocumentsTable /></TabsContent>
+                <TabsContent value="media" className="mt-0"><AssetsGallery /></TabsContent>
             </Tabs>
-        </div>
+        </PaperPage>
     );
 }

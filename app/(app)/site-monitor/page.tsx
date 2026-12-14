@@ -1,5 +1,6 @@
 "use client"
 
+import { PaperPage, PaperHeader, PaperSection, PaperEmpty, paperBtn } from '@/components/paper'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Loader2, Play, Square } from 'lucide-react'
@@ -71,39 +72,41 @@ export default function SiteMonitorOverviewPage() {
     await load()
   }
 
-  if (!isAdmin) return <p className="p-6 text-sm text-muted-foreground">Solo gli amministratori possono usare il Monitor siti.</p>
+  if (!isAdmin) return <p className="p-6 text-sm text-[#5A5850]">Solo gli amministratori possono usare il Monitor siti.</p>
   if (loading) return <div className="p-6"><Loader2 className="h-5 w-5 animate-spin" /></div>
 
   return (
-    <div className="space-y-4 p-4 md:p-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">Monitor siti</h1>
-          <p className="text-sm text-muted-foreground">{rows.length} clienti con un sito · crediti spesi questo mese: {spent}</p>
-        </div>
-        {running
-          ? <button className={btn} onClick={() => { stop.current = true }}><Square className="h-4 w-4" /> Ferma dopo questo</button>
-          : <button className={btn} onClick={scanAll}><Play className="h-4 w-4" /> Scansiona tutti</button>}
-      </header>
-      <p className="text-xs text-muted-foreground">Ogni scansione legge fino a 25 pagine (1 credito a pagina). Sola lettura sul sito del cliente. Lascia aperta questa pagina finché non finisce.</p>
-      <div className="space-y-1">
-        {rows.map((r) => {
-          const res = results[r.id]
-          return (
-            <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3 text-sm">
-              <div className="min-w-0">
-                <Link href={`/clients/${r.id}/site-monitor`} className="font-medium underline-offset-2 hover:underline">{r.name}</Link>
-                <p className="truncate text-xs text-muted-foreground">{r.websiteUrl} · ultima scansione: {fmt(r.lastScanAt)}{r.assignees === 0 ? ' · nessun utente designato' : ''}</p>
-              </div>
-              <div className="flex items-center gap-2 text-xs">
-                {res?.status === 'in corso' && <Loader2 className="h-4 w-4 animate-spin" />}
-                {res && <span className={res.status === 'errore' || res.status === 'budget_esaurito' ? 'text-red-600 dark:text-red-400' : 'text-muted-foreground'}>{res.text}</span>}
-                <button className={btn} disabled={running} onClick={() => scanOne(r).then(load)}>Scansiona</button>
-              </div>
-            </div>
-          )
-        })}
-      </div>
-    </div>
+    <PaperPage>
+      <PaperHeader
+        eyebrow={<>Report · Monitor siti · crediti spesi questo mese: {spent}</>}
+        title={`${rows.length} ${rows.length === 1 ? 'sito da controllare' : 'siti da controllare'}`}
+        description="Ogni scansione legge fino a 25 pagine del sito del cliente (1 credito a pagina), solo in lettura. Lascia aperta la pagina finché non finisce."
+        actions={running
+          ? <button className={paperBtn.secondary} onClick={() => { stop.current = true }}><Square className="h-4 w-4" /> Ferma dopo questo</button>
+          : <button className={paperBtn.primary} onClick={scanAll}><Play className="h-4 w-4" /> Scansiona tutti</button>}
+      />
+      <PaperSection flush>
+        {rows.length === 0 ? <PaperEmpty>Nessun cliente ha un sito impostato. Aggiungilo nella scheda del cliente.</PaperEmpty> : (
+          <ul>
+            {rows.map((r, i) => {
+              const res = results[r.id]
+              return (
+                <li key={r.id} className={`flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm ${i > 0 ? 'border-t border-[#ECE9E1]' : ''}`}>
+                  <div className="min-w-0">
+                    <Link href={`/clients/${r.id}/site-monitor`} className="font-semibold underline-offset-2 hover:underline">{r.name}</Link>
+                    <p className="truncate text-[13px] text-[#77746B]">{r.websiteUrl} · ultima scansione: {fmt(r.lastScanAt)}{r.assignees === 0 ? ' · nessuno designato' : ''}</p>
+                  </div>
+                  <div className="flex items-center gap-3 text-[13px]">
+                    {res?.status === 'in corso' && <Loader2 className="h-4 w-4 animate-spin text-[#77746B]" />}
+                    {res && <span className={res.status === 'errore' || res.status === 'budget_esaurito' ? 'text-[#C4442A]' : 'text-[#5A5850]'}>{res.text}</span>}
+                    <button className={paperBtn.secondary} disabled={running} onClick={() => scanOne(r).then(load)}>Scansiona</button>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </PaperSection>
+    </PaperPage>
   )
 }
