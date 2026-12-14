@@ -14,12 +14,12 @@ export function EditorialSectionNav({ clientId, className }: { clientId?: string
     const pathname = usePathname();
     const active = activeEditorialTab(pathname);
     return (
-        <nav aria-label="Sezioni del Piano editoriale" className={cn('flex flex-wrap gap-1 rounded-xl border bg-muted/40 p-1', className)}>
+        <nav aria-label="Sezioni del Piano editoriale" className={cn('flex flex-wrap items-center gap-1', className)}>
             {editorialTabs(clientId).map((t) => {
-                const base = 'rounded-lg px-3 py-1.5 text-sm font-medium transition-colors';
+                const base = 'h-8 rounded-full px-3 text-[13px] font-semibold leading-8 transition-colors';
                 if (!t.href) {
                     return (
-                        <span key={t.key} aria-disabled="true" title={t.hint} className={cn(base, 'cursor-not-allowed text-muted-foreground/50')}>
+                        <span key={t.key} aria-disabled="true" title={t.hint} className={cn(base, 'cursor-not-allowed text-[#B8B5AC]')}>
                             {t.label}
                         </span>
                     );
@@ -29,7 +29,7 @@ export function EditorialSectionNav({ clientId, className }: { clientId?: string
                         key={t.key}
                         href={t.href}
                         aria-current={active === t.key ? 'page' : undefined}
-                        className={cn(base, active === t.key ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:bg-background/60 hover:text-foreground')}
+                        className={cn(base, active === t.key ? 'bg-[#0F0F0D] text-white' : 'text-[#5A5850] hover:bg-[#ECE9E1] hover:text-[#0F0F0D]')}
                     >
                         {t.label}
                     </Link>
