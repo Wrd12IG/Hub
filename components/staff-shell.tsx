@@ -4,7 +4,10 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTheme } from 'next-themes';
-import { Bell, ChevronDown, MessageSquare, Moon, Search, Sun } from 'lucide-react';
+import { Bell, ChevronDown, MessageCircle, MessageSquare, Moon, Search, Sun } from 'lucide-react';
+import { collection, onSnapshot, query, where } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import { puoVedereInboxWhatsapp } from '@/lib/whatsapp/view';
 import { useLayoutData } from '@/app/(app)/layout-context';
 import { useCommandMenu } from '@/components/command-menu';
 import { hidesReports, isReportPath } from '@/lib/report-access';
@@ -135,6 +138,13 @@ export function StaffShell({ children, switchOn, onSwitch }: { children: React.R
     const active = areaOf(pathname);
     const unread = notifications.filter((n) => !n.isRead).length;
     const unreadChat = (notifications ?? []).filter((n) => !n.isRead && n.link?.includes('/chat?conversationId=')).length;
+    // Conversazioni WhatsApp con messaggi non letti (solo per chi vede l'Inbox)
+    const [waUnread, setWaUnread] = useState(0);
+    const vedeWhatsapp = puoVedereInboxWhatsapp(currentUser?.role);
+    useEffect(() => {
+        if (!vedeWhatsapp) { setWaUnread(0); return; }
+        return onSnapshot(query(collection(db, 'waConversations'), where('unreadCount', '>', 0)), (s) => setWaUnread(s.size), () => setWaUnread(0));
+    }, [vedeWhatsapp]);
     const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
     return (
@@ -186,6 +196,20 @@ export function StaffShell({ children, switchOn, onSwitch }: { children: React.R
                 })}
 
                 <div className="mt-auto flex flex-col gap-3">
+                    {/* WhatsApp dei clienti: in prova, solo per chi amministra (lib/whatsapp/view.ts) */}
+                    {vedeWhatsapp && (
+                        <Link
+                            href="/whatsapp" aria-current={pathname === '/whatsapp' ? 'page' : undefined}
+                            className={cn(
+                                'flex h-[42px] items-center gap-2.5 rounded-[10px] px-3 text-sm focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#FFD21F]',
+                                pathname === '/whatsapp' ? 'bg-[#2A2A26] font-semibold text-white' : 'font-medium text-[#B8B5AC] hover:bg-[#1C1C19] hover:text-white',
+                            )}
+                        >
+                            <MessageCircle className="h-[18px] w-[18px] text-[#25A35A]" aria-hidden="true" />
+                            WhatsApp
+                            {waUnread > 0 && <span className="ml-auto inline-flex h-[20px] min-w-[20px] items-center justify-center rounded-full bg-[#25A35A] px-1.5 text-[11px] font-bold text-white">{waUnread > 99 ? '99+' : waUnread}</span>}
+                        </Link>
+                    )}
                     {/* La chat del team: la pagina classica dentro il nuovo contenitore */}
                     <Link
                         href="/chat" aria-current={pathname === '/chat' ? 'page' : undefined}
@@ -233,7 +257,7 @@ export function StaffShell({ children, switchOn, onSwitch }: { children: React.R
                 </div>
             </nav>
 
-            <main data-paper-main className={cn('min-w-0 flex-1 bg-[#F3F1EA]', !(['/cruscotto', '/oggi', '/clienti', '/lavoro', '/contenuti', '/calendario', '/calendari', '/briefs', '/chat'].includes(pathname) || pathname.startsWith('/clienti/')) && 'p-6 pb-24')}>
+            <main data-paper-main className={cn('min-w-0 flex-1 bg-[#F3F1EA]', !(['/cruscotto', '/oggi', '/clienti', '/lavoro', '/contenuti', '/calendario', '/calendari', '/briefs', '/chat', '/whatsapp'].includes(pathname) || pathname.startsWith('/clienti/')) && 'p-6 pb-24')}>
                 {/* Le pagine classiche dell'area Lavoro (Progetti, Assenze, Elenco) non hanno il menu delle sezioni: glielo mette il contenitore */}
                 {['/projects', '/absences', '/tasks'].some((p) => pathname === p || pathname.startsWith(`${p}/`)) && <LavoroNav className="mb-4" />}
                 {hidesReports(currentUser) && isReportPath(pathname)

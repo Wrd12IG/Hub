@@ -98,3 +98,31 @@ describe('stato e conversazione', () => {
         expect(conversationId('1/1', '39.340')).toBe('11_39340');
     });
 });
+
+import { canReplyFreely, displayText, formatPhone, puoVedereInboxWhatsapp } from '@/lib/whatsapp/view';
+
+describe('Inbox', () => {
+    it('i messaggi del cliente sono «arrivati», e con un allegato non mostra la descrizione tecnica di Kapso', () => {
+        const img = { ...received, message: { id: 'wamid.I', timestamp: '1765706400', type: 'image', from: '393401234567', image: { id: 'm' }, kapso: { direction: 'inbound', status: 'delivered', content: 'Image attached (a.jpeg) [Size: 62 KB]', media_url: 'https://kapso/a.jpeg' } } };
+        const [ev] = parseKapsoWebhook(img, 'whatsapp.message.received');
+        expect(ev.message.status).toBe('received');
+        expect(ev.message.text).toBe('');
+        expect(displayText('Sticker attached (s.webp) [Size: 503 KB]', true)).toBe('');
+        expect(displayText('Sticker attached (s.webp)', false)).toBe('Sticker attached (s.webp)');
+        expect(displayText('Ecco la foto', true)).toBe('Ecco la foto');
+    });
+    it('finestra di 24 ore per rispondere liberamente', () => {
+        const now = Date.parse('2026-12-14T15:00:00Z');
+        expect(canReplyFreely('2026-12-14T10:00:00Z', now)).toBe(true);
+        expect(canReplyFreely('2026-12-13T14:00:00Z', now)).toBe(false);
+        expect(canReplyFreely(undefined, now)).toBe(false);
+    });
+    it('numeri leggibili e Inbox solo agli amministratori durante la prova', () => {
+        expect(formatPhone('393401204651')).toBe('+39 340 120 4651');
+        expect(formatPhone('56920403095')).toBe('+56920403095');
+        expect(puoVedereInboxWhatsapp('Amministratore')).toBe(true);
+        expect(puoVedereInboxWhatsapp('Project Manager')).toBe(false);
+        expect(puoVedereInboxWhatsapp('Cliente')).toBe(false);
+        expect(puoVedereInboxWhatsapp(undefined)).toBe(false);
+    });
+});

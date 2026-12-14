@@ -73,6 +73,13 @@ async function clientPhones() {
     return clientsCache.list;
 }
 
+/** Numeri già abbinati a mano nell'Inbox (waContacts/{numero}): valgono più del telefono in scheda. */
+async function rememberedClient(phone: string): Promise<string | null> {
+    const snap = await adminDb.collection('waContacts').doc(phone).get().catch(() => null);
+    const id = snap?.exists ? snap.get('clientId') : null;
+    return typeof id === 'string' && id ? id : null;
+}
+
 const EXT: Record<string, string> = {
     'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'video/mp4': 'mp4',
     'audio/ogg': 'ogg', 'audio/mpeg': 'mp3', 'audio/mp4': 'm4a', 'application/pdf': 'pdf',
@@ -141,7 +148,7 @@ export async function saveWaEvent(ev: WaEvent, deadline: number): Promise<void> 
         base.unreadCount = FieldValue.increment(1);
     }
     if (!convSnap.exists) {
-        const clientId = matchClient(ev.contactPhone, await clientPhones());
+        const clientId = (await rememberedClient(ev.contactPhone)) ?? matchClient(ev.contactPhone, await clientPhones());
         base.clientId = clientId;
         base.status = clientId ? 'assegnata' : 'da-assegnare';
         base.assigneeId = null;
@@ -162,4 +169,18 @@ export async function recentConversations(limit = 10) {
         lastMessagePreview: String(d.get('lastMessagePreview') || ''),
         lastDirection: String(d.get('lastDirection') || ''),
     }));
+}
+
+/** Salva un messaggio mandato dall'Hub. Se il webhook di Kapso l'ha già scritto, aggiunge solo chi l'ha mandato. */
+export async function saveSentMessage(convId: string, msg: { id: string; text: string }, by: { uid: string; name: string }): Promise<void> {
+    const convRef = adminDb.collection('waConversations').doc(convId);
+    const msgRef = convRef.collection('messages').doc(msg.id.replace(/\//g, '_'));
+    const now = new Date().toISOString();
+    const snap = await msgRef.get();
+    if (snap.exists) {
+        await msgRef.set({ sentByUid: by.uid, sentByName: by.name }, { merge: true });
+    } else {
+        await msgRef.set({ id: msg.id, direction: 'out', status: 'sent', type: 'text', text: msg.text, timestamp: now, attachments: [], sentByUid: by.uid, sentByName: by.name, createdAt: now });
+    }
+    await convRef.set({ lastMessageAt: now, lastMessagePreview: msg.text.slice(0, 140), lastDirection: 'out', unreadCount: 0, updatedAt: now }, { merge: true });
 }
