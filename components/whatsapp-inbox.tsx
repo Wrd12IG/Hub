@@ -1,10 +1,15 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { collection, deleteField, doc, limit, limitToLast, onSnapshot, orderBy, query, setDoc, updateDoc } from 'firebase/firestore';
+import { getDownloadURL, getStorage, ref, uploadBytes } from 'firebase/storage';
 import { toast } from 'sonner';
-import { Check, CheckCheck, FileText, Loader2, Search, Send, TriangleAlert } from 'lucide-react';
+import type { EmojiClickData, EmojiStyle } from 'emoji-picker-react';
+import { Check, CheckCheck, CircleCheck, EyeOff, FileText, Loader2, Paperclip, Pencil, Search, Send, Smile, TriangleAlert, X } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { ClientMark } from '@/components/client-mark';
 import { db } from '@/lib/firebase';
 import { useLayoutData } from '@/app/(app)/layout-context';
 import { useAuthFetch } from '@/hooks/useAuthFetch';
@@ -12,7 +17,9 @@ import { SearchSelect } from '@/components/search-select';
 import { Segmented } from '@/components/filter-bar';
 import { paperBtn } from '@/components/paper';
 import { cn } from '@/lib/utils';
-import { canReplyFreely, dayLabel, displayText, formatPhone, splitLinks } from '@/lib/whatsapp/view';
+import { WA_MAX_MB, canReplyFreely, dayLabel, displayText, formatPhone, isUnreadFor, needsReply, splitLinks, waKindForMime, waitingFor } from '@/lib/whatsapp/view';
+
+const EmojiPicker = dynamic(() => import('emoji-picker-react').then((m) => m.default), { ssr: false });
 
 interface Conv {
     id: string;
@@ -27,11 +34,15 @@ interface Conv {
     lastDirection?: string;
     lastInboundAt?: string;
     unreadCount?: number;
+    customName?: string;
+    readBy?: Record<string, string>;
+    handledAt?: string;
+    handledBy?: string;
 }
 interface Att { kind: string; url?: string; sourceUrl?: string; mimeType?: string; fileName?: string; transcript?: string }
 interface Msg { id: string; direction: 'in' | 'out'; status?: string; type?: string; text?: string; timestamp: string; attachments?: Att[]; sentByName?: string; error?: string }
 
-type Filtro = 'tutte' | 'da-assegnare' | 'mie' | 'non-lette';
+type Filtro = 'tutte' | 'da-rispondere' | 'da-assegnare' | 'mie' | 'non-lette';
 const NONE = '__none__';
 
 const time = (iso?: string) => iso ? new Date(iso).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : '';
@@ -86,7 +97,13 @@ export default function WhatsappInbox() {
     const [cerca, setCerca] = useState('');
     const [testo, setTesto] = useState('');
     const [sending, setSending] = useState(false);
+    const [file, setFile] = useState<File | null>(null);
+    const [emojiOpen, setEmojiOpen] = useState(false);
+    const [renaming, setRenaming] = useState<string | null>(null);
     const endRef = useRef<HTMLDivElement>(null);
+    const fileRef = useRef<HTMLInputElement>(null);
+    const textRef = useRef<HTMLTextAreaElement>(null);
+    const uid = currentUser?.id || '';
 
     useEffect(() => {
         const q = query(collection(db, 'waConversations'), orderBy('lastMessageAt', 'desc'), limit(300));
@@ -104,32 +121,38 @@ export default function WhatsappInbox() {
 
     const selected = useMemo(() => convs?.find((c) => c.id === selectedId) ?? null, [convs, selectedId]);
 
-    // Aperta la conversazione, i messaggi sono letti
+    // Aperta la conversazione, è letta per me (solo per me: gli altri la vedono ancora non letta)
     useEffect(() => {
-        if (selected && (selected.unreadCount ?? 0) > 0) void updateDoc(doc(db, 'waConversations', selected.id), { unreadCount: 0 }).catch(() => undefined);
-    }, [selected]);
+        if (selected && uid && isUnreadFor(selected, uid)) {
+            void updateDoc(doc(db, 'waConversations', selected.id), { [`readBy.${uid}`]: new Date().toISOString() }).catch(() => undefined);
+        }
+    }, [selected, uid]);
 
-    const nameOf = (c: Conv) => c.contactName || formatPhone(c.contactPhone);
+    useEffect(() => { setFile(null); setRenaming(null); }, [selectedId]);
+
+    const nameOf = (c: Conv) => c.customName || c.contactName || formatPhone(c.contactPhone);
     const visibili = useMemo(() => {
         const q = cerca.trim().toLowerCase();
         return (convs || []).filter((c) => {
+            if (filtro === 'da-rispondere' && !needsReply(c)) return false;
             if (filtro === 'da-assegnare' && c.clientId) return false;
-            if (filtro === 'mie' && c.assigneeId !== currentUser?.id) return false;
-            if (filtro === 'non-lette' && !(c.unreadCount ?? 0)) return false;
+            if (filtro === 'mie' && c.assigneeId !== uid) return false;
+            if (filtro === 'non-lette' && !isUnreadFor(c, uid)) return false;
             if (!q) return true;
             const client = c.clientId ? clientsById[c.clientId]?.name : '';
-            return [c.contactName, c.contactPhone, client, c.lastMessagePreview].some((v) => String(v || '').toLowerCase().includes(q));
+            return [c.customName, c.contactName, c.contactPhone, client, c.lastMessagePreview].some((v) => String(v || '').toLowerCase().includes(q));
         });
-    }, [convs, filtro, cerca, currentUser?.id, clientsById]);
+    }, [convs, filtro, cerca, uid, clientsById]);
 
     const conteggi = useMemo(() => ({
+        daRispondere: (convs || []).filter(needsReply).length,
         daAssegnare: (convs || []).filter((c) => !c.clientId).length,
-        nonLette: (convs || []).filter((c) => (c.unreadCount ?? 0) > 0).length,
-    }), [convs]);
+        nonLette: (convs || []).filter((c) => isUnreadFor(c, uid)).length,
+    }), [convs, uid]);
 
     const clientiGroups = useMemo(() => [
         { items: [{ value: NONE, label: 'Nessun cliente (da assegnare)' }] },
-        { heading: 'Clienti', items: [...activeClients].sort((a, b) => a.name.localeCompare(b.name, 'it')).map((c) => ({ value: c.id, label: c.name })) },
+        { heading: 'Clienti', items: [...activeClients].sort((a, b) => a.name.localeCompare(b.name, 'it')).map((c) => ({ value: c.id, label: c.name, icon: <ClientMark client={c} size={18} /> })) },
     ], [activeClients]);
     const personeGroups = useMemo(() => [
         { items: [{ value: NONE, label: 'Nessuno' }] },
@@ -156,14 +179,64 @@ export default function WhatsappInbox() {
         await updateDoc(doc(db, 'waConversations', selected.id), { assigneeId: value === NONE ? null : value }).catch(() => toast.error('Non sono riuscito a salvare.'));
     };
 
+    const rinomina = async () => {
+        if (!selected || renaming === null) return;
+        const name = renaming.trim();
+        try {
+            await updateDoc(doc(db, 'waConversations', selected.id), { customName: name || deleteField() });
+            await setDoc(doc(db, 'waContacts', selected.contactPhone), { customName: name || deleteField(), setBy: uid, setAt: new Date().toISOString() }, { merge: true });
+            setRenaming(null);
+        } catch {
+            toast.error('Non sono riuscito a rinominare.');
+        }
+    };
+
+    const segnaNonLetta = async () => {
+        if (!selected || !uid) return;
+        await updateDoc(doc(db, 'waConversations', selected.id), { [`readBy.${uid}`]: deleteField() }).catch(() => undefined);
+        setSelectedId(null);
+    };
+
+    const segnaGestita = async () => {
+        if (!selected) return;
+        await updateDoc(doc(db, 'waConversations', selected.id), { handledAt: new Date().toISOString(), handledBy: uid })
+            .then(() => toast.success('Segnata come gestita'))
+            .catch(() => toast.error('Non sono riuscito a salvare.'));
+    };
+
+    const scegliFile = (f: File | null) => {
+        if (!f) return;
+        const kind = waKindForMime(f.type);
+        if (f.size > WA_MAX_MB[kind] * 1024 * 1024) { toast.error(`File troppo grande: WhatsApp accetta fino a ${WA_MAX_MB[kind]} MB per questo tipo.`); return; }
+        setFile(f);
+    };
+
+    const aggiungiEmoji = (e: EmojiClickData) => {
+        const el = textRef.current;
+        const start = el?.selectionStart ?? testo.length;
+        const end = el?.selectionEnd ?? testo.length;
+        setTesto(testo.slice(0, start) + e.emoji + testo.slice(end));
+        setEmojiOpen(false);
+        requestAnimationFrame(() => { el?.focus(); el?.setSelectionRange(start + e.emoji.length, start + e.emoji.length); });
+    };
+
     const manda = async () => {
-        if (!selected || !testo.trim() || sending) return;
+        if (!selected || (!testo.trim() && !file) || sending) return;
         setSending(true);
         try {
-            const res = await authFetch('/api/whatsapp/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ conversationId: selected.id, text: testo }) });
+            let attachment: { url: string; kind: string; mimeType: string; fileName: string } | undefined;
+            if (file) {
+                const safe = file.name.replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 100);
+                const snap = await uploadBytes(ref(getStorage(), `whatsapp-out/${selected.id}/${Date.now()}_${safe}`), file, { contentType: file.type || 'application/octet-stream' });
+                attachment = { url: await getDownloadURL(snap.ref), kind: waKindForMime(file.type), mimeType: file.type, fileName: file.name };
+            }
+            const res = await authFetch('/api/whatsapp/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ conversationId: selected.id, text: testo, attachment }) });
             const json = await res.json().catch(() => ({}));
             if (!res.ok) { toast.error(json.error || 'Invio non riuscito.'); return; }
             setTesto('');
+            setFile(null);
+        } catch {
+            toast.error('Non sono riuscito a caricare il file.');
         } finally {
             setSending(false);
         }
@@ -189,6 +262,7 @@ export default function WhatsappInbox() {
                         onChange={(v) => setFiltro(v as Filtro)}
                         options={[
                             { value: 'tutte', label: 'Tutte' },
+                            { value: 'da-rispondere', label: `Da rispondere${conteggi.daRispondere ? ` (${conteggi.daRispondere})` : ''}` },
                             { value: 'non-lette', label: `Non lette${conteggi.nonLette ? ` (${conteggi.nonLette})` : ''}` },
                             { value: 'da-assegnare', label: `Da assegnare${conteggi.daAssegnare ? ` (${conteggi.daAssegnare})` : ''}` },
                             { value: 'mie', label: 'Mie' },
@@ -199,23 +273,30 @@ export default function WhatsappInbox() {
                     {convs === null && <li className="flex justify-center p-6"><Loader2 className="h-5 w-5 animate-spin text-[#77746B]" /></li>}
                     {convs !== null && visibili.length === 0 && <li className="p-6 text-[13px] text-[#5A5850]">{convs.length ? 'Nessuna conversazione con questi filtri.' : 'Ancora nessun messaggio. Quando un cliente scrive al numero dell\'agenzia, la conversazione compare qui.'}</li>}
                     {visibili.map((c) => {
-                        const client = c.clientId ? clientsById[c.clientId]?.name : null;
+                        const clientObj = c.clientId ? clientsById[c.clientId] : undefined;
                         const on = c.id === selectedId;
+                        const unread = isUnreadFor(c, uid);
+                        const reply = needsReply(c);
+                        const late = reply && (Date.now() - new Date(c.lastInboundAt || 0).getTime()) > 4 * 3_600_000;
                         return (
                             <li key={c.id}>
                                 <button type="button" onClick={() => setSelectedId(c.id)} aria-current={on ? 'true' : undefined}
-                                    className={cn('flex w-full flex-col gap-0.5 border-b border-[#ECE9E1] px-4 py-3 text-left transition-colors focus-visible:outline focus-visible:outline-[3px] focus-visible:-outline-offset-[3px] focus-visible:outline-[#FFD21F]', on ? 'bg-white' : 'hover:bg-white/70')}>
-                                    <span className="flex items-baseline justify-between gap-2">
-                                        <span className={cn('truncate text-sm text-[#0F0F0D]', (c.unreadCount ?? 0) > 0 ? 'font-bold' : 'font-semibold')}>{nameOf(c)}</span>
-                                        <span className={cn('shrink-0 text-[11px]', (c.unreadCount ?? 0) > 0 ? 'font-semibold text-[#1F8A5B]' : 'text-[#77746B]')}>{listTime(c.lastMessageAt)}</span>
-                                    </span>
-                                    <span className="flex items-center justify-between gap-2">
-                                        <span className="truncate text-[13px] text-[#5A5850]">{c.lastDirection === 'out' ? 'Noi: ' : ''}{displayText(c.lastMessagePreview, /attached \(/i.test(c.lastMessagePreview || '')) || 'Allegato'}</span>
-                                        {(c.unreadCount ?? 0) > 0 && <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[#1F8A5B] px-1.5 text-[11px] font-bold text-white">{c.unreadCount}</span>}
-                                    </span>
-                                    <span className="flex flex-wrap gap-1.5 pt-0.5">
-                                        <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-semibold', client ? 'bg-[#ECE9E1] text-[#0F0F0D]' : 'bg-[#FFF4C2] text-[#6B5300]')}>{client || 'Da assegnare'}</span>
-                                        {c.assigneeId && <span className="rounded-full bg-[#ECE9E1] px-2 py-0.5 text-[11px] text-[#5A5850]">{usersById[c.assigneeId]?.name?.split(' ')[0] || 'Assegnata'}</span>}
+                                    className={cn('flex w-full gap-3 border-b border-[#ECE9E1] px-4 py-3 text-left transition-colors focus-visible:outline focus-visible:outline-[3px] focus-visible:-outline-offset-[3px] focus-visible:outline-[#FFD21F]', on ? 'bg-white' : 'hover:bg-white/70')}>
+                                    <ClientMark client={clientObj} name={nameOf(c)} size={34} className="mt-0.5" />
+                                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                                        <span className="flex items-baseline justify-between gap-2">
+                                            <span className={cn('truncate text-sm text-[#0F0F0D]', unread ? 'font-bold' : 'font-semibold')}>{nameOf(c)}</span>
+                                            <span className={cn('shrink-0 text-[11px]', unread ? 'font-semibold text-[#1F8A5B]' : 'text-[#77746B]')}>{listTime(c.lastMessageAt)}</span>
+                                        </span>
+                                        <span className="flex items-center justify-between gap-2">
+                                            <span className={cn('truncate text-[13px]', unread ? 'font-semibold text-[#0F0F0D]' : 'text-[#5A5850]')}>{c.lastDirection === 'out' ? 'Noi: ' : ''}{displayText(c.lastMessagePreview, /attached \(/i.test(c.lastMessagePreview || '')) || 'Allegato'}</span>
+                                            {unread && <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#1F8A5B]" aria-label="Non letta" />}
+                                        </span>
+                                        <span className="flex flex-wrap gap-1.5 pt-0.5">
+                                            {reply && <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-semibold', late ? 'bg-[#FBE3E1] text-[#B3261E]' : 'bg-[#FFF4C2] text-[#6B5300]')}>Da rispondere · {waitingFor(c.lastInboundAt)}</span>}
+                                            <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-semibold', clientObj ? 'bg-[#ECE9E1] text-[#0F0F0D]' : 'bg-[#F3F1EA] text-[#5A5850]')}>{clientObj?.name || 'Da assegnare'}</span>
+                                            {c.assigneeId && <span className="rounded-full bg-[#ECE9E1] px-2 py-0.5 text-[11px] text-[#5A5850]">{usersById[c.assigneeId]?.name?.split(' ')[0] || 'Assegnata'}</span>}
+                                        </span>
                                     </span>
                                 </button>
                             </li>
@@ -232,11 +313,35 @@ export default function WhatsappInbox() {
                     <>
                         <header className="flex flex-wrap items-center gap-3 border-b border-[#DEDAD0] bg-white px-4 py-3">
                             <button type="button" className="text-[13px] font-semibold text-[#5A5850] md:hidden" onClick={() => setSelectedId(null)}>← Indietro</button>
+                            <ClientMark client={selected.clientId ? clientsById[selected.clientId] : undefined} name={nameOf(selected)} size={38} />
                             <div className="min-w-0 flex-1">
-                                <p className="truncate text-base font-semibold text-[#0F0F0D]">{nameOf(selected)}</p>
-                                <p className="text-[12px] text-[#77746B]">{formatPhone(selected.contactPhone)}</p>
+                                {renaming !== null ? (
+                                    <form className="flex items-center gap-1.5" onSubmit={(e) => { e.preventDefault(); void rinomina(); }}>
+                                        <input autoFocus value={renaming} onChange={(e) => setRenaming(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') setRenaming(null); }}
+                                            placeholder={selected.contactName || 'Nome del contatto'} aria-label="Nome del contatto"
+                                            className="h-8 min-w-0 flex-1 rounded-full border border-[#DEDAD0] px-3 text-sm outline-none focus:border-[#0F0F0D]" />
+                                        <button type="submit" className={paperBtn.icon} aria-label="Salva il nome"><Check className="h-4 w-4" /></button>
+                                        <button type="button" className={paperBtn.icon} aria-label="Annulla" onClick={() => setRenaming(null)}><X className="h-4 w-4" /></button>
+                                    </form>
+                                ) : (
+                                    <p className="flex items-center gap-1.5">
+                                        <span className="truncate text-base font-semibold text-[#0F0F0D]">{nameOf(selected)}</span>
+                                        <button type="button" className="rounded-full p-1 text-[#77746B] hover:bg-[#ECE9E1] hover:text-[#0F0F0D]" aria-label="Rinomina il contatto" title="Rinomina" onClick={() => setRenaming(selected.customName || selected.contactName || '')}>
+                                            <Pencil className="h-3.5 w-3.5" />
+                                        </button>
+                                    </p>
+                                )}
+                                <p className="text-[12px] text-[#77746B]">{formatPhone(selected.contactPhone)}{selected.customName && selected.contactName && selected.customName !== selected.contactName ? ` · su WhatsApp «${selected.contactName}»` : ''}</p>
                             </div>
                             <div className="flex flex-wrap items-center gap-2">
+                                {needsReply(selected) && (
+                                    <button type="button" className={paperBtn.secondary} onClick={() => void segnaGestita()} title="Hai risposto dal telefono o non serve rispondere">
+                                        <CircleCheck className="h-4 w-4" /> Gestita
+                                    </button>
+                                )}
+                                <button type="button" className={paperBtn.icon} onClick={() => void segnaNonLetta()} aria-label="Segna come non letta" title="Segna come non letta (solo per te)">
+                                    <EyeOff className="h-4 w-4" />
+                                </button>
                                 <div className="w-[220px]"><SearchSelect value={selected.clientId || NONE} onChange={assegnaCliente} groups={clientiGroups} placeholder="Cliente" searchPlaceholder="Cerca un cliente" emptyText="Nessun cliente" /></div>
                                 <div className="w-[180px]"><SearchSelect value={selected.assigneeId || NONE} onChange={assegnaPersona} groups={personeGroups} placeholder="Chi la segue" searchPlaceholder="Cerca una persona" emptyText="Nessuno" /></div>
                             </div>
@@ -278,16 +383,38 @@ export default function WhatsappInbox() {
 
                         <footer className="border-t border-[#DEDAD0] bg-white px-4 py-3">
                             {aperta ? (
-                                <form className="mx-auto flex max-w-3xl items-end gap-2" onSubmit={(e) => { e.preventDefault(); void manda(); }}>
-                                    <textarea
-                                        value={testo} onChange={(e) => setTesto(e.target.value)} rows={Math.min(5, Math.max(1, testo.split('\n').length))}
-                                        onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void manda(); } }}
-                                        placeholder="Scrivi una risposta (Invio per mandare, Maiusc+Invio per andare a capo)" aria-label="Risposta"
-                                        className="min-h-[40px] flex-1 resize-none rounded-2xl border border-[#DEDAD0] bg-[#FAF9F5] px-4 py-2.5 text-[14px] text-[#0F0F0D] outline-none focus:border-[#0F0F0D]"
-                                    />
-                                    <button type="submit" className={paperBtn.primary} disabled={!testo.trim() || sending} aria-label="Manda">
-                                        {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} Manda
-                                    </button>
+                                <form className="mx-auto flex max-w-3xl flex-col gap-2" onSubmit={(e) => { e.preventDefault(); void manda(); }}>
+                                    {file && (
+                                        <span className="inline-flex max-w-full items-center gap-2 self-start rounded-full border border-[#DEDAD0] bg-[#FAF9F5] py-1 pl-3 pr-1 text-[13px] text-[#0F0F0D]">
+                                            <Paperclip className="h-3.5 w-3.5 text-[#5A5850]" />
+                                            <span className="truncate">{file.name}</span>
+                                            <span className="shrink-0 text-[11px] text-[#77746B]">{(file.size / 1024 / 1024).toFixed(1)} MB</span>
+                                            <button type="button" className="rounded-full p-1 hover:bg-[#ECE9E1]" aria-label="Togli il file" onClick={() => setFile(null)}><X className="h-3.5 w-3.5" /></button>
+                                        </span>
+                                    )}
+                                    <div className="flex items-end gap-2">
+                                        <Popover open={emojiOpen} onOpenChange={setEmojiOpen}>
+                                            <PopoverTrigger asChild>
+                                                <button type="button" className={paperBtn.icon} aria-label="Emoji"><Smile className="h-4 w-4" /></button>
+                                            </PopoverTrigger>
+                                            <PopoverContent side="top" align="start" className="w-auto border-0 p-0 shadow-lg">
+                                                <EmojiPicker onEmojiClick={aggiungiEmoji} emojiStyle={'native' as unknown as EmojiStyle} searchPlaceHolder="Cerca un'emoji" lazyLoadEmojis />
+                                            </PopoverContent>
+                                        </Popover>
+                                        <button type="button" className={paperBtn.icon} aria-label="Allega un file" title="Foto, video, audio o documento" onClick={() => fileRef.current?.click()}><Paperclip className="h-4 w-4" /></button>
+                                        <input ref={fileRef} type="file" className="hidden" onChange={(e) => { scegliFile(e.target.files?.[0] ?? null); e.target.value = ''; }} />
+                                        <textarea
+                                            ref={textRef}
+                                            value={testo} onChange={(e) => setTesto(e.target.value)} rows={Math.min(5, Math.max(1, testo.split('\n').length))}
+                                            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void manda(); } }}
+                                            onPaste={(e) => { const f = e.clipboardData.files?.[0]; if (f) { e.preventDefault(); scegliFile(f); } }}
+                                            placeholder={file ? 'Aggiungi una didascalia (facoltativa)' : 'Scrivi una risposta (Invio per mandare, Maiusc+Invio per andare a capo)'} aria-label="Risposta"
+                                            className="min-h-[40px] flex-1 resize-none rounded-2xl border border-[#DEDAD0] bg-[#FAF9F5] px-4 py-2.5 text-[14px] text-[#0F0F0D] outline-none focus:border-[#0F0F0D]"
+                                        />
+                                        <button type="submit" className={paperBtn.primary} disabled={(!testo.trim() && !file) || sending} aria-label="Manda">
+                                            {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} Manda
+                                        </button>
+                                    </div>
                                 </form>
                             ) : (
                                 <p className="mx-auto max-w-3xl text-[13px] text-[#5A5850]">

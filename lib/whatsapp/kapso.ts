@@ -284,6 +284,29 @@ export async function sendKapsoText(apiKey: string, phoneNumberId: string, to: s
     return String(id);
 }
 
+/** Manda un file già caricato nel nostro archivio (WhatsApp lo scarica dal link). */
+export async function sendKapsoMedia(apiKey: string, phoneNumberId: string, to: string, kind: 'image' | 'video' | 'audio' | 'document', link: string, caption?: string, filename?: string): Promise<string> {
+    const media: Record<string, string> = { link };
+    if (caption && kind !== 'audio') media.caption = caption;
+    if (kind === 'document' && filename) media.filename = filename;
+    const res = await fetch(`https://api.kapso.ai/meta/whatsapp/v24.0/${encodeURIComponent(phoneNumberId)}/messages`, {
+        method: 'POST',
+        headers: { 'X-API-Key': apiKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', to, type: kind, [kind]: media }),
+        cache: 'no-store',
+        signal: AbortSignal.timeout(20_000),
+    });
+    const json: any = await res.json().catch(() => ({}));
+    if (!res.ok) {
+        const err = json?.error;
+        const msg = typeof err === 'string' ? err : (err?.error_user_msg || err?.message);
+        throw new Error(msg ? `WhatsApp non ha accettato il file: ${msg}` : `WhatsApp non ha accettato il file (${res.status}).`);
+    }
+    const id = json?.messages?.[0]?.id;
+    if (!id) throw new Error('WhatsApp non ha restituito l\'id del messaggio.');
+    return String(id);
+}
+
 export async function deleteKapsoWebhook(apiKey: string, phoneNumberId: string, webhookId: string): Promise<void> {
     await kapso(apiKey, `/whatsapp/phone_numbers/${encodeURIComponent(phoneNumberId)}/webhooks/${encodeURIComponent(webhookId)}`, { method: 'DELETE' }).catch(() => undefined);
 }

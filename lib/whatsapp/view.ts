@@ -56,3 +56,42 @@ export function splitLinks(text: string): { text: string; href?: string }[] {
     if (last < text.length) out.push({ text: text.slice(last) });
     return out;
 }
+
+export interface ConvState { lastInboundAt?: string | null; lastDirection?: string | null; readBy?: Record<string, string> | null; handledAt?: string | null }
+
+/** Non letta per questa persona: ognuno ha la sua lettura, aprirla io non la toglie agli altri. */
+export function isUnreadFor(c: ConvState, uid: string | null | undefined): boolean {
+    if (!uid || !c.lastInboundAt) return false;
+    const seen = c.readBy?.[uid];
+    return !seen || seen < c.lastInboundAt;
+}
+
+/**
+ * Da rispondere: l'ultimo messaggio è del cliente e nessuno ha risposto (dall'Hub o dal telefono) né l'ha segnata come
+ * gestita dopo quel messaggio. Leggerla non basta: resta qui finché qualcuno non fa qualcosa.
+ */
+export function needsReply(c: ConvState): boolean {
+    if (c.lastDirection !== 'in' || !c.lastInboundAt) return false;
+    return !(c.handledAt && c.handledAt >= c.lastInboundAt);
+}
+
+/** Come WhatsApp tratta un file: le foto solo JPEG/PNG, i video MP4/3GP, il resto parte come documento. */
+export function waKindForMime(mime: string): 'image' | 'video' | 'audio' | 'document' {
+    const m = (mime || '').toLowerCase();
+    if (m === 'image/jpeg' || m === 'image/png') return 'image';
+    if (m === 'video/mp4' || m === 'video/3gpp') return 'video';
+    if (/^audio\/(aac|mp4|mpeg|amr|ogg)/.test(m)) return 'audio';
+    return 'document';
+}
+
+/** Limiti di WhatsApp (MB) per tipo. */
+export const WA_MAX_MB = { image: 5, video: 16, audio: 16, document: 100 } as const;
+
+/** «da 3 ore», «da 2 giorni»: quanto aspetta il cliente. */
+export function waitingFor(iso: string | null | undefined, now = Date.now()): string {
+    const h = iso ? (now - new Date(iso).getTime()) / 3_600_000 : NaN;
+    if (!Number.isFinite(h) || h < 1) return 'da poco';
+    if (h < 24) return `da ${Math.floor(h)} ${Math.floor(h) === 1 ? 'ora' : 'ore'}`;
+    const d = Math.floor(h / 24);
+    return `da ${d} ${d === 1 ? 'giorno' : 'giorni'}`;
+}

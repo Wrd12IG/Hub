@@ -73,11 +73,12 @@ async function clientPhones() {
     return clientsCache.list;
 }
 
-/** Numeri già abbinati a mano nell'Inbox (waContacts/{numero}): valgono più del telefono in scheda. */
-async function rememberedClient(phone: string): Promise<string | null> {
+/** Numeri già abbinati o rinominati a mano nell'Inbox (waContacts/{numero}): valgono più del telefono in scheda. */
+async function rememberedContact(phone: string): Promise<{ clientId: string | null; customName: string | null }> {
     const snap = await adminDb.collection('waContacts').doc(phone).get().catch(() => null);
     const id = snap?.exists ? snap.get('clientId') : null;
-    return typeof id === 'string' && id ? id : null;
+    const name = snap?.exists ? snap.get('customName') : null;
+    return { clientId: typeof id === 'string' && id ? id : null, customName: typeof name === 'string' && name ? name : null };
 }
 
 const EXT: Record<string, string> = {
@@ -148,7 +149,9 @@ export async function saveWaEvent(ev: WaEvent, deadline: number): Promise<void> 
         base.unreadCount = FieldValue.increment(1);
     }
     if (!convSnap.exists) {
-        const clientId = (await rememberedClient(ev.contactPhone)) ?? matchClient(ev.contactPhone, await clientPhones());
+        const remembered = await rememberedContact(ev.contactPhone);
+        const clientId = remembered.clientId ?? matchClient(ev.contactPhone, await clientPhones());
+        if (remembered.customName) base.customName = remembered.customName;
         base.clientId = clientId;
         base.status = clientId ? 'assegnata' : 'da-assegnare';
         base.assigneeId = null;
@@ -172,7 +175,7 @@ export async function recentConversations(limit = 10) {
 }
 
 /** Salva un messaggio mandato dall'Hub. Se il webhook di Kapso l'ha già scritto, aggiunge solo chi l'ha mandato. */
-export async function saveSentMessage(convId: string, msg: { id: string; text: string }, by: { uid: string; name: string }): Promise<void> {
+export async function saveSentMessage(convId: string, msg: { id: string; text: string; attachment?: WaAttachment }, by: { uid: string; name: string }): Promise<void> {
     const convRef = adminDb.collection('waConversations').doc(convId);
     const msgRef = convRef.collection('messages').doc(msg.id.replace(/\//g, '_'));
     const now = new Date().toISOString();
@@ -180,7 +183,9 @@ export async function saveSentMessage(convId: string, msg: { id: string; text: s
     if (snap.exists) {
         await msgRef.set({ sentByUid: by.uid, sentByName: by.name }, { merge: true });
     } else {
-        await msgRef.set({ id: msg.id, direction: 'out', status: 'sent', type: 'text', text: msg.text, timestamp: now, attachments: [], sentByUid: by.uid, sentByName: by.name, createdAt: now });
+        await msgRef.set(clean({ id: msg.id, direction: 'out', status: 'sent', type: msg.attachment?.kind || 'text', text: msg.text, timestamp: now, attachments: msg.attachment ? [msg.attachment] : [], sentByUid: by.uid, sentByName: by.name, createdAt: now }));
     }
-    await convRef.set({ lastMessageAt: now, lastMessagePreview: msg.text.slice(0, 140), lastDirection: 'out', unreadCount: 0, updatedAt: now }, { merge: true });
+    const preview = msg.text || (msg.attachment ? previewOf({ text: '', attachments: [msg.attachment] } as any) : '');
+    // update(): i percorsi con il punto (readBy.uid) aggiornano solo la mia lettura
+    await convRef.update({ lastMessageAt: now, lastMessagePreview: preview.slice(0, 140), lastDirection: 'out', [`readBy.${by.uid}`]: now, updatedAt: now });
 }

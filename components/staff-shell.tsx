@@ -7,7 +7,7 @@ import { useTheme } from 'next-themes';
 import { Bell, ChevronDown, MessageCircle, MessageSquare, Moon, Search, Sun } from 'lucide-react';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import { puoVedereInboxWhatsapp } from '@/lib/whatsapp/view';
+import { needsReply, puoVedereInboxWhatsapp } from '@/lib/whatsapp/view';
 import { useLayoutData } from '@/app/(app)/layout-context';
 import { useCommandMenu } from '@/components/command-menu';
 import { hidesReports, isReportPath } from '@/lib/report-access';
@@ -138,12 +138,13 @@ export function StaffShell({ children, switchOn, onSwitch }: { children: React.R
     const active = areaOf(pathname);
     const unread = notifications.filter((n) => !n.isRead).length;
     const unreadChat = (notifications ?? []).filter((n) => !n.isRead && n.link?.includes('/chat?conversationId=')).length;
-    // Conversazioni WhatsApp con messaggi non letti (solo per chi vede l'Inbox)
+    // Conversazioni WhatsApp da rispondere (solo per chi vede l'Inbox)
     const [waUnread, setWaUnread] = useState(0);
     const vedeWhatsapp = puoVedereInboxWhatsapp(currentUser?.role);
     useEffect(() => {
         if (!vedeWhatsapp) { setWaUnread(0); return; }
-        return onSnapshot(query(collection(db, 'waConversations'), where('unreadCount', '>', 0)), (s) => setWaUnread(s.size), () => setWaUnread(0));
+        // Il numero accanto a WhatsApp: le conversazioni da rispondere (ultimo messaggio del cliente, nessuno l'ha gestita)
+        return onSnapshot(query(collection(db, 'waConversations'), where('lastDirection', '==', 'in')), (s) => setWaUnread(s.docs.filter((d) => needsReply(d.data())).length), () => setWaUnread(0));
     }, [vedeWhatsapp]);
     const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
