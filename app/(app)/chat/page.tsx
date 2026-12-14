@@ -774,7 +774,7 @@ function ChatPageContent({ queryClient }: { queryClient: QueryClient }) {
 
 
   return (
-    <div className="flex h-full flex-1 bg-[#F3F1EA] dark:bg-[#0F0F0D]">
+    <div className="flex h-full flex-1 bg-[#F3F1EA] dark:bg-[#0F0F0D] [[data-paper-main]_&]:h-[100dvh]">
       {/* Sidebar */}
       <div className="w-[350px] flex-shrink-0 border-r border-[#ECE9E1] dark:border-[#2A2A26] bg-white dark:bg-[#0F0F0D] flex flex-col">
         {/* Sidebar Header */}
@@ -1391,7 +1391,7 @@ export default function ChatPage() {
 
 function ChatSkeleton() {
   return (
-    <div className="flex h-full flex-1 bg-[#F3F1EA] dark:bg-[#0F0F0D]">
+    <div className="flex h-full flex-1 bg-[#F3F1EA] dark:bg-[#0F0F0D] [[data-paper-main]_&]:h-[100dvh]">
       <div className="w-[350px] flex-shrink-0 border-r border-[#ECE9E1] dark:border-[#2A2A26] bg-white dark:bg-[#0F0F0D]">
         <div className="h-14 px-4 flex items-center bg-[#F3F1EA] dark:bg-[#1C1C19]">
           <Skeleton className="h-10 w-10 rounded-full" />
