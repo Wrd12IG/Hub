@@ -1,5 +1,8 @@
 'use client';
 
+import { CONSEGNE_VISIBILI_AI_CLIENTI } from '@/lib/brief-flow';
+import { useLayoutData } from '@/app/(app)/layout-context';
+import { PackageCheck } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, ArrowUpRight, BarChart3, CalendarDays, FilePlus2, ImageIcon, Mail, MessageCircle, MoveDown, MoveUp } from 'lucide-react';
@@ -101,14 +104,16 @@ function Hero({ clientId, clientName, frase }: { clientId: string; clientName?: 
 
 function Scorciatoie({ clientId }: { clientId: string }) {
     const { toApprove } = useClientTodo(clientId);
+    const { anteprimaCliente } = useLayoutData();
     const voci = [
         { href: `/clients/${clientId}/risultati`, icon: BarChart3, titolo: 'Risultati', testo: 'Tutti i numeri, piattaforma per piattaforma' },
         ...(PED_VISIBILE_AI_CLIENTI ? [{ href: `/clients/${clientId}/editorial-plan`, icon: CalendarDays, titolo: 'Contenuti', testo: toApprove ? `${toApprove} da approvare` : 'Post e video del mese', badge: toApprove }] : []),
         { href: `/clients/${clientId}/briefs`, icon: FilePlus2, titolo: 'Richieste', testo: 'Chiedi un video, una promo, una pagina' },
+        ...(CONSEGNE_VISIBILI_AI_CLIENTI || anteprimaCliente ? [{ href: `/clients/${clientId}/consegne`, icon: PackageCheck, titolo: 'Consegne', testo: 'Il lavoro pronto da approvare' }] : []),
         { href: `/clients/${clientId}/chat`, icon: MessageCircle, titolo: 'Chat', testo: 'Scrivi al team' },
     ];
     return (
-        <nav aria-label="Vai a" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <nav aria-label="Vai a" className="grid grid-cols-2 gap-3 lg:grid-cols-4 [&:has(>a:nth-child(5))]:xl:grid-cols-5">
             {voci.map((v) => (
                 <Link key={v.href} href={v.href} className={cn(card, 'group flex flex-col gap-3 p-4 transition-colors hover:border-[#0F0F0D]')}>
                     <span className="flex items-center justify-between">

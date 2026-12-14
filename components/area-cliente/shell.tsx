@@ -3,7 +3,8 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { CalendarDays, FilePlus2, Home as HomeIcon, LineChart, LogOut, MessageCircle } from 'lucide-react';
+import { CalendarDays, FilePlus2, Home as HomeIcon, LineChart, LogOut, MessageCircle, PackageCheck } from 'lucide-react';
+import { CONSEGNE_VISIBILI_AI_CLIENTI } from '@/lib/brief-flow';
 import { useLayoutData } from '@/app/(app)/layout-context';
 import { useClientTodo } from '@/hooks/use-client-todo';
 import { BrandWordmark } from '@/components/brand-wordmark';
@@ -27,12 +28,14 @@ export function AreaClienteShell({ children }: { children: React.ReactNode }) {
         { href: `${home}/risultati`, label: 'Risultati' },
         ...(PED_VISIBILE_AI_CLIENTI ? [{ href: `${home}/editorial-plan`, label: 'Contenuti', badge: toApprove }] : []),
         { href: `${home}/briefs`, label: 'Richieste' },
+        // Le consegne dei brief: per ora le vede solo lo staff in anteprima (lib/brief-flow.ts)
+        ...(CONSEGNE_VISIBILI_AI_CLIENTI || anteprimaCliente ? [{ href: `${home}/consegne`, label: 'Consegne' }] : []),
         { href: `${home}/chat`, label: 'Chat' },
     ];
     const attiva = (v: { href: string; exact?: boolean }) => (v.exact ? pathname === v.href : pathname === v.href || pathname.startsWith(`${v.href}/`));
     const nome = clientsById[clientId]?.name;
 
-    const icone: Record<string, React.ReactNode> = { Home: <HomeIcon />, Risultati: <LineChart />, Contenuti: <CalendarDays />, Richieste: <FilePlus2 />, Chat: <MessageCircle /> };
+    const icone: Record<string, React.ReactNode> = { Home: <HomeIcon />, Risultati: <LineChart />, Contenuti: <CalendarDays />, Richieste: <FilePlus2 />, Consegne: <PackageCheck />, Chat: <MessageCircle /> };
 
     return (
         <div className="min-h-screen bg-[#F3F1EA] text-[#0F0F0D] md:flex">

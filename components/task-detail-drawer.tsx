@@ -1,5 +1,6 @@
 'use client';
 
+import { updateTask } from '@/lib/actions';
 import React, { useEffect, useMemo, useState } from 'react';
 import { htmlToPlain, looksLikeHtml, textToHtml } from '@/lib/html-plain';
 import { sanitizeHtml } from '@/lib/sanitize-html';
@@ -113,6 +114,29 @@ export function TaskDetailDrawer({ taskId, onClose }: { taskId: string | null; o
                             <section className={cn('flex flex-col gap-2 rounded-xl border border-[#DEDAD0] bg-white p-4')}>
                                 <div className="flex items-baseline justify-between"><span className="text-sm font-semibold">Tempo</span><span className={cn('text-sm', over ? 'font-semibold text-[#C4442A]' : 'text-[#5A5850]')}>{fmtMinutes(spentMin)}{estMin > 0 ? ` su ${fmtMinutes(estMin)} previste` : ' lavorate'}{over ? ` · oltre di ${fmtMinutes(spentMin - estMin)}` : estMin > 0 ? ` · ${pct}%` : ''}</span></div>
                                 <div className="flex h-2 overflow-hidden rounded-full bg-[#ECE9E1]"><span className={cn('rounded-full', over ? 'bg-[#C4442A]' : pct >= 80 ? 'bg-[#FFD21F]' : 'bg-[#1F8A5B]')} style={{ width: `${estMin > 0 ? pct : 100}%` }} /></div>
+                            </section>
+                        )}
+
+                        {/* nato da un brief del cliente: dove va quando lo approvi (lib/brief-flow.ts) */}
+                        {task.briefId && (
+                            <section className="flex flex-col gap-2 rounded-xl border border-[#DEDAD0] bg-white p-4">
+                                <span className="text-sm font-semibold">Dal brief del cliente</span>
+                                <span className="text-xs text-[#5A5850]">
+                                    {task.editorialContentId ? 'Approvato: è già nel PED del cliente.'
+                                        : task.status === 'In Approvazione Cliente' ? 'Approvato da voi: ora lo deve approvare il cliente, in «Consegne».'
+                                        : 'Quando lo approvi:'}
+                                </span>
+                                {!task.editorialContentId && task.status !== 'In Approvazione Cliente' && task.status !== 'Approvato' && (
+                                    <span role="group" aria-label="Dove va quando lo approvi" className="inline-flex h-9 w-fit items-center rounded-full border border-[#DEDAD0] bg-white p-0.5">
+                                        {[{ v: true, l: 'Post → va sul PED' }, { v: false, l: 'Va al cliente' }].map((o) => (
+                                            <button key={o.l} type="button" aria-pressed={!!task.isPost === o.v}
+                                                onClick={() => currentUser && updateTask(task.id, { isPost: o.v }, currentUser.id)}
+                                                className={cn('h-8 rounded-full px-3 text-[12px] font-semibold', !!task.isPost === o.v ? 'bg-[#0F0F0D] text-white' : 'text-[#5A5850] hover:text-[#0F0F0D]')}>
+                                                {o.l}
+                                            </button>
+                                        ))}
+                                    </span>
+                                )}
                             </section>
                         )}
 

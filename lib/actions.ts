@@ -1,7 +1,9 @@
 // Firebase actions for CRUD operations
 import { isValidReaction, toggleReaction } from './chat-reactions';
 import { activityPeople } from './activity-people';
-import { db } from './firebase';
+import { db, auth } from './firebase';
+import { routeOnApproval, pedContentFromTask, briefStatusFromTasks } from './brief-flow';
+import { htmlToPlain } from './html-plain';
 import {
     collection,
     doc,
@@ -293,12 +295,16 @@ export async function updateTask(
     // Niente più obbligo di allegato per mandare in approvazione (deciso con Giada, 4 dic 2026): un task può essere
     // una verifica senza bozza. Il link, se c'è, lo aggiunge il modulo; `skipAttachmentOnApproval` resta per compatibilità.
 
+    // Task nato da un brief (lib/brief-flow.ts): approvato internamente, se non è un post non si chiude ma va al cliente
+    const briefRoute = currentTask ? routeOnApproval(currentTask, data.status) : null;
+    if (briefRoute === 'cliente') data = { ...data, status: 'In Approvazione Cliente', rejectionReason: '' };
+
     const updateData: any = cleanData({
         ...data,
         updatedAt: Timestamp.now(),
     });
 
-    if (data.status === 'Approvato' && canApprove) {
+    if ((data.status === 'Approvato' || briefRoute === 'cliente') && canApprove) {
         const approvals = currentTask?.approvals || [];
         approvals.push({
             userId,
@@ -325,11 +331,46 @@ export async function updateTask(
     // delle mail per vedere il task cambiare colonna (lo stato è già scritto; i listener aggiornano la pagina).
     void notifyAfterTaskUpdate(updatedTask, currentTask, data, userId);
 
+    // Il flusso del brief: post → PED, non post → consegna al cliente, e lo stato del brief segue i task. In sottofondo.
+    if (updatedTask.briefId && data.status && data.status !== currentTask?.status) {
+        void syncBriefFlow(updatedTask, briefRoute);
+    }
+
     // Auto-complete project if all tasks are done
     if (data.status === 'Approvato') {
         if (updatedTask?.projectId) {
             await checkAndCompleteProject(updatedTask.projectId);
         }
+    }
+}
+
+/**
+ * Dopo un cambio di stato di un task nato da un brief (lib/brief-flow.ts):
+ *  - post approvato internamente → contenuto del PED del cliente (una volta sola: editorialContentId);
+ *  - non post approvato internamente (ora «In Approvazione Cliente») → consegna: mail e area cliente (API, lato server);
+ *  - lo stato del brief segue i suoi task (Consegnato quando sono tutti approvati), senza avvisi al cliente.
+ * Mai awaitata da chi scrive; un errore qui non deve rompere il cambio di stato già scritto.
+ */
+async function syncBriefFlow(task: Task, route: 'ped' | 'cliente' | null): Promise<void> {
+    try {
+        if (route === 'ped' && !task.editorialContentId) {
+            const contentId = await addEditorialContent(pedContentFromTask(task, htmlToPlain(task.description)) as Omit<EditorialContent, 'id'>);
+            await updateDoc(doc(db, 'tasks', task.id), { editorialContentId: contentId });
+        }
+        if (route === 'cliente') {
+            const token = await auth.currentUser?.getIdToken();
+            if (token) await fetch(`/api/tasks/${task.id}/consegna`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+        }
+        const briefRef = doc(db, 'briefs', task.briefId!);
+        const [briefSnap, tasksSnap] = await Promise.all([getDoc(briefRef), getDocs(query(collection(db, 'tasks'), where('briefId', '==', task.briefId)))]);
+        if (!briefSnap.exists()) return;
+        const current = briefSnap.get('status') as Brief['status'];
+        const next = briefStatusFromTasks(current, tasksSnap.docs.map((d) => ({ status: (d.id === task.id ? task.status : d.get('status')) as Task['status'] })));
+        if (next !== current) {
+            await updateDoc(briefRef, cleanData({ status: next, updatedAt: Timestamp.now(), ...(next === 'Consegnato' && !briefSnap.get('deliveredAt') ? { deliveredAt: new Date().toISOString() } : {}) }));
+        }
+    } catch (error) {
+        console.error('[brief-flow] sync dopo il cambio del task', error);
     }
 }
 
