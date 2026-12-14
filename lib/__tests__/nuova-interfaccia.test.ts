@@ -90,3 +90,19 @@ describe('pilota della nuova interfaccia', () => {
         expect(paginaSoloNuova('/clients')).toBe(false);
     });
 });
+
+describe('paginaNuovaPer', () => {
+    it('porta le pagine classiche con una gemella nuova alla nuova', async () => {
+        const { paginaNuovaPer } = await import('@/lib/nuova-interfaccia');
+        expect(paginaNuovaPer('/dashboard')).toBe('/oggi');
+        expect(paginaNuovaPer('/editorial-plan')).toBe('/contenuti');
+        expect(paginaNuovaPer('/editorial-plan', '?client=abc')).toBe('/contenuti?cliente=abc');
+        expect(paginaNuovaPer('/dashboard', '?vista=classica')).toBeNull();
+        expect(paginaNuovaPer('/tasks')).toBeNull();
+        expect(paginaNuovaPer('/focus/123')).toBeNull();
+    });
+    it("l'interruttore non c'è più: sempre acceso", async () => {
+        const { switchOnFromStorage } = await import('@/lib/nuova-interfaccia');
+        expect(switchOnFromStorage()).toBe(true);
+    });
+});

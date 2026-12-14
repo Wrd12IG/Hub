@@ -200,13 +200,6 @@ export function StaffShell({ children, switchOn, onSwitch }: { children: React.R
                         <span>{paperDark ? 'Tema chiaro' : 'Tema scuro'}</span>
                         {paperDark ? <Sun className="h-4 w-4 text-[#FFD21F]" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
                     </button>
-                    <label className="flex cursor-pointer items-center justify-between gap-2 rounded-[10px] px-3 py-2 text-xs text-[#B8B5AC] hover:bg-[#1C1C19]">
-                        <span>Nuova interfaccia ovunque</span>
-                        <input
-                            type="checkbox" checked={switchOn} onChange={(e) => onSwitch(e.target.checked)}
-                            className="h-4 w-4 accent-[#FFD21F]" aria-label="Usa la nuova interfaccia su tutte le pagine"
-                        />
-                    </label>
                     <div className="flex items-center gap-2.5 px-2.5 py-2">
                         <Avatar className="h-[30px] w-[30px]"><AvatarImage src={getUserAvatar(currentUser)} alt="" /><AvatarFallback className="bg-[#FFD21F] text-[11px] font-bold text-[#0F0F0D]">{getInitials(currentUser?.name ?? '?')}</AvatarFallback></Avatar>
                         <span className="flex min-w-0 flex-col">

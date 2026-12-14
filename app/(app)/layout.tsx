@@ -36,7 +36,7 @@ const GlassSkinToggle = dynamic(() => import('@/components/glass-skin-toggle'), 
 import { TranslationProvider } from '@/hooks/useTranslation';
 import { isClientAreaPath } from '@/lib/client-area';
 import { StaffShell, useNuovaInterfacciaSwitch } from '@/components/staff-shell';
-import { inPilota, paginaClassicaPer, usaNuovaInterfaccia } from '@/lib/nuova-interfaccia';
+import { inPilota, paginaClassicaPer, paginaNuovaPer, usaNuovaInterfaccia } from '@/lib/nuova-interfaccia';
 import { AnteprimaClienteBanner } from '@/components/anteprima-cliente-banner';
 import { AreaClienteShell } from '@/components/area-cliente/shell';
 
@@ -82,8 +82,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   // Nuova interfaccia in prova: chi non è nel pilota (lib/nuova-interfaccia.ts) resta sulla classica, e una pagina
   // solo-nuova (Cruscotto, Oggi, Lavagna, Clienti, Calendario) lo riporta alla gemella classica.
   const pilota = inPilota(currentUser);
-  const classicTwin = currentUser && currentUser.role !== 'Cliente' && !pilota
-    ? paginaClassicaPer(pathname, typeof window !== 'undefined' ? window.location.search : '')
+  const search = typeof window !== 'undefined' ? window.location.search : '';
+  const classicTwin = currentUser && currentUser.role !== 'Cliente'
+    ? (pilota ? paginaNuovaPer(pathname, search) : paginaClassicaPer(pathname, search))
     : null;
   useEffect(() => {
     if (isMounted && !isLoadingLayout && classicTwin) router.replace(classicTwin);
