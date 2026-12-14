@@ -1,17 +1,13 @@
 'use client';
 
+import { PaperHeader, paperBtn } from '@/components/paper';
+import { FilterBar, PillSelect, ResetLink, Segmented, Toggle } from '@/components/filter-bar';
 import React, { useState, useMemo, useEffect } from 'react';
 import { useLayoutData, useTaskHistory } from "@/app/(app)/layout-context";
 import {
     Plus,
-    LayoutGrid,
-    List,
     Calendar as CalendarIcon,
     Search,
-    Filter,
-    CircleAlert,
-    ChevronUp,
-    Minus,
     ChevronDown,
     Eye,
     Pencil,
@@ -19,7 +15,6 @@ import {
     MoreVertical,
     Users,
     FolderKanban,
-    Clock,
     Target,
     CheckCircle2,
     Loader2,
@@ -27,7 +22,6 @@ import {
     AlertTriangle
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
     Dialog,
     DialogContent,
@@ -38,15 +32,6 @@ import {
     DialogFooter,
 } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -82,7 +67,6 @@ import {
     TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import ProjectForm from '@/components/project-form';
 import TaskForm from '@/components/task-form';
 import { ProjectCard } from '@/components/project-card';
@@ -362,67 +346,28 @@ export function ProjectsPageContent({ forcedClientId }: { forcedClientId?: strin
 
 
     return (
-        <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                <div>
-                    <h1 className="text-3xl font-bold font-headline">Progetti</h1>
-                    <p className="text-muted-foreground">Una vista d'insieme di tutti i tuoi progetti di marketing.</p>
-                    <div className="flex items-center gap-2 mt-2 flex-wrap">
-                        <Badge variant="outline" className="text-xs">
-                            Totale: {filteredProjects.length}
-                        </Badge>
-                        {stats.Critica > 0 && (
-                            <Badge className="text-xs bg-red-500 hover:bg-red-600">
-                                <CircleAlert className="h-3 w-3 mr-1" /> Critica: {stats.Critica}
-                            </Badge>
-                        )}
-                        {stats.Alta > 0 && (
-                            <Badge className="text-xs bg-orange-500 hover:bg-orange-600">
-                                <ChevronUp className="h-3 w-3 mr-1" /> Alta: {stats.Alta}
-                            </Badge>
-                        )}
-                        {stats.Media > 0 && (
-                            <Badge className="text-xs bg-yellow-500 hover:bg-yellow-600 text-black">
-                                <Minus className="h-3 w-3 mr-1" /> Media: {stats.Media}
-                            </Badge>
-                        )}
-                        {stats.Bassa > 0 && (
-                            <Badge className="text-xs bg-green-500 hover:bg-green-600">
-                                <ChevronDown className="h-3 w-3 mr-1" /> Bassa: {stats.Bassa}
-                            </Badge>
-                        )}
-                    </div>
-                </div>
-
-                <div className="flex items-center gap-2">
-                    <div className="relative">
-                        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                        <Input
-                            type="search"
-                            placeholder="Cerca..."
-                            className="pl-8 w-full md:w-[200px] lg:w-[320px] rounded-full"
-                            value={searchQuery}
-                            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value)}
-                        />
-                    </div>
-                    <Button
-                        variant="outline"
-                        className="rounded-full"
-                        onClick={handleAutoComplete}
-                        disabled={isAutoCompleting}
-                    >
-                        {isAutoCompleting ? (
-                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        ) : (
-                            <CheckCircle2 className="mr-2 h-4 w-4" />
-                        )}
-                        Chiudi progetti al 100%
-                    </Button>
+        <div className="flex flex-col gap-5">
+            <PaperHeader
+                eyebrow={<>Lavoro · Progetti · {Object.entries(filteredProjects.reduce((acc: Record<string, number>, p: Project) => { acc[p.status] = (acc[p.status] || 0) + 1; return acc; }, {} as Record<string, number>)).map(([st, n]) => `${n} ${st.toLowerCase()}`).join(' · ') || 'nessun progetto'}</>}
+                title={`${filteredProjects.length} ${filteredProjects.length === 1 ? 'progetto' : 'progetti'}`}
+                description={(stats.Critica + stats.Alta) > 0 ? (
+                    <span className="inline-flex flex-wrap items-center gap-3">
+                        {stats.Critica > 0 && <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#C4442A]" />{stats.Critica} a priorità critica</span>}
+                        {stats.Alta > 0 && <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#E07B2A]" />{stats.Alta} alta</span>}
+                        {stats.Media > 0 && <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#FFD21F]" />{stats.Media} media</span>}
+                        {stats.Bassa > 0 && <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#1F8A5B]" />{stats.Bassa} bassa</span>}
+                    </span>
+                ) : 'Tutti i progetti di marketing, con lo stato e i task di ognuno.'}
+                actions={<>
+                    <button type="button" className={paperBtn.secondary} onClick={handleAutoComplete} disabled={isAutoCompleting}>
+                        {isAutoCompleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
+                        Chiudi i progetti al 100%
+                    </button>
                     <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                         <DialogTrigger asChild>
-                            <Button onClick={handleCreate} className="rounded-full">
-                                <Plus className="mr-2 h-4 w-4" /> Nuovo Progetto
-                            </Button>
+                            <button type="button" onClick={handleCreate} className={paperBtn.primary}>
+                                <Plus className="h-4 w-4" /> Nuovo progetto
+                            </button>
                         </DialogTrigger>
                         <DialogContent className="max-w-2xl">
                             <DialogHeader>
@@ -443,111 +388,31 @@ export function ProjectsPageContent({ forcedClientId }: { forcedClientId?: strin
                             />
                         </DialogContent>
                     </Dialog>
-                </div>
-            </div>
+                </>}
+            />
 
-            {/* Filter Bar - Collapsible */}
-            <Collapsible defaultOpen={false}>
-                <Card className="rounded-xl shadow-sm glass-card bg-transparent">
-                    <CollapsibleTrigger asChild>
-                        <CardHeader className="cursor-pointer hover:bg-muted/50 transition-colors rounded-t-xl">
-                            <CardTitle className="flex items-center gap-2 text-lg justify-between">
-                                <span className="flex items-center gap-2"><Filter className="h-5 w-5" /> Filtri e Ordinamento</span>
-                                <ChevronDown className="h-4 w-4 transition-transform duration-200 group-data-[state=open]:rotate-180" />
-                            </CardTitle>
-                        </CardHeader>
-                    </CollapsibleTrigger>
-                    <CollapsibleContent>
-                        <CardContent className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-                            <div className="flex flex-col gap-1.5">
-                                <Label htmlFor="status-filter">Filtra per Stato</Label>
-                                <Select value={statusFilter} onValueChange={setStatusFilter}>
-                                    <SelectTrigger id="status-filter">
-                                        <SelectValue placeholder="Tutti gli stati" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="all">Tutti gli stati</SelectItem>
-                                        <SelectItem value="Pianificazione">Pianificazione</SelectItem>
-                                        <SelectItem value="In Corso">In Corso</SelectItem>
-                                        <SelectItem value="In Pausa">In Pausa</SelectItem>
-                                        <SelectItem value="In Revisione">In Revisione</SelectItem>
-                                        <SelectItem value="Completato">Completato</SelectItem>
-                                        <SelectItem value="Annullato">Annullato</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-
-                            {!forcedClientId && (
-                                <div className="flex flex-col gap-1.5">
-                                    <Label htmlFor="client-filter">Filtra per Cliente</Label>
-                                    <Select value={clientFilter} onValueChange={setClientFilter}>
-                                        <SelectTrigger id="client-filter">
-                                            <SelectValue placeholder="Tutti i clienti" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="all">Tutti i clienti</SelectItem>
-                                            {[...clients].sort((a, b) => (a.name || '').localeCompare(b.name || '', 'it')).map((c: Client) => (
-                                                <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                            )}
-
-                            <div className="flex flex-col gap-1.5">
-                                <Label htmlFor="sort-by">Ordina per</Label>
-                                <Select value={sortBy} onValueChange={setSortBy}>
-                                    <SelectTrigger id="sort-by">
-                                        <SelectValue placeholder="Ordina per" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="newest">Data creazione (recenti)</SelectItem>
-                                        <SelectItem value="oldest">Data creazione (vecchi)</SelectItem>
-                                        <SelectItem value="priority">Priorità</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-
-                            <div className="flex items-end">
-                                <div className="flex items-center space-x-2">
-                                    <Switch id="show-completed" checked={showCompleted} onCheckedChange={setShowCompleted} />
-                                    <Label htmlFor="show-completed">Mostra completati</Label>
-                                </div>
-                            </div>
-                        </CardContent>
-                    </CollapsibleContent>
-                </Card>
-            </Collapsible>
-
-            {/* Contatore Riepilogativo + View Toggle */}
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <div className="flex items-center gap-2 flex-wrap">
-                    <Badge variant="outline" className="text-sm">
-                        Totale: {filteredProjects.length} progetti
-                    </Badge>
-                    {Object.entries(
-                        filteredProjects.reduce((acc: Record<string, number>, p: Project) => {
-                            acc[p.status] = (acc[p.status] || 0) + 1;
-                            return acc;
-                        }, {} as Record<string, number>)
-                    ).map(([status, count]) => (
-                        <Badge key={status} variant="secondary" className="text-xs">
-                            {status}: {count}
-                        </Badge>
-                    ))}
-                </div>
-                <div className="flex gap-2">
-                    <Button variant={viewMode === 'grid' ? 'secondary' : 'ghost'} size="icon" onClick={() => setViewMode('grid')} className="rounded-full" title="Griglia">
-                        <LayoutGrid className="h-4 w-4" />
-                    </Button>
-                    <Button variant={viewMode === 'list' ? 'secondary' : 'ghost'} size="icon" onClick={() => setViewMode('list')} className="rounded-full" title="Lista">
-                        <List className="h-4 w-4" />
-                    </Button>
-                    <Button variant={viewMode === 'timeline' ? 'secondary' : 'ghost'} size="icon" onClick={() => setViewMode('timeline')} className="rounded-full" title="Timeline">
-                        <Clock className="h-4 w-4" />
-                    </Button>
-                </div>
-            </div>
+            <FilterBar>
+                <label className="relative inline-flex h-9 items-center">
+                    <Search className="pointer-events-none absolute left-3 h-4 w-4 text-[#77746B]" aria-hidden="true" />
+                    <input type="search" placeholder="Cerca un progetto" aria-label="Cerca un progetto" value={searchQuery}
+                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value)}
+                        className="h-9 w-[220px] rounded-full border border-[#DEDAD0] bg-white pl-9 pr-3 text-[13px] outline-none focus:border-[#0F0F0D]" />
+                </label>
+                <PillSelect label="Stato" value={statusFilter} onChange={(v) => setStatusFilter(v || 'all')} allLabel="tutti"
+                    options={['Pianificazione', 'In Corso', 'In Pausa', 'In Revisione', 'Completato', 'Annullato'].map((st) => ({ value: st, label: st }))} />
+                {!forcedClientId && (
+                    <PillSelect label="Cliente" value={clientFilter} onChange={(v) => setClientFilter(v || 'all')} allLabel="tutti"
+                        options={[...clients].sort((a, b) => (a.name || '').localeCompare(b.name || '', 'it')).map((c: Client) => ({ value: c.id, label: c.name }))} />
+                )}
+                <PillSelect label="Ordina" value={sortBy === 'newest' ? '' : sortBy} onChange={(v) => setSortBy(v || 'newest')} allLabel="più recenti"
+                    options={[{ value: 'oldest', label: 'più vecchi' }, { value: 'priority', label: 'priorità' }]} />
+                <Toggle on={showCompleted} onClick={() => setShowCompleted(!showCompleted)} color="#1F8A5B">Completati</Toggle>
+                {(statusFilter !== 'all' || clientFilter !== 'all' || searchQuery) && <ResetLink onClick={() => { setStatusFilter('all'); if (!forcedClientId) setClientFilter('all'); setSearchQuery(''); }} />}
+                <span className="ml-auto">
+                    <Segmented value={viewMode} onChange={(v) => setViewMode(v as 'grid' | 'list' | 'timeline')}
+                        options={[{ value: 'grid', label: 'Griglia' }, { value: 'list', label: 'Elenco' }, { value: 'timeline', label: 'Timeline' }]} />
+                </span>
+            </FilterBar>
 
             {/* Vista Timeline */}
             {viewMode === 'timeline' && (

@@ -3,10 +3,11 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useLayoutData, useTaskHistory } from '@/app/(app)/layout-context';
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { Play, Pause, RotateCcw, ArrowLeft, CheckCircle2 } from 'lucide-react';
+import { Play, Pause, RotateCcw, ArrowLeft, Send } from 'lucide-react';
+import { htmlToPlain, looksLikeHtml, textToHtml } from '@/lib/html-plain';
+import { sanitizeHtml } from '@/lib/sanitize-html';
+import { cn } from '@/lib/utils';
+import { paperBtn } from '@/components/paper';
 import { Task } from '@/lib/data';
 import { updateTask } from '@/lib/actions';
 
@@ -21,6 +22,8 @@ export default function FocusModePage() {
 
     const [timeLeft, setTimeLeft] = useState(25 * 60); // 25 min
     const [isActive, setIsActive] = useState(false);
+    const [preset, setPreset] = useState<'focus' | 'short' | 'long'>('focus');
+    const [sending, setSending] = useState(false);
 
     useEffect(() => {
         let interval: NodeJS.Timeout;
@@ -40,7 +43,9 @@ export default function FocusModePage() {
     if (!task) return null;
 
     const toggleTimer = () => setIsActive(!isActive);
-    const resetTimer = () => { setIsActive(false); setTimeLeft(25 * 60); };
+    const PRESETS = { focus: { label: 'Concentrazione', min: 25 }, short: { label: 'Pausa breve', min: 5 }, long: { label: 'Pausa lunga', min: 15 } } as const;
+    const choose = (k: keyof typeof PRESETS) => { setPreset(k); setIsActive(false); setTimeLeft(PRESETS[k].min * 60); };
+    const resetTimer = () => { setIsActive(false); setTimeLeft(PRESETS[preset].min * 60); };
 
     const formatTime = (seconds: number) => {
         const mins = Math.floor(seconds / 60);
@@ -48,70 +53,74 @@ export default function FocusModePage() {
         return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
     };
 
-    const handleComplete = async () => {
-        if (!currentUser) return;
-        await updateTask(task.id, { status: 'Completato' as any }, currentUser.id); // Cast as any due to status enum
-        window.dispatchEvent(new Event('taskCompleted'));
-        router.push('/projects');
-    }
+    // Finito il lavoro si manda in approvazione, come dalla Lavagna («Completato» non è uno stato dei task)
+    const handleSend = async () => {
+        if (!currentUser || sending) return;
+        setSending(true);
+        try {
+            await updateTask(task.id, { status: 'In Approvazione' }, currentUser.id);
+            window.dispatchEvent(new Event('taskCompleted'));
+            router.push('/lavoro');
+        } finally { setSending(false); }
+    };
+
+    const desc = htmlToPlain(task.description);
+    const descHtml = desc ? sanitizeHtml(looksLikeHtml(task.description) ? task.description! : textToHtml(task.description)) : '';
+    const total = PRESETS[preset].min * 60;
+    const progress = 1 - timeLeft / total;
 
     return (
-        <div className="fixed inset-0 z-[100] bg-background flex flex-col animate-in fade-in duration-300">
-            {/* Header */}
-            <header className="flex items-center justify-between p-6 border-b">
-                <Button variant="ghost" onClick={() => router.back()}>
-                    <ArrowLeft className="mr-2 h-4 w-4" /> Esci da Focus Mode
-                </Button>
-                <div className="flex items-center gap-2">
-                    <span className="text-sm text-muted-foreground">Focusing on:</span>
-                    <span className="font-semibold">{task.title}</span>
+        <div className="font-instrument fixed inset-0 z-[100] flex flex-col bg-[#F3F1EA] text-[#0F0F0D] animate-in fade-in duration-300">
+            <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#DEDAD0] bg-white px-6 py-4">
+                <button type="button" className={paperBtn.secondary} onClick={() => router.back()}>
+                    <ArrowLeft className="h-4 w-4" /> Esci
+                </button>
+                <div className="min-w-0 text-center">
+                    <span className="block text-[13px] text-[#77746B]">Concentrazione su</span>
+                    <span className="block truncate font-semibold">{task.title}</span>
                 </div>
-                <Button variant="default" onClick={handleComplete}>
-                    <CheckCircle2 className="mr-2 h-4 w-4" /> Completa Task
-                </Button>
+                <button type="button" className={paperBtn.primary} onClick={handleSend} disabled={sending || task.status === 'In Approvazione' || task.status === 'Approvato'}>
+                    <Send className="h-4 w-4" /> {task.status === 'In Approvazione' ? 'Già in approvazione' : 'Manda in approvazione'}
+                </button>
             </header>
 
-            <main className="flex-1 flex flex-col md:flex-row overflow-hidden">
-                {/* Timer Section */}
-                <div className="flex-1 flex flex-col items-center justify-center p-12 border-r bg-slate-50/50">
-                    <div className="text-[120px] font-bold font-variant-numeric tabular-nums tracking-tighter text-slate-800 leading-none">
-                        {formatTime(timeLeft)}
+            <main className="flex flex-1 flex-col overflow-hidden md:flex-row">
+                <section className="flex flex-1 flex-col items-center justify-center gap-8 p-10" aria-label="Timer">
+                    <span role="group" className="inline-flex h-9 items-center rounded-full border border-[#DEDAD0] bg-white p-0.5">
+                        {(Object.keys(PRESETS) as (keyof typeof PRESETS)[]).map((k) => (
+                            <button key={k} type="button" onClick={() => choose(k)} aria-pressed={preset === k}
+                                className={cn('h-8 rounded-full px-3.5 text-[13px] font-semibold', preset === k ? 'bg-[#0F0F0D] text-white' : 'text-[#5A5850] hover:text-[#0F0F0D]')}>
+                                {PRESETS[k].label}
+                            </button>
+                        ))}
+                    </span>
+                    <div className="text-[112px] font-semibold leading-none tracking-[-4px] tabular-nums" aria-live="polite">{formatTime(timeLeft)}</div>
+                    <div className="h-1.5 w-64 overflow-hidden rounded-full bg-[#DEDAD0]" aria-hidden="true">
+                        <div className="h-full rounded-full bg-[#FFD21F] transition-[width] duration-1000" style={{ width: `${Math.max(0, Math.min(1, progress)) * 100}%` }} />
                     </div>
-                    <div className="flex gap-4 mt-8">
-                        <Button size="lg" className="rounded-full w-32 h-16 text-xl" onClick={toggleTimer}>
-                            {isActive ? <Pause /> : <Play />}
-                        </Button>
-                        <Button size="icon" variant="outline" className="rounded-full h-16 w-16" onClick={resetTimer}>
-                            <RotateCcw />
-                        </Button>
+                    <div className="flex items-center gap-3">
+                        <button type="button" onClick={toggleTimer} aria-label={isActive ? 'Metti in pausa' : 'Avvia'}
+                            className="inline-flex h-14 w-32 items-center justify-center rounded-full bg-[#0F0F0D] text-white hover:bg-[#2A2A26]">
+                            {isActive ? <Pause className="h-6 w-6" /> : <Play className="h-6 w-6" />}
+                        </button>
+                        <button type="button" onClick={resetTimer} aria-label="Ricomincia" className="inline-flex h-14 w-14 items-center justify-center rounded-full border border-[#DEDAD0] bg-white text-[#5A5850] hover:border-[#B8B5AC] hover:text-[#0F0F0D]">
+                            <RotateCcw className="h-5 w-5" />
+                        </button>
                     </div>
-                    <div className="mt-12 flex gap-4 text-muted-foreground">
-                        <Button variant="ghost" size="sm" onClick={() => { setIsActive(false); setTimeLeft(5 * 60); }} className="rounded-full">Short Break</Button>
-                        <Button variant="ghost" size="sm" onClick={() => { setIsActive(false); setTimeLeft(25 * 60); }} className="rounded-full">Pomodoro</Button>
-                        <Button variant="ghost" size="sm" onClick={() => { setIsActive(false); setTimeLeft(15 * 60); }} className="rounded-full">Long Break</Button>
-                    </div>
-                </div>
+                </section>
 
-                {/* Details Section */}
-                <div className="flex-1 flex flex-col p-8 max-w-xl bg-background">
-                    <h2 className="text-2xl font-bold mb-4">{task.title}</h2>
-                    <p className="text-muted-foreground mb-8 whitespace-pre-wrap">{task.description || 'Nessuna descrizione.'}</p>
-
-                    <h3 className="font-semibold mb-2">Checklist</h3>
-                    <ScrollArea className="flex-1 -mx-4 px-4">
-                        {/* Placeholder for subtasks/checklist */}
-                        <div className="space-y-2">
-                            {['Analizza requisiti', 'Sviluppa soluzione', 'Testa funzionalità', 'Documenta modifiche'].map((item, i) => (
-                                <div key={i} className="flex items-center space-x-2 p-2 rounded hover:bg-slate-50">
-                                    <Checkbox id={`todo-${i}`} />
-                                    <label htmlFor={`todo-${i}`} className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer">
-                                        {item}
-                                    </label>
-                                </div>
-                            ))}
-                        </div>
-                    </ScrollArea>
-                </div>
+                <section className="flex w-full flex-col overflow-y-auto border-t border-[#DEDAD0] bg-white p-8 md:max-w-xl md:border-l md:border-t-0">
+                    <h2 className="text-[22px] font-semibold leading-tight tracking-tight">{task.title}</h2>
+                    {desc ? (
+                        <div
+                            className="mt-4 break-words text-sm leading-relaxed text-[#3F3D38] [&_a]:font-medium [&_a]:text-[#8A6A00] [&_a]:underline [&_b]:font-semibold [&_em]:italic [&_h1]:mt-3 [&_h1]:font-semibold [&_h2]:mt-3 [&_h2]:font-semibold [&_h3]:mt-2 [&_h3]:font-semibold [&_li]:my-0.5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_p:empty]:hidden [&_p]:my-2 [&_strong]:font-semibold [&_u]:underline [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5"
+                            dangerouslySetInnerHTML={{ __html: descHtml }}
+                            onClick={(e) => { const el = (e.target as HTMLElement).closest('a'); if (el && el.getAttribute('href')) { e.preventDefault(); window.open(el.getAttribute('href')!, '_blank', 'noopener,noreferrer'); } }}
+                        />
+                    ) : (
+                        <p className="mt-4 text-sm text-[#77746B]">Questo task non ha una descrizione.</p>
+                    )}
+                </section>
             </main>
         </div>
     );
