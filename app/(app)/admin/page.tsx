@@ -1,6 +1,7 @@
 'use client';
 
 import { PaperHeader } from '@/components/paper';
+import { Segmented } from '@/components/filter-bar';
 import {
     Card,
     CardContent,
@@ -355,7 +356,11 @@ function AdminPageContent() {
     const userTable = useTableSort(staffUsers, {
         name: { value: (u) => u.name }, role: { value: (u) => u.role }, status: { value: (u) => u.status },
     }, { initial: { key: 'name', dir: 'asc' }, search: (u) => [u.name, u.email, u.role] });
-    const clientTable = useTableSort(clients, {
+    // Filtro «Accesso» in Clienti: tutti, solo chi è registrato all'area clienti, solo chi non lo è
+    const [accessFilter, setAccessFilter] = useState<'all' | 'yes' | 'no'>('all');
+    const clientsByAccess = useMemo(() => accessFilter === 'all' ? clients
+        : clients.filter((c) => (portalUsersByClient[c.id]?.length ?? 0) > 0 === (accessFilter === 'yes')), [clients, accessFilter, portalUsersByClient]);
+    const clientTable = useTableSort(clientsByAccess, {
         name: { value: (c) => c.name }, contact: { value: (c) => c.email },
         referente: { value: (c) => (c.socialManagerId ? userNameById[c.socialManagerId] : '') },
         backup: { value: (c) => ((c as any).backupManagerId ? userNameById[(c as any).backupManagerId] : '') },
@@ -920,7 +925,14 @@ function AdminPageContent() {
                             <Button size="sm" onClick={() => setModalOpen('client')}>+ Nuovo Cliente</Button>
                         </CardHeader>
                         <CardContent>
-                            <TableSearch className="mb-3" value={clientTable.query} onChange={clientTable.setQuery} placeholder="Cerca cliente, email o referente" count={clientTable.view.length} total={clients.length} />
+                            <div className="mb-3 flex flex-wrap items-center gap-2">
+                                <TableSearch value={clientTable.query} onChange={clientTable.setQuery} placeholder="Cerca cliente, email o referente" count={clientTable.view.length} total={clients.length} />
+                                <Segmented value={accessFilter} onChange={(v) => setAccessFilter(v as 'all' | 'yes' | 'no')} options={[
+                                    { value: 'all', label: 'Tutti' },
+                                    { value: 'yes', label: `Registrati (${Object.keys(portalUsersByClient).filter((id) => clients.some((c) => c.id === id)).length})` },
+                                    { value: 'no', label: 'Non registrati' },
+                                ]} />
+                            </div>
                             <div className="overflow-x-auto">
                                 <Table>
                                     <TableHeader>
