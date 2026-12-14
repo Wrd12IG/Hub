@@ -97,17 +97,19 @@ function toIso(ts: unknown): string {
 }
 
 function statusFrom(event: string, msg: any, direction: WaDirection): WaStatus {
+    if (direction === 'in') return 'received'; // per noi un messaggio del cliente è «arrivato»: consegnato/letto valgono per i nostri
     const fromEvent = /\.(sent|delivered|read|failed)$/.exec(event)?.[1] as WaStatus | undefined;
     if (fromEvent) return fromEvent;
     const k = String(msg?.kapso?.status || '').toLowerCase();
     if (['sent', 'delivered', 'read', 'failed'].includes(k)) return k as WaStatus;
-    return direction === 'in' ? 'received' : 'sent';
+    return 'sent';
 }
 
 function textOf(msg: any): string {
+    // Con un allegato conta solo la didascalia: kapso.content lì è una descrizione tecnica («Image attached (…) [Size…]»)
+    for (const k of MEDIA_KINDS) if (msg?.[k]) return typeof msg[k].caption === 'string' ? msg[k].caption : '';
     const t = msg?.text?.body ?? msg?.kapso?.content;
     if (typeof t === 'string') return t;
-    for (const k of MEDIA_KINDS) if (typeof msg?.[k]?.caption === 'string') return msg[k].caption;
     if (msg?.interactive) return String(msg.interactive?.button_reply?.title || msg.interactive?.list_reply?.title || '');
     if (msg?.button?.text) return String(msg.button.text);
     if (msg?.location) return ['📍', msg.location.name, msg.location.address].filter(Boolean).join(' ');
@@ -258,6 +260,28 @@ export async function createKapsoWebhook(apiKey: string, phoneNumberId: string, 
     if (r.status === 422) r = await make([WA_EVENTS[0]]);
     if (!r.ok) throw new Error(String(r.json?.error || `Kapso non ha creato il webhook (${r.status}).`));
     return String(r.json?.data?.id || '');
+}
+
+export { canReplyFreely, hoursSince } from './view';
+
+/** Manda un testo tramite il proxy Meta di Kapso. Restituisce l'id WhatsApp del messaggio. */
+export async function sendKapsoText(apiKey: string, phoneNumberId: string, to: string, body: string): Promise<string> {
+    const res = await fetch(`https://api.kapso.ai/meta/whatsapp/v24.0/${encodeURIComponent(phoneNumberId)}/messages`, {
+        method: 'POST',
+        headers: { 'X-API-Key': apiKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', to, type: 'text', text: { body, preview_url: true } }),
+        cache: 'no-store',
+        signal: AbortSignal.timeout(15_000),
+    });
+    const json: any = await res.json().catch(() => ({}));
+    if (!res.ok) {
+        const err = json?.error;
+        const msg = typeof err === 'string' ? err : (err?.error_user_msg || err?.message);
+        throw new Error(msg ? `WhatsApp non ha accettato il messaggio: ${msg}` : `WhatsApp non ha accettato il messaggio (${res.status}).`);
+    }
+    const id = json?.messages?.[0]?.id;
+    if (!id) throw new Error('WhatsApp non ha restituito l\'id del messaggio.');
+    return String(id);
 }
 
 export async function deleteKapsoWebhook(apiKey: string, phoneNumberId: string, webhookId: string): Promise<void> {
