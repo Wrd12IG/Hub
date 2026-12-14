@@ -87,12 +87,16 @@ const EXT: Record<string, string> = {
 };
 
 /** Copia un allegato da Kapso nel nostro archivio. Tempo massimo stretto: Kapso vuole il 200 entro 10 secondi. */
-async function copyAttachment(a: WaAttachment, path: string, deadline: number): Promise<WaAttachment> {
+export async function copyAttachment(a: WaAttachment, path: string, deadline: number, apiKey?: string | null): Promise<WaAttachment> {
     const bucketName = process.env.FIREBASE_STORAGE_BUCKET || process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
     const left = deadline - Date.now();
     if (!a.sourceUrl || !bucketName || left < 1500 || !/^https:\/\//.test(a.sourceUrl)) return a;
     try {
-        const res = await fetch(a.sourceUrl, { cache: 'no-store', signal: AbortSignal.timeout(left - 500) });
+        let res = await fetch(a.sourceUrl, { cache: 'no-store', signal: AbortSignal.timeout(left - 500) });
+        // I file di Kapso più vecchi si scaricano solo con la chiave del progetto (mai verso altri siti)
+        if (!res.ok && apiKey && /^https:\/\/([a-z0-9-]+\.)*kapso\.(ai|com)\//i.test(a.sourceUrl)) {
+            res = await fetch(a.sourceUrl, { cache: 'no-store', headers: { 'X-API-Key': apiKey }, signal: AbortSignal.timeout(Math.max(1000, deadline - Date.now() - 500)) });
+        }
         if (!res.ok) return a;
         const type = (a.mimeType || res.headers.get('content-type') || 'application/octet-stream').split(';')[0];
         const buf = Buffer.from(await res.arrayBuffer());
@@ -155,7 +159,12 @@ export async function saveWaEvent(ev: WaEvent, deadline: number, opts: { history
         base.lastDirection = m.direction;
     }
     if (m.direction === 'in' && String(convSnap.get('lastInboundAt') || '') < m.timestamp) {
-        base.lastInboundAt = m.timestamp; // apre la finestra di 24 ore per rispondere senza template
+        base.lastInboundAt = m.timestamp;
+    }
+    // La finestra di 24 ore per rispondere la apre solo un messaggio arrivato DOPO il collegamento (webhook dal vivo):
+    // con la coexistence i messaggi ricevuti prima, anche se recenti, per WhatsApp non contano
+    if (m.direction === 'in' && !opts.history && String(convSnap.get('lastLiveInboundAt') || '') < m.timestamp) {
+        base.lastLiveInboundAt = m.timestamp;
     }
     if (m.direction === 'in' && !opts.history) base.unreadCount = FieldValue.increment(1);
     if (!convSnap.exists && opts.history) {
