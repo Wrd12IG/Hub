@@ -166,3 +166,25 @@ describe('letture e risposte', () => {
         expect(waitingFor('2026-12-12T15:00:00Z', now)).toBe('da 2 giorni');
     });
 });
+
+import { historyMessageToEvent } from '@/lib/whatsapp/kapso';
+import { systemNote } from '@/lib/whatsapp/view';
+
+describe('storico, reazioni e messaggi non supportati', () => {
+    it('trasforma un messaggio dello storico in evento', () => {
+        const ev = historyMessageToEvent({ id: 'wamid.H', timestamp: '1765000000', type: 'text', to: '393401234567', text: { body: 'Ciao' }, kapso: { direction: 'outbound', status: 'read', phone_number: '393401234567', contact_name: 'Mario' } }, '111');
+        expect(ev).toMatchObject({ phoneNumberId: '111', contactPhone: '393401234567', contactName: 'Mario', message: { direction: 'out', status: 'read', text: 'Ciao' } });
+        const inb = historyMessageToEvent({ id: 'wamid.I', timestamp: '1765000000', type: 'text', from: '393401234567', text: { body: 'Buongiorno' }, kapso: { direction: 'inbound' } }, '111');
+        expect(inb?.message).toMatchObject({ direction: 'in', status: 'received' });
+        expect(historyMessageToEvent({}, '111')).toBeNull();
+    });
+    it('una reazione punta al messaggio', () => {
+        const [ev] = parseKapsoWebhook({ ...received, message: { id: 'wamid.R', timestamp: '1765706400', type: 'reaction', from: '393401234567', reaction: { message_id: 'wamid.ABC', emoji: '👍' }, kapso: { direction: 'inbound', content: '[Reaction message]' } } }, 'whatsapp.message.received');
+        expect(ev.message.reaction).toEqual({ to: 'wamid.ABC', emoji: '👍' });
+    });
+    it('al posto del testo tecnico una nota chiara', () => {
+        expect(systemNote('[Unsupported message - Error 131051]: Message type unknown')).toMatch(/aprilo sul telefono/);
+        expect(systemNote('[Reaction message]')).toBe('Ha reagito a un messaggio');
+        expect(systemNote('Ciao')).toBeNull();
+    });
+});

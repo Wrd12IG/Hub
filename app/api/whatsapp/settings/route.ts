@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { encryptToken, forbiddenResponse, getAppUser, unauthorizedResponse, verifyAuth } from '@/lib/api-auth';
-import { createKapsoWebhook, deleteKapsoWebhook, listKapsoNumbers } from '@/lib/whatsapp/kapso';
-import { apiKeyOf, getWaSettings, newSecret, recentConversations, saveWaSettings, sealSecret, type WaNumberSetting } from '@/lib/whatsapp/store';
+import { createKapsoWebhook, deleteKapsoWebhook, historyMessageToEvent, listKapsoMessages, listKapsoNumbers } from '@/lib/whatsapp/kapso';
+import { apiKeyOf, getWaSettings, newSecret, recentConversations, saveWaEvent, saveWaSettings, sealSecret, type WaNumberSetting } from '@/lib/whatsapp/store';
 import { FieldValue } from 'firebase-admin/firestore';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 /**
  * GET/POST /api/whatsapp/settings — collegamento a Kapso, solo amministratori.
@@ -42,7 +43,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
     const denied = await denyUnlessAdmin(request);
     if (denied) return denied;
-    const body = await request.json().catch(() => ({})) as { action?: string; apiKey?: string };
+    const body = await request.json().catch(() => ({})) as { action?: string; apiKey?: string; cursor?: { number: number; after: string | null } | null };
 
     try {
         if (body.action === 'saveKey') {
@@ -69,6 +70,31 @@ export async function POST(request: NextRequest) {
             }
             await saveWaSettings({ numbers });
             return NextResponse.json(await state(request));
+        }
+
+        if (body.action === 'importHistory') {
+            // Storico da Kapso (le chat sincronizzate col collegamento, fino a 6 mesi): a pezzi da ~40 secondi.
+            // Il browser richiama con il cursore finché `done`. I messaggi già salvati si saltano.
+            const s = await getWaSettings();
+            const apiKey = apiKeyOf(s);
+            if (!apiKey) return NextResponse.json({ error: 'Prima salva la chiave API di Kapso.' }, { status: 400 });
+            const numbers = Object.values(s.numbers || {}).map((n) => n.phoneNumberId);
+            const stop = Date.now() + 40_000;
+            let i = body.cursor?.number ?? 0;
+            let after = body.cursor?.after ?? null;
+            let saved = 0, seen = 0;
+            while (i < numbers.length && Date.now() < stop) {
+                const page = await listKapsoMessages(apiKey, numbers[i], after || undefined);
+                for (const raw of page.data) {
+                    const ev = historyMessageToEvent(raw, numbers[i]);
+                    if (!ev) continue;
+                    seen++;
+                    if ((await saveWaEvent(ev, 0, { history: true })) === 'saved') saved++;
+                }
+                if (page.after) after = page.after; else { i++; after = null; }
+            }
+            const done = i >= numbers.length;
+            return NextResponse.json({ done, cursor: done ? null : { number: i, after }, saved, seen });
         }
 
         if (body.action === 'manualSecret') {

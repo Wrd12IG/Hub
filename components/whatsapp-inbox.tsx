@@ -14,10 +14,9 @@ import { db } from '@/lib/firebase';
 import { useLayoutData } from '@/app/(app)/layout-context';
 import { useAuthFetch } from '@/hooks/useAuthFetch';
 import { SearchSelect } from '@/components/search-select';
-import { Segmented } from '@/components/filter-bar';
 import { paperBtn } from '@/components/paper';
 import { cn } from '@/lib/utils';
-import { WA_MAX_MB, canReplyFreely, dayLabel, displayText, formatPhone, isUnreadFor, needsReply, splitLinks, waKindForMime, waitingFor } from '@/lib/whatsapp/view';
+import { WA_MAX_MB, canReplyFreely, dayLabel, displayText, formatPhone, isUnreadFor, needsReply, splitLinks, systemNote, waKindForMime, waitingFor } from '@/lib/whatsapp/view';
 
 const EmojiPicker = dynamic(() => import('emoji-picker-react').then((m) => m.default), { ssr: false });
 
@@ -40,7 +39,7 @@ interface Conv {
     handledBy?: string;
 }
 interface Att { kind: string; url?: string; sourceUrl?: string; mimeType?: string; fileName?: string; transcript?: string }
-interface Msg { id: string; direction: 'in' | 'out'; status?: string; type?: string; text?: string; timestamp: string; attachments?: Att[]; sentByName?: string; error?: string }
+interface Msg { id: string; direction: 'in' | 'out'; status?: string; type?: string; text?: string; timestamp: string; attachments?: Att[]; sentByName?: string; error?: string; reactions?: { in?: string; out?: string } }
 
 type Filtro = 'tutte' | 'da-rispondere' | 'da-assegnare' | 'mie' | 'non-lette';
 const NONE = '__none__';
@@ -257,17 +256,20 @@ export default function WhatsappInbox() {
                         <Search className="h-4 w-4 text-[#77746B]" aria-hidden="true" />
                         <input value={cerca} onChange={(e) => setCerca(e.target.value)} placeholder="Cerca nome, numero o cliente" aria-label="Cerca conversazioni" className="min-w-0 flex-1 bg-transparent text-[13px] outline-none" />
                     </label>
-                    <div className="-mx-1 overflow-x-auto px-1"><Segmented
-                        value={filtro}
-                        onChange={(v) => setFiltro(v as Filtro)}
-                        options={[
-                            { value: 'tutte', label: 'Tutte' },
-                            { value: 'da-rispondere', label: `Da rispondere${conteggi.daRispondere ? ` (${conteggi.daRispondere})` : ''}` },
-                            { value: 'non-lette', label: `Non lette${conteggi.nonLette ? ` (${conteggi.nonLette})` : ''}` },
-                            { value: 'da-assegnare', label: `Da assegnare${conteggi.daAssegnare ? ` (${conteggi.daAssegnare})` : ''}` },
-                            { value: 'mie', label: 'Mie' },
-                        ]}
-                    /></div>
+                    <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtra le conversazioni">
+                        {([
+                            ['tutte', 'Tutte', 0],
+                            ['da-rispondere', 'Da rispondere', conteggi.daRispondere],
+                            ['non-lette', 'Non lette', conteggi.nonLette],
+                            ['da-assegnare', 'Da assegnare', conteggi.daAssegnare],
+                            ['mie', 'Mie', 0],
+                        ] as [Filtro, string, number][]).map(([v, label, n]) => (
+                            <button key={v} type="button" onClick={() => setFiltro(v)} aria-pressed={filtro === v}
+                                className={cn('inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 text-[12px] font-semibold transition-colors focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#FFD21F]', filtro === v ? 'border-[#0F0F0D] bg-[#0F0F0D] text-white' : 'border-[#DEDAD0] bg-white text-[#5A5850] hover:text-[#0F0F0D]')}>
+                                {label}{n > 0 && <span className={cn('rounded-full px-1.5 text-[11px]', filtro === v ? 'bg-white/20' : v === 'da-rispondere' ? 'bg-[#FFF4C2] text-[#6B5300]' : 'bg-[#ECE9E1]')}>{n}</span>}
+                            </button>
+                        ))}
+                    </div>
                 </div>
                 <ul className="min-h-0 flex-1 overflow-y-auto">
                     {convs === null && <li className="flex justify-center p-6"><Loader2 className="h-5 w-5 animate-spin text-[#77746B]" /></li>}
@@ -289,7 +291,7 @@ export default function WhatsappInbox() {
                                             <span className={cn('shrink-0 text-[11px]', unread ? 'font-semibold text-[#1F8A5B]' : 'text-[#77746B]')}>{listTime(c.lastMessageAt)}</span>
                                         </span>
                                         <span className="flex items-center justify-between gap-2">
-                                            <span className={cn('truncate text-[13px]', unread ? 'font-semibold text-[#0F0F0D]' : 'text-[#5A5850]')}>{c.lastDirection === 'out' ? 'Noi: ' : ''}{displayText(c.lastMessagePreview, /attached \(/i.test(c.lastMessagePreview || '')) || 'Allegato'}</span>
+                                            <span className={cn('truncate text-[13px]', unread ? 'font-semibold text-[#0F0F0D]' : 'text-[#5A5850]')}>{c.lastDirection === 'out' ? 'Noi: ' : ''}{systemNote(c.lastMessagePreview) ? (/Reaction/i.test(c.lastMessagePreview || '') ? 'Reazione' : 'Messaggio non visibile') : (displayText(c.lastMessagePreview, /attached \(/i.test(c.lastMessagePreview || '')) || 'Allegato')}</span>
                                             {unread && <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#1F8A5B]" aria-label="Non letta" />}
                                         </span>
                                         <span className="flex flex-wrap gap-1.5 pt-0.5">
@@ -355,10 +357,20 @@ export default function WhatsappInbox() {
                                     const atts = m.attachments || [];
                                     const text = displayText(m.text, atts.length > 0);
                                     const out = m.direction === 'out';
+                                    const note = atts.length ? null : systemNote(m.text, m.type);
+                                    if (note) {
+                                        return (
+                                            <div key={m.id} className="flex flex-col gap-2">
+                                                {showDay && <span className="mx-auto my-2 rounded-full bg-[#ECE9E1] px-3 py-1 text-[11px] font-semibold capitalize text-[#5A5850]">{day}</span>}
+                                                <p className={cn('max-w-[80%] text-[12px] italic text-[#77746B]', out ? 'self-end text-right' : 'self-start')}>{out ? 'Noi · ' : ''}{note} · {time(m.timestamp)}</p>
+                                            </div>
+                                        );
+                                    }
+                                    const reazioni = [m.reactions?.in, m.reactions?.out].filter(Boolean);
                                     return (
                                         <div key={m.id} className="flex flex-col gap-2">
                                             {showDay && <span className="mx-auto my-2 rounded-full bg-[#ECE9E1] px-3 py-1 text-[11px] font-semibold capitalize text-[#5A5850]">{day}</span>}
-                                            <div className={cn('flex max-w-[80%] flex-col gap-1.5 rounded-2xl px-3 py-2 shadow-[0_1px_0_rgba(15,15,13,0.06)]', out ? 'self-end rounded-br-md bg-[#FFF4C2]' : 'self-start rounded-bl-md bg-white')}>
+                                            <div className={cn('relative flex max-w-[80%] flex-col gap-1.5 rounded-2xl px-3 py-2 shadow-[0_1px_0_rgba(15,15,13,0.06)]', out ? 'self-end rounded-br-md bg-[#FFF4C2]' : 'self-start rounded-bl-md bg-white', reazioni.length > 0 && 'mb-3')}>
                                                 {atts.map((a, j) => <Attachment key={j} a={a} />)}
                                                 {text && (
                                                     <p className="whitespace-pre-wrap break-words text-[14px] leading-snug text-[#0F0F0D]">
@@ -373,6 +385,9 @@ export default function WhatsappInbox() {
                                                     {out && <Ticks status={m.status} />}
                                                 </span>
                                                 {m.status === 'failed' && m.error && <span className="text-[11px] text-[#B3261E]">{m.error}</span>}
+                                                {reazioni.length > 0 && (
+                                                    <span className={cn('absolute -bottom-3 rounded-full border border-[#DEDAD0] bg-white px-1.5 text-[13px] leading-5 shadow-sm', out ? 'right-2' : 'left-2')} title={[m.reactions?.in && 'Cliente', m.reactions?.out && 'Noi'].filter(Boolean).join(' e ')}>{reazioni.join(' ')}</span>
+                                                )}
                                             </div>
                                         </div>
                                     );
