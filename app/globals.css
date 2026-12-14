@@ -3284,3 +3284,5 @@ html[data-paper-ui][data-paper-theme="dark"] [data-ui="dialog"],
 html[data-paper-ui][data-paper-theme="dark"] [data-ui="menu"] { background: #1C1C19; color: #F3F1EA; border-color: #2A2A26; }
 html[data-paper-ui][data-paper-theme="dark"] [data-ui="field"] { background-color: #0F0F0D; border-color: #2A2A26; color: #F3F1EA; }
 html[data-paper-ui][data-paper-theme="dark"] [data-ui="button"][data-variant="outline"] { background: #1C1C19; border-color: #2A2A26; }
+/* Il contenitore del menu riceve il fuoco all'apertura: niente cornice gialla attorno (il fuoco si vede sulla voce) */
+html[data-paper-ui] [data-ui="menu"]:focus, html[data-paper-ui] [data-ui="menu"]:focus-visible { outline: none; }
