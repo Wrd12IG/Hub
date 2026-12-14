@@ -1,5 +1,7 @@
 'use client';
 
+import { PaperHeader, paperBtn } from '@/components/paper';
+import { FilterBar, PillSelect, ResetLink } from '@/components/filter-bar';
 import { useEffect, useState, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -17,7 +19,7 @@ import type { Absence, User } from '@/lib/data';
 import { allAbsenceTypes } from '@/lib/data';
 import { format, isWithinInterval, parseISO } from 'date-fns';
 import { it } from 'date-fns/locale';
-import { PlusCircle, Trash2, Filter, Users, CalendarCheck, CalendarClock, Eraser } from 'lucide-react';
+import { PlusCircle, Trash2 } from 'lucide-react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -162,99 +164,32 @@ export default function AbsencesPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold font-headline">Gestione Assenze</h1>
-          <p className="text-muted-foreground">Aggiungi, visualizza e gestisci i periodi di assenza.</p>
-        </div>
-        <Button onClick={handleOpenModal}>
-          <PlusCircle />
-          Aggiungi Assenza
-        </Button>
-      </div>
+    <div className="flex flex-col gap-5">
+      <PaperHeader
+        eyebrow={<>Lavoro · Assenze · {kpis.total} {kpis.total === 1 ? 'assenza registrata' : 'assenze registrate'}</>}
+        title={kpis.absentToday > 0 ? `${kpis.absentToday} ${kpis.absentToday === 1 ? 'persona assente' : 'persone assenti'} oggi` : 'Oggi ci sono tutti'}
+        description={kpis.upcomingAbsences > 0 ? `${kpis.upcomingAbsences} ${kpis.upcomingAbsences === 1 ? 'assenza in arrivo' : 'assenze in arrivo'}. Ferie, permessi e malattie della squadra.` : 'Ferie, permessi e malattie della squadra.'}
+        actions={<button type="button" onClick={handleOpenModal} className={paperBtn.primary}><PlusCircle className="h-4 w-4" /> Aggiungi assenza</button>}
+      />
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Assenze Totali</CardTitle>
-            <Users />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{kpis.total}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Utenti Assenti Oggi</CardTitle>
-            <CalendarCheck />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{kpis.absentToday}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Prossime Assenze</CardTitle>
-            <CalendarClock />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{kpis.upcomingAbsences}</div>
-          </CardContent>
-        </Card>
-      </div>
+      <FilterBar>
+        <PillSelect label="Persona" value={filters.userId} onChange={(v) => handleFilterChange('userId', v || 'all')} allLabel="tutte"
+          options={[...users].sort((a, b) => (a.name || '').localeCompare(b.name || '')).map(u => ({ value: u.id, label: u.name }))} />
+        <PillSelect label="Tipo" value={filters.type} onChange={(v) => handleFilterChange('type', v || 'all')} allLabel="tutti"
+          options={[...allAbsenceTypes].sort().map(t => ({ value: t, label: t }))} />
+        <label className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#DEDAD0] bg-white pl-3 pr-2 text-[13px]">
+          <span className="text-[#5A5850]">Dal</span>
+          <input type="date" aria-label="Dal" className="bg-transparent font-semibold outline-none" value={filters.startDate} onChange={e => handleFilterChange('startDate', e.target.value)} />
+          <span className="text-[#5A5850]">al</span>
+          <input type="date" aria-label="Al" className="bg-transparent font-semibold outline-none" value={filters.endDate} onChange={e => handleFilterChange('endDate', e.target.value)} />
+        </label>
+        {(filters.userId !== 'all' || filters.type !== 'all' || filters.startDate || filters.endDate) && <ResetLink onClick={resetFilters} />}
+      </FilterBar>
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2"><Filter /> Filtri</CardTitle>
-          <CardDescription>Affina la ricerca delle assenze.</CardDescription>
-        </CardHeader>
-        <CardContent className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div>
-            <Label>Utente</Label>
-            <Select value={filters.userId} onValueChange={v => handleFilterChange('userId', v)}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Tutti gli utenti</SelectItem>
-                {[...users].sort((a, b) => (a.name || '').localeCompare(b.name || '')).map(u => <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
-          <div>
-            <Label>Tipo</Label>
-            <Select value={filters.type} onValueChange={v => handleFilterChange('type', v)}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Tutti i tipi</SelectItem>
-                {[...allAbsenceTypes].sort().map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <Label>Dal</Label>
-              <Input type="date" value={filters.startDate} onChange={e => handleFilterChange('startDate', e.target.value)} />
-            </div>
-            <div>
-              <Label>Al</Label>
-              <Input type="date" value={filters.endDate} onChange={e => handleFilterChange('endDate', e.target.value)} />
-            </div>
-          </div>
-          <div>
-            <Label className="opacity-0">Reset</Label>
-            <Button variant="ghost" onClick={resetFilters} className="w-full text-red-500 font-bold">
-              <Eraser />
-              Pulisci Filtri
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Storico Assenze</CardTitle>
-          <CardDescription>Visualizza tutte le assenze registrate in base ai filtri applicati.</CardDescription>
+          <CardTitle>Storico</CardTitle>
+          <CardDescription>Le assenze registrate, con questi filtri.</CardDescription>
         </CardHeader>
         <CardContent>
           <Table>
