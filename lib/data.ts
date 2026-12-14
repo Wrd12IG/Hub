@@ -197,6 +197,15 @@ export interface Task {
     editorialContentId?: string; // Link to editorial content
     /** Data di uscita del contenuto del PED da cui nasce il task (yyyy-MM-dd). Diversa dalla scadenza di produzione (dueDate). */
     publicationDate?: string;
+    /** Brief del cliente da cui nasce il task (lib/brief-flow.ts): lo stato del brief segue i suoi task. */
+    briefId?: string;
+    /**
+     * Il task è un post? Deciso quando nasce dal brief (area «Social» del tipo di attività, modificabile a mano).
+     * Post: approvato internamente diventa un contenuto del PED. Non post: approvato internamente va al cliente.
+     */
+    isPost?: boolean;
+    /** Quando la consegna è stata mandata al cliente (mail e area cliente). */
+    deliverySentAt?: string;
 }
 
 export interface ActivityType {

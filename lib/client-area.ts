@@ -9,7 +9,9 @@
 /** Sezioni del cliente oltre alla home: risultati, piano editoriale (PED), brief e chat con il team. */
 import { PED_VISIBILE_AI_CLIENTI } from './client-ped';
 
-export const CLIENT_AREA_SECTIONS: readonly string[] = PED_VISIBILE_AI_CLIENTI ? ['/risultati', '/editorial-plan', '/briefs', '/chat'] : ['/risultati', '/briefs', '/chat'];
+// «/consegne» è sempre nell'elenco così lo staff la prova con «Vedi come il cliente»; la pagina stessa la mostra al cliente
+// solo quando CONSEGNE_VISIBILI_AI_CLIENTI (lib/brief-flow.ts) è acceso.
+export const CLIENT_AREA_SECTIONS: readonly string[] = PED_VISIBILE_AI_CLIENTI ? ['/risultati', '/editorial-plan', '/briefs', '/consegne', '/chat'] : ['/risultati', '/briefs', '/consegne', '/chat'];
 
 export function isClientAreaPath(pathname: string, clientId: string): boolean {
     const home = `/clients/${clientId}`;

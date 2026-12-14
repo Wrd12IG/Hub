@@ -1,5 +1,7 @@
 'use client';
 
+import { BriefTasksDialog } from '@/components/brief-tasks-dialog';
+import { briefProgress } from '@/lib/brief-flow';
 import { selectableClients } from '@/lib/client-archive';
 import React, { useState, useMemo, useEffect } from 'react';
 import { useLayoutData } from '@/app/(app)/layout-context';
@@ -29,7 +31,14 @@ const TaskForm = dynamic(() => import('@/components/task-form'), { ssr: false })
 
 /** La lista dei brief. Con `clienteFisso` (scheda cliente) mostra solo i brief di quel cliente. */
 export function BriefsPageContent({ clienteFisso }: { clienteFisso?: string } = {}) {
-    const { clients, currentUser, briefServices, briefServiceCategories, refetchData: refetchLayoutData } = useLayoutData();
+    const { clients, currentUser, briefServices, briefServiceCategories, refetchData: refetchLayoutData, allTasks } = useLayoutData();
+    // Il flusso del brief (lib/brief-flow.ts): «Crea i task» propone un task per servizio; i task restano collegati al brief
+    const [briefForTasks, setBriefForTasks] = useState<Brief | null>(null);
+    const tasksByBrief = useMemo(() => {
+        const map: Record<string, Task[]> = {};
+        for (const t of allTasks) if (t.briefId) (map[t.briefId] ||= []).push(t);
+        return map;
+    }, [allTasks]);
     const [briefs, setBriefs] = useState<Brief[]>([]);
 
     const [isLoading, setIsLoading] = useState(true);
@@ -287,16 +296,26 @@ export function BriefsPageContent({ clienteFisso }: { clienteFisso?: string } = 
                                         </TableCell>
                                         <TableCell>{brief.deadline ? new Date(brief.deadline).toLocaleDateString() : '-'}</TableCell>
                                         <TableCell className="text-right whitespace-nowrap">
-                                            {/* Il passo successivo del flusso, in vista: dal brief nasce il progetto */}
-                                            {brief.projectId ? (
+                                            {/* Il passo successivo del flusso, in vista: dal brief nascono i task (lib/brief-flow.ts) */}
+                                            {(() => {
+                                                const bt = tasksByBrief[brief.id] ?? [];
+                                                if (bt.length) {
+                                                    const p = briefProgress(bt);
+                                                    return (
+                                                        <span className="mr-2 inline-flex items-center gap-1.5 rounded-full bg-[#F3F1EA] px-2.5 py-1 text-[12px] font-semibold text-[#5A5850]" title={bt.map((t) => `${t.title}: ${t.status}`).join('\n')}>
+                                                            <span className={`h-1.5 w-1.5 rounded-full ${p.done === p.total ? 'bg-[#1F8A5B]' : 'bg-[#FFD21F]'}`} />{p.done} di {p.total} task chiusi
+                                                        </span>
+                                                    );
+                                                }
+                                                return brief.status !== 'Bozza' && brief.status !== 'Consegnato' ? (
+                                                    <Button size="sm" className="mr-1" onClick={() => setBriefForTasks(brief)}>Crea i task</Button>
+                                                ) : null;
+                                            })()}
+                                            {brief.projectId && (
                                                 <Button variant="outline" size="sm" className="mr-1" asChild>
                                                     <Link href={`/projects?projectId=${brief.projectId}`}>Apri progetto</Link>
                                                 </Button>
-                                            ) : brief.status !== 'Bozza' && brief.status !== 'Consegnato' ? (
-                                                <Button size="sm" className="mr-1" onClick={() => openProjectFormFromBrief(brief)}>
-                                                    Crea progetto
-                                                </Button>
-                                            ) : null}
+                                            )}
                                             <DropdownMenu>
                                                 <DropdownMenuTrigger asChild>
                                                     <Button variant="ghost" size="sm">
@@ -320,9 +339,13 @@ export function BriefsPageContent({ clienteFisso }: { clienteFisso?: string } = 
                                                         <FolderPlus className="mr-2 h-4 w-4" />
                                                         Crea Progetto
                                                     </DropdownMenuItem>
+                                                    <DropdownMenuItem onClick={() => setBriefForTasks(brief)}>
+                                                        <ListTodo className="mr-2 h-4 w-4" />
+                                                        Crea i task
+                                                    </DropdownMenuItem>
                                                     <DropdownMenuItem onClick={() => openServiceSelector(brief)}>
                                                         <ListTodo className="mr-2 h-4 w-4" />
-                                                        Crea Task
+                                                        Un task alla volta
                                                     </DropdownMenuItem>
                                                     <DropdownMenuSeparator />
                                                     <DropdownMenuItem
@@ -474,6 +497,13 @@ export function BriefsPageContent({ clienteFisso }: { clienteFisso?: string } = 
                     />
                 </DialogContent>
             </Dialog>
+            <BriefTasksDialog
+                brief={briefForTasks}
+                services={briefServices}
+                open={!!briefForTasks}
+                onOpenChange={(v) => { if (!v) setBriefForTasks(null); }}
+                onCreated={() => { refetchLayoutData('tasks'); fetchData(); }}
+            />
         </div>
     );
 }
