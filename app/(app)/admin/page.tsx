@@ -344,7 +344,15 @@ function AdminPageContent() {
 
     // Ordinamento e ricerca delle tabelle Utenti e Clienti (clic sull'intestazione)
     const userNameById = useMemo(() => Object.fromEntries(users.map((u) => [u.id, u.name || ''])), [users]);
-    const userTable = useTableSort(users, {
+    // Gli account dei clienti (ruolo «Cliente») non stanno tra gli utenti dello staff: si vedono in Clienti, sulla riga
+    // del loro cliente, come «Registrato».
+    const staffUsers = useMemo(() => users.filter((u) => u.role !== 'Cliente'), [users]);
+    const portalUsersByClient = useMemo(() => {
+        const map: Record<string, User[]> = {};
+        users.forEach((u) => { if (u.role === 'Cliente' && u.clientId) (map[u.clientId] ||= []).push(u); });
+        return map;
+    }, [users]);
+    const userTable = useTableSort(staffUsers, {
         name: { value: (u) => u.name }, role: { value: (u) => u.role }, status: { value: (u) => u.status },
     }, { initial: { key: 'name', dir: 'asc' }, search: (u) => [u.name, u.email, u.role] });
     const clientTable = useTableSort(clients, {
@@ -829,11 +837,14 @@ function AdminPageContent() {
                 <TabsContent value="users">
                     <Card>
                         <CardHeader className="flex flex-row items-center justify-between">
-                            <CardTitle>Utenti</CardTitle>
+                            <div>
+                                <CardTitle>Utenti</CardTitle>
+                                <CardDescription>La squadra. Gli accessi dei clienti sono in Clienti, segnati come «Registrato».</CardDescription>
+                            </div>
                             <Button size="sm" onClick={() => setModalOpen('user')}>+ Nuovo Utente</Button>
                         </CardHeader>
                         <CardContent>
-                            <TableSearch className="mb-3" value={userTable.query} onChange={userTable.setQuery} placeholder="Cerca nome, email o ruolo" count={userTable.view.length} total={users.length} />
+                            <TableSearch className="mb-3" value={userTable.query} onChange={userTable.setQuery} placeholder="Cerca nome, email o ruolo" count={userTable.view.length} total={staffUsers.length} />
                             <div className="overflow-x-auto">
                                 <Table>
                                     <TableHeader>
@@ -949,6 +960,14 @@ function AdminPageContent() {
                                                                 {client.name}
                                                             </Link>
                                                             {client.archived && <Badge variant="secondary">Archiviato</Badge>}
+                                                            {(portalUsersByClient[client.id] || []).map((pu) => (
+                                                                <span key={pu.id} title={`${pu.name} · ${pu.email}${pu.status === 'Inattivo' ? ' · accesso bloccato' : ''}`}
+                                                                    className={pu.status === 'Inattivo'
+                                                                        ? 'inline-flex items-center gap-1.5 rounded-full bg-[#FBEFEB] px-2.5 py-0.5 text-[12px] font-semibold text-[#C4442A]'
+                                                                        : 'inline-flex items-center gap-1.5 rounded-full bg-[#EEF8F2] px-2.5 py-0.5 text-[12px] font-semibold text-[#1F8A5B]'}>
+                                                                    <span className="h-1.5 w-1.5 rounded-full bg-current" />{pu.status === 'Inattivo' ? 'Accesso bloccato' : 'Registrato'}
+                                                                </span>
+                                                            ))}
                                                         </div>
                                                     </TableCell>
                                                     <TableCell className="hidden sm:table-cell">
@@ -1015,6 +1034,15 @@ function AdminPageContent() {
                                                                     <Link href={`/clients/${client.id}`} className="w-full">Visualizza Profilo</Link>
                                                                 </DropdownMenuItem>
                                                                 <DropdownMenuItem onClick={() => openEditClientModal(client)}>Modifica</DropdownMenuItem>
+                                                                {(portalUsersByClient[client.id] || []).map((pu) => (
+                                                                    <React.Fragment key={pu.id}>
+                                                                        <DropdownMenuSeparator />
+                                                                        <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Accesso di {pu.name}</DropdownMenuLabel>
+                                                                        <DropdownMenuItem onClick={() => openEditUserModal(pu)}>Modifica accesso</DropdownMenuItem>
+                                                                        <DropdownMenuItem onClick={() => handleToggleUserStatus(pu)}>{pu.status === 'Inattivo' ? 'Riattiva accesso' : 'Blocca accesso'}</DropdownMenuItem>
+                                                                        <DropdownMenuItem className="text-red-500" onClick={() => setUserToDelete(pu)}>Elimina accesso</DropdownMenuItem>
+                                                                    </React.Fragment>
+                                                                ))}
                                                                 {currentUser?.role === 'Amministratore' && (
                                                                     <DropdownMenuItem onClick={() => handleArchiveClient(client, !client.archived)}>
                                                                         {client.archived ? 'Ripristina' : 'Archivia'}
