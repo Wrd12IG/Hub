@@ -126,3 +126,43 @@ describe('Inbox', () => {
         expect(puoVedereInboxWhatsapp(undefined)).toBe(false);
     });
 });
+
+import { splitLinks } from '@/lib/whatsapp/view';
+
+describe('link nei messaggi', () => {
+    it('rende cliccabili http e www, senza la punteggiatura finale', () => {
+        expect(splitLinks('Guarda https://www.wrdigital.it.')).toEqual([{ text: 'Guarda ' }, { text: 'https://www.wrdigital.it', href: 'https://www.wrdigital.it' }, { text: '.' }]);
+        expect(splitLinks('www.esempio.it/promo')).toEqual([{ text: 'www.esempio.it/promo', href: 'https://www.esempio.it/promo' }]);
+        expect(splitLinks('nessun link')).toEqual([{ text: 'nessun link' }]);
+        expect(splitLinks('a https://x.it/a e https://y.it/b?c=1')).toHaveLength(4);
+    });
+});
+
+import { isUnreadFor, needsReply, waKindForMime, waitingFor } from '@/lib/whatsapp/view';
+
+describe('letture e risposte', () => {
+    const c = { lastInboundAt: '2026-12-14T14:00:00Z', lastDirection: 'in' };
+    it('ognuno ha la sua lettura', () => {
+        expect(isUnreadFor({ ...c, readBy: { giada: '2026-12-14T14:05:00Z' } }, 'giada')).toBe(false);
+        expect(isUnreadFor({ ...c, readBy: { giada: '2026-12-14T14:05:00Z' } }, 'sara')).toBe(true);
+        expect(isUnreadFor({ ...c, readBy: { giada: '2026-12-14T13:00:00Z' } }, 'giada')).toBe(true);
+        expect(isUnreadFor({ lastDirection: 'out' }, 'giada')).toBe(false);
+    });
+    it('resta da rispondere anche se letta, finché qualcuno non risponde o la segna gestita', () => {
+        expect(needsReply({ ...c, readBy: { giada: '2026-12-14T15:00:00Z' } })).toBe(true);
+        expect(needsReply({ ...c, lastDirection: 'out' })).toBe(false);
+        expect(needsReply({ ...c, handledAt: '2026-12-14T14:10:00Z' })).toBe(false);
+        expect(needsReply({ ...c, handledAt: '2026-12-14T13:10:00Z' })).toBe(true);
+    });
+    it('tipo di file per WhatsApp e attesa', () => {
+        expect(waKindForMime('image/jpeg')).toBe('image');
+        expect(waKindForMime('image/webp')).toBe('document');
+        expect(waKindForMime('video/mp4')).toBe('video');
+        expect(waKindForMime('application/pdf')).toBe('document');
+        expect(waKindForMime('audio/mpeg')).toBe('audio');
+        const now = Date.parse('2026-12-14T15:00:00Z');
+        expect(waitingFor('2026-12-14T14:30:00Z', now)).toBe('da poco');
+        expect(waitingFor('2026-12-14T12:00:00Z', now)).toBe('da 3 ore');
+        expect(waitingFor('2026-12-12T15:00:00Z', now)).toBe('da 2 giorni');
+    });
+});
