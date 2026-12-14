@@ -1,14 +1,13 @@
 'use client';
 
+import { PaperPage, PaperHeader, paperBtn } from '@/components/paper';
+import { FilterBar, PillSelect, ResetLink } from '@/components/filter-bar';
 import { selectableClients } from '@/lib/client-archive';
 import { useState, useEffect, useMemo, Suspense } from 'react';
 import { useLayoutData } from '@/app/(app)/layout-context';
 import { SocialStrategy } from '@/lib/data';
 import { getSocialStrategies, deleteSocialStrategy, updateSocialStrategy } from '@/lib/social-strategy-actions';
-import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import {
     Plus,
@@ -18,7 +17,6 @@ import {
     Copy,
     Archive,
     Trash2,
-    Bot,
     CheckCircle2,
     Clock
 } from 'lucide-react';
@@ -119,76 +117,38 @@ function SocialStrategiesList() {
     }
 
     return (
-        <div className="space-y-6 animate-in fade-in duration-500">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div>
-                    <h1 className="text-3xl font-bold font-headline flex items-center gap-2">
-                        <Bot className="h-8 w-8 text-primary" /> Strategie Social
-                    </h1>
-                    <p className="text-muted-foreground">Gestisci e genera strategie di marketing guidate dall'AI</p>
-                </div>
-                <Button asChild className="rainbow-border">
-                    <Link href="/social-strategies/new">
-                        <Plus className="mr-2 h-4 w-4" /> Nuova Strategia
-                    </Link>
-                </Button>
-            </div>
+        <PaperPage>
+            <PaperHeader
+                eyebrow={<>Contenuti · Strategie social · {filteredStrategies.length} {filteredStrategies.length === 1 ? 'strategia' : 'strategie'}</>}
+                title="Strategie social"
+                description="Le strategie di marketing generate con l'AI per ogni cliente: si aprono, si duplicano e si inviano."
+                actions={<Link href="/social-strategies/new" className={paperBtn.primary}><Plus className="h-4 w-4" /> Nuova strategia</Link>}
+            />
 
-            <Card className="glass-card">
-                <CardContent className="p-4 space-y-4">
-                    <div className="grid gap-4 md:grid-cols-4">
-                        <div className="relative md:col-span-1">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                            <Input
-                                placeholder="Cerca periodo o cliente..."
-                                className="pl-9"
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                            />
-                        </div>
-                        <Select value={clientFilter} onValueChange={setClientFilter}>
-                            <SelectTrigger>
-                                <SelectValue placeholder="Tutti i Clienti" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="all">Tutti i Clienti</SelectItem>
-                                {selectableClients(clients, clientFilter).sort((a,b) => (a.name || '').localeCompare(b.name || '')).map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-                            </SelectContent>
-                        </Select>
-                        <Select value={statusFilter} onValueChange={setStatusFilter}>
-                            <SelectTrigger>
-                                <SelectValue placeholder="Tutti gli Stati" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="all">Tutti gli Stati</SelectItem>
-                                <SelectItem value="bozza">Bozza</SelectItem>
-                                <SelectItem value="inviata">Inviata</SelectItem>
-                                <SelectItem value="archiviata">Archiviata</SelectItem>
-                            </SelectContent>
-                        </Select>
-                        <Select value={frequencyFilter} onValueChange={setFrequencyFilter}>
-                            <SelectTrigger>
-                                <SelectValue placeholder="Frequenza" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="all">Tutte le frequenze</SelectItem>
-                                <SelectItem value="settimanale">Settimanale</SelectItem>
-                                <SelectItem value="mensile">Mensile</SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </div>
-                </CardContent>
-            </Card>
+            <FilterBar>
+                <label className="relative inline-flex h-9 items-center">
+                    <Search className="pointer-events-none absolute left-3 h-4 w-4 text-[#77746B]" aria-hidden="true" />
+                    <input placeholder="Cerca periodo o cliente" aria-label="Cerca periodo o cliente" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}
+                        className="h-9 w-[240px] rounded-full border border-[#DEDAD0] bg-white pl-9 pr-3 text-[13px] outline-none focus:border-[#0F0F0D]" />
+                </label>
+                <PillSelect label="Cliente" value={clientFilter} onChange={(v) => setClientFilter(v || 'all')} allLabel="tutti"
+                    options={selectableClients(clients, clientFilter).sort((a, b) => (a.name || '').localeCompare(b.name || '')).map(c => ({ value: c.id, label: c.name }))} />
+                <PillSelect label="Stato" value={statusFilter} onChange={(v) => setStatusFilter(v || 'all')} allLabel="tutti"
+                    options={[{ value: 'bozza', label: 'Bozza' }, { value: 'inviata', label: 'Inviata' }, { value: 'archiviata', label: 'Archiviata' }]} />
+                <PillSelect label="Frequenza" value={frequencyFilter} onChange={(v) => setFrequencyFilter(v || 'all')} allLabel="tutte"
+                    options={[{ value: 'settimanale', label: 'Settimanale' }, { value: 'mensile', label: 'Mensile' }]} />
+                {(clientFilter !== 'all' || statusFilter !== 'all' || frequencyFilter !== 'all' || searchQuery) && <ResetLink onClick={() => { setClientFilter('all'); setStatusFilter('all'); setFrequencyFilter('all'); setSearchQuery(''); }} />}
+            </FilterBar>
 
-            <div className="rounded-md border bg-card overflow-hidden">
+            <div className="overflow-hidden rounded-[14px] border border-[#DEDAD0] bg-white">
                 <Table>
                     <TableHeader>
                         <TableRow>
                             <TableHead aria-sort={ariaSort(strategyTable.sort, 'client')}><SortButton label="Cliente" sortKey="client" sort={strategyTable.sort} onSort={strategyTable.toggle} /></TableHead>
                             <TableHead aria-sort={ariaSort(strategyTable.sort, 'period')}><SortButton label="Periodo" sortKey="period" sort={strategyTable.sort} onSort={strategyTable.toggle} /></TableHead>
                             <TableHead aria-sort={ariaSort(strategyTable.sort, 'frequency')}><SortButton label="Frequenza" sortKey="frequency" sort={strategyTable.sort} onSort={strategyTable.toggle} /></TableHead>
-                            <TableHead aria-sort={ariaSort(strategyTable.sort, 'creator')}><SortButton label="Creata Da" sortKey="creator" sort={strategyTable.sort} onSort={strategyTable.toggle} /></TableHead>
-                            <TableHead aria-sort={ariaSort(strategyTable.sort, 'generated')}><SortButton label="Data Generazione" sortKey="generated" sort={strategyTable.sort} onSort={strategyTable.toggle} /></TableHead>
+                            <TableHead aria-sort={ariaSort(strategyTable.sort, 'creator')}><SortButton label="Creata da" sortKey="creator" sort={strategyTable.sort} onSort={strategyTable.toggle} /></TableHead>
+                            <TableHead aria-sort={ariaSort(strategyTable.sort, 'generated')}><SortButton label="Generata il" sortKey="generated" sort={strategyTable.sort} onSort={strategyTable.toggle} /></TableHead>
                             <TableHead aria-sort={ariaSort(strategyTable.sort, 'status')}><SortButton label="Stato" sortKey="status" sort={strategyTable.sort} onSort={strategyTable.toggle} /></TableHead>
                             <TableHead className="text-right">Azioni</TableHead>
                         </TableRow>
@@ -256,14 +216,14 @@ function SocialStrategiesList() {
                         {filteredStrategies.length === 0 && (
                             <TableRow>
                                 <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
-                                    Nessuna strategia trovata.
+                                    Nessuna strategia con questi filtri.
                                 </TableCell>
                             </TableRow>
                         )}
                     </TableBody>
                 </Table>
             </div>
-        </div>
+        </PaperPage>
     );
 }
 

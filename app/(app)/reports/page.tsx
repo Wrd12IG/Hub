@@ -3,11 +3,11 @@
 import { useState, useMemo, useCallback } from 'react';
 import { useLayoutData, useTaskHistory } from '@/app/(app)/layout-context';
 import { ReportSectionNav } from '@/components/report-section-nav'
+import { PaperPage, PaperHeader, StatRow, StatTile } from '@/components/paper';
+import { FilterBar, PillSelect, ResetLink, Divider } from '@/components/filter-bar';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Label } from '@/components/ui/label';
-import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -20,11 +20,8 @@ import {
     Clock,
     Users,
     Building2,
-    Filter,
     RefreshCw,
     Printer,
-    ChevronDown,
-    ChevronUp,
 } from 'lucide-react';
 import { format, parseISO, startOfWeek, endOfWeek, startOfMonth, endOfMonth, differenceInSeconds, subMonths, isWithinInterval, startOfDay, endOfDay, addDays } from 'date-fns';
 import { it } from 'date-fns/locale';
@@ -32,7 +29,6 @@ import { cn, getInitials } from '@/lib/utils';
 import { taskCost, activityCost } from '@/lib/cost-model';
 import { formatEuro } from '@/lib/format';
 import type { Task, User, Client, CalendarActivity, ActivityType, CalendarActivityPreset } from '@/lib/data';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { BurndownChart, VelocityChart } from '@/components/analytics-charts';
 import { BarChart2 } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
@@ -109,7 +105,6 @@ export default function ReportsPage() {
     );
     const [selectedUser, setSelectedUser] = useState<string>('all');
     const [selectedProject, setSelectedProject] = useState<string>('');
-    const [isFiltersOpen, setIsFiltersOpen] = useState(true);
 
     // Date shortcuts
     const setDateShortcut = (type: 'week' | 'month' | 'quarter' | 'year') => {
@@ -514,128 +509,46 @@ export default function ReportsPage() {
     }
 
     return (
-        <div className="space-y-6">
+        <PaperPage>
             <ReportSectionNav />
-            {/* Header */}
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <div>
-                    <h1 className="text-3xl font-bold font-headline"> Report & Time Tracking</h1>
-                    <p className="text-muted-foreground">
-                        Esporta report dettagliati su ore lavorate e costi
-                    </p>
-                </div>
-            </div>
+            <PaperHeader
+                eyebrow={<>Ore e team · {dateRange.start ? format(dateRange.start, 'd MMM', { locale: it }) : '…'} – {dateRange.end ? format(dateRange.end, 'd MMM yyyy', { locale: it }) : '…'}</>}
+                title="Ore lavorate e costi"
+                description="Chi ha lavorato su cosa e quanto è costato, per cliente, persona e giorno. Si esporta in Excel o PDF."
+            />
 
-            {/* Filters */}
-            <Collapsible open={isFiltersOpen} onOpenChange={setIsFiltersOpen}>
-                <Card>
-                    <CardHeader className="pb-3">
-                        <CollapsibleTrigger asChild>
-                            <div className="flex items-center justify-between cursor-pointer">
-                                <div className="flex items-center gap-2">
-                                    <Filter className="h-5 w-5" />
-                                    <CardTitle className="text-lg">Filtri</CardTitle>
-                                </div>
-                                {isFiltersOpen ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}
-                            </div>
-                        </CollapsibleTrigger>
-                    </CardHeader>
-                    <CollapsibleContent>
-                        <CardContent className="space-y-4">
-                            {/* Date shortcuts */}
-                            <div className="flex flex-wrap gap-2">
-                                <Button variant="outline" size="sm" onClick={() => setDateShortcut('week')}>
-                                    Questa Settimana
-                                </Button>
-                                <Button variant="outline" size="sm" onClick={() => setDateShortcut('month')}>
-                                    Questo Mese
-                                </Button>
-                                <Button variant="outline" size="sm" onClick={setPreviousMonth}>
-                                    Mese Scorso
-                                </Button>
-                                <Button variant="outline" size="sm" onClick={() => setDateShortcut('quarter')}>
-                                    Trimestre
-                                </Button>
-                                <Button variant="outline" size="sm" onClick={() => setDateShortcut('year')}>
-                                    Anno
-                                </Button>
-                            </div>
-
-                            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                                <div className="space-y-2">
-                                    <Label>Data Inizio</Label>
-                                    <Input
-                                        type="date"
-                                        value={dateRange.start ? format(dateRange.start, 'yyyy-MM-dd') : ''}
-                                        onChange={(e) => setDateRange(prev => ({
-                                            ...prev,
-                                            start: e.target.value ? parseISO(e.target.value) : null
-                                        }))}
-                                    />
-                                </div>
-                                <div className="space-y-2">
-                                    <Label>Data Fine</Label>
-                                    <Input
-                                        type="date"
-                                        value={dateRange.end ? format(dateRange.end, 'yyyy-MM-dd') : ''}
-                                        onChange={(e) => setDateRange(prev => ({
-                                            ...prev,
-                                            end: e.target.value ? parseISO(e.target.value) : null
-                                        }))}
-                                    />
-                                </div>
-                                <div className="space-y-2">
-                                    <Label>Cliente</Label>
-                                    <Select value={selectedClient} onValueChange={setSelectedClient}>
-                                        <SelectTrigger>
-                                            <SelectValue placeholder="Tutti i clienti" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="all">Tutti i Clienti</SelectItem>
-                                            {[...clients].sort((a, b) => (a.name || '').localeCompare(b.name || '', 'it')).map(client => (
-                                                <SelectItem key={client.id} value={client.id}>
-                                                    {client.name}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                                <div className="space-y-2">
-                                    <Label>Utente</Label>
-                                    <Select value={selectedUser} onValueChange={setSelectedUser}>
-                                        <SelectTrigger>
-                                            <SelectValue placeholder="Tutti gli utenti" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="all">Tutti gli Utenti</SelectItem>
-                                            {[...users].filter(u => u.role !== 'Cliente').sort((a, b) => (a.name || '').localeCompare(b.name || '', 'it')).map(user => (
-                                                <SelectItem key={user.id} value={user.id}>
-                                                    {user.name}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                            </div>
-                        </CardContent>
-                    </CollapsibleContent>
-                </Card>
-            </Collapsible>
+            <FilterBar>
+                {([['week', 'Questa settimana'], ['month', 'Questo mese'], ['prev', 'Mese scorso'], ['quarter', 'Trimestre'], ['year', 'Anno']] as const).map(([k, label]) => (
+                    <button key={k} type="button" onClick={() => (k === 'prev' ? setPreviousMonth() : setDateShortcut(k))}
+                        className="h-9 rounded-full border border-[#DEDAD0] bg-white px-3.5 text-[13px] font-semibold text-[#0F0F0D] hover:border-[#B8B5AC]">
+                        {label}
+                    </button>
+                ))}
+                <Divider />
+                <label className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#DEDAD0] bg-white pl-3 pr-2 text-[13px]">
+                    <span className="text-[#5A5850]">Dal</span>
+                    <input type="date" className="bg-transparent font-semibold outline-none" aria-label="Dal"
+                        value={dateRange.start ? format(dateRange.start, 'yyyy-MM-dd') : ''}
+                        onChange={(e) => setDateRange(prev => ({ ...prev, start: e.target.value ? parseISO(e.target.value) : null }))} />
+                    <span className="text-[#5A5850]">al</span>
+                    <input type="date" className="bg-transparent font-semibold outline-none" aria-label="Al"
+                        value={dateRange.end ? format(dateRange.end, 'yyyy-MM-dd') : ''}
+                        onChange={(e) => setDateRange(prev => ({ ...prev, end: e.target.value ? parseISO(e.target.value) : null }))} />
+                </label>
+                <PillSelect label="Cliente" value={selectedClient} onChange={setSelectedClient} allLabel="tutti"
+                    options={[...clients].sort((a, b) => (a.name || '').localeCompare(b.name || '', 'it')).map((c) => ({ value: c.id, label: c.name }))} />
+                <PillSelect label="Persona" value={selectedUser} onChange={setSelectedUser} allLabel="tutte"
+                    options={[...users].filter(u => u.role !== 'Cliente').sort((a, b) => (a.name || '').localeCompare(b.name || '', 'it')).map((u) => ({ value: u.id, label: u.name }))} />
+                {(selectedClient !== 'all' || selectedUser !== 'all') && <ResetLink onClick={() => { setSelectedClient('all'); setSelectedUser('all'); }} />}
+            </FilterBar>
 
             {/* Totali del periodo: quattro riquadri carta, il numero grande e l'etichetta sopra */}
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-                {[
-                    { label: 'Ore totali', value: formatHours(totals.hours) },
-                    { label: 'Costo totale', value: formatCurrency(totals.cost) },
-                    { label: 'Registrazioni', value: String(totals.entries) },
-                    { label: 'Tariffa media', value: `${totals.hours > 0 ? formatCurrency(totals.cost / totals.hours) : formatCurrency(0)}/h` },
-                ].map((t) => (
-                    <div key={t.label} className="flex flex-col gap-2 rounded-[14px] border border-[#DEDAD0] bg-white p-4">
-                        <span className="text-sm text-[#5A5850]">{t.label}</span>
-                        <span className="text-2xl font-semibold leading-none tracking-tight text-[#0F0F0D]">{t.value}</span>
-                    </div>
-                ))}
-            </div>
+            <StatRow>
+                <StatTile label="Ore totali" value={formatHours(totals.hours)} />
+                <StatTile label="Costo totale" value={formatCurrency(totals.cost)} />
+                <StatTile label="Registrazioni" value={String(totals.entries)} />
+                <StatTile label="Tariffa media" value={`${totals.hours > 0 ? formatCurrency(totals.cost / totals.hours) : formatCurrency(0)}/h`} />
+            </StatRow>
 
             {/* Tabs with different views */}
             <Tabs defaultValue="client" className="space-y-4">
@@ -936,6 +849,6 @@ export default function ReportsPage() {
                     </div>
                 </TabsContent>
             </Tabs>
-        </div>
+        </PaperPage>
     );
 }

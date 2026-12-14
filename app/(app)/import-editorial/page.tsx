@@ -1,6 +1,7 @@
 
 'use client';
 
+import { PaperPage, PaperHeader } from '@/components/paper';
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -226,14 +227,26 @@ export default function ImportEditorialPage() {
     };
 
     return (
-        <div className="space-y-6">
+        <PaperPage wide={false}>
             <EditorialSectionNav />
-            <h1 className="text-3xl font-bold font-headline">Importa Piano Editoriale da File CSV</h1>
+            <PaperHeader
+                eyebrow={<>Contenuti · Importa PED · passo {step} di 3</>}
+                title="Importa un piano editoriale da CSV"
+                description="Carica il file, collega le sue colonne ai campi del piano e controlla l'anteprima prima di importare."
+            />
+            <ol className="flex flex-wrap items-center gap-2 text-[13px]" aria-label="Passi">
+                {['Carica il file', 'Collega le colonne', 'Controlla e importa'].map((label, i) => (
+                    <li key={label} className={step === i + 1 ? 'inline-flex h-8 items-center gap-2 rounded-full bg-[#0F0F0D] px-3 font-semibold text-white' : step > i + 1 ? 'inline-flex h-8 items-center gap-2 rounded-full border border-[#DEDAD0] bg-white px-3 font-semibold text-[#1F8A5B]' : 'inline-flex h-8 items-center gap-2 rounded-full border border-dashed border-[#DEDAD0] px-3 text-[#77746B]'}
+                        aria-current={step === i + 1 ? 'step' : undefined}>
+                        {i + 1}. {label}
+                    </li>
+                ))}
+            </ol>
 
             {step === 1 && (
                 <Card>
                     <CardHeader>
-                        <CardTitle>Passo 1: Carica il tuo file CSV</CardTitle>
+                        <CardTitle>Carica il file CSV</CardTitle>
                         <CardDescription>
                             Trascina il tuo file CSV qui, o clicca per selezionarlo. Assicurati che la prima riga contenga le intestazioni delle colonne.
                         </CardDescription>
@@ -277,7 +290,7 @@ export default function ImportEditorialPage() {
             {step === 2 && parsedData && (
                 <Card>
                     <CardHeader>
-                        <CardTitle>Passo 2: Mappatura dei Campi</CardTitle>
+                        <CardTitle>Collega le colonne ai campi</CardTitle>
                         <CardDescription>Associa le colonne del tuo file CSV ai campi del piano editoriale e seleziona il cliente per l'importazione.</CardDescription>
                     </CardHeader>
                     <CardContent>
@@ -328,7 +341,7 @@ export default function ImportEditorialPage() {
             {step === 3 && previewData && (
                 <Card>
                     <CardHeader>
-                        <CardTitle>Passo 3: Anteprima e Conferma</CardTitle>
+                        <CardTitle>Controlla e importa</CardTitle>
                         <CardDescription>
                             Seleziona le righe che vuoi importare. Tutti i contenuti verranno importati per il cliente: <span className="font-bold text-primary">{selectedClientForPreview?.name}</span>
                         </CardDescription>
@@ -386,6 +399,6 @@ export default function ImportEditorialPage() {
                 </Card>
             )}
 
-        </div>
+        </PaperPage>
     );
 }

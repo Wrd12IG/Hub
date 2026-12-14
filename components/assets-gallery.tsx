@@ -1,11 +1,8 @@
 'use client';
 
+import { FilterBar, PillSelect } from '@/components/filter-bar';
 import React, { useState, useMemo, useCallback } from 'react';
 import { useLayoutData, useTaskHistory } from '@/app/(app)/layout-context';
-import { Card, CardContent } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Search, Download, FileText, Image as ImageIcon, Link as LinkIcon, ExternalLink, X, Loader2, AlertCircle, Video, FolderOpen } from 'lucide-react';
@@ -155,56 +152,24 @@ export function AssetsGallery() {
     }
 
     return (
-        <div className="space-y-6">
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                <div>
-                    <h2 className="text-xl font-bold font-headline">Media</h2>
-                    <p className="text-muted-foreground">Galleria centralizzata di tutti i file e allegati dei task.</p>
-                </div>
-                <div className="flex items-center gap-2">
-                    <Badge variant="secondary" className="text-sm">
-                        Totale: {filteredAssets.length}
-                    </Badge>
-                </div>
-            </div>
-
-            {/* Filters */}
-            <Card className="rounded-xl shadow-sm">
-                <CardContent className="p-4 flex flex-col md:flex-row gap-4">
-                    <div className="relative flex-1">
-                        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                        <Input
-                            placeholder="Cerca per nome file o task..."
-                            className="pl-8 rounded-full"
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                        />
-                    </div>
-
-                    <Select value={clientFilter} onValueChange={setClientFilter}>
-                        <SelectTrigger className="w-full md:w-[200px] rounded-full">
-                            <SelectValue placeholder="Tutti i Clienti" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all">Tutti i Clienti</SelectItem>
-                            {[...clients].sort((a, b) => (a.name || '').localeCompare(b.name || '', 'it')).map((c: Client) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-                        </SelectContent>
-                    </Select>
-
-                    <Select value={typeFilter} onValueChange={setTypeFilter}>
-                        <SelectTrigger className="w-full md:w-[150px] rounded-full">
-                            <SelectValue placeholder="Tutti i Tipi" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all">Tutti</SelectItem>
-                            <SelectItem value="image">Immagini</SelectItem>
-                            <SelectItem value="video">Video</SelectItem>
-                            <SelectItem value="document">Documenti</SelectItem>
-                            <SelectItem value="link">Link</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </CardContent>
-            </Card>
+        <div className="space-y-4">
+            <FilterBar>
+                <label className="relative inline-flex h-9 min-w-[240px] flex-1 items-center sm:flex-none">
+                    <Search className="pointer-events-none absolute left-3 h-4 w-4 text-[#77746B]" aria-hidden="true" />
+                    <input
+                        placeholder="Cerca file o task"
+                        aria-label="Cerca file o task"
+                        className="h-9 w-full rounded-full border border-[#DEDAD0] bg-white pl-9 pr-3 text-[13px] outline-none focus:border-[#0F0F0D] sm:w-[260px]"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                    />
+                </label>
+                <PillSelect label="Cliente" value={clientFilter} onChange={(v) => setClientFilter(v || 'all')} allLabel="tutti"
+                    options={[...clients].sort((a, b) => (a.name || '').localeCompare(b.name || '', 'it')).map((c: Client) => ({ value: c.id, label: c.name }))} />
+                <PillSelect label="Tipo" value={typeFilter} onChange={(v) => setTypeFilter(v || 'all')} allLabel="tutti"
+                    options={[{ value: 'image', label: 'Immagini' }, { value: 'video', label: 'Video' }, { value: 'document', label: 'Documenti' }, { value: 'link', label: 'Link' }]} />
+                <span className="ml-auto text-[13px] text-[#77746B]">{filteredAssets.length} {filteredAssets.length === 1 ? 'file' : 'file'}</span>
+            </FilterBar>
 
             {/* Grid */}
             <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">

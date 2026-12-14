@@ -46,7 +46,7 @@ export type Overview = {
 }
 
 export const btn =
-  'inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-sm font-medium hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary/90'
+  'inline-flex h-8 items-center gap-1.5 rounded-full border border-[#DEDAD0] bg-white px-3.5 text-[13px] font-semibold text-[#0F0F0D] hover:border-[#B8B5AC] disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:border-[#0F0F0D] aria-pressed:bg-[#0F0F0D] aria-pressed:text-white'
 
 export const fmt = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }) : '—'
