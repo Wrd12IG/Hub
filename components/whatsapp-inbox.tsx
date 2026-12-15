@@ -7,7 +7,7 @@ import { collection, deleteField, doc, limit, limitToLast, onSnapshot, orderBy, 
 import { getDownloadURL, getStorage, ref, uploadBytes } from 'firebase/storage';
 import { toast } from 'sonner';
 import type { EmojiClickData, EmojiStyle } from 'emoji-picker-react';
-import { Check, CheckCheck, CircleCheck, ExternalLink, EyeOff, FileText, Loader2, Paperclip, Pencil, Search, Send, Smile, TriangleAlert, X } from 'lucide-react';
+import { Check, CheckCheck, CircleCheck, CornerUpLeft, ExternalLink, EyeOff, FileText, Forward, Loader2, Paperclip, Pencil, Search, Send, Smile, SmilePlus, TriangleAlert, X } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ClientMark } from '@/components/client-mark';
 import { db } from '@/lib/firebase';
@@ -41,7 +41,26 @@ interface Conv {
     handledBy?: string;
 }
 interface Att { kind: string; url?: string; sourceUrl?: string; mimeType?: string; fileName?: string; transcript?: string }
-interface Msg { id: string; direction: 'in' | 'out'; status?: string; type?: string; text?: string; timestamp: string; attachments?: Att[]; sentByName?: string; error?: string; reactions?: { in?: string; out?: string } }
+interface Msg {
+    /** Id del documento (l'id WhatsApp senza «/»). */
+    id: string;
+    /** Id WhatsApp originale: serve per rispondere e reagire. */
+    waId?: string;
+    direction: 'in' | 'out'; status?: string; type?: string; text?: string; timestamp: string; attachments?: Att[]; sentByName?: string; error?: string;
+    reactions?: { in?: string; out?: string };
+    replyTo?: string; forwarded?: 'yes' | 'many'; editedAt?: string; deletedAt?: string;
+}
+
+const QUICK_REACTIONS = ['👍', '❤️', '😂', '😮', '🙏', '✅'];
+const docIdOf = (waId: string) => waId.replace(/\//g, '_');
+/** Testo breve di un messaggio, per la citazione. */
+function snippetOf(m: Msg): string {
+    const a = m.attachments?.[0];
+    const t = displayText(m.text, !!a);
+    if (t) return t;
+    if (!a) return 'Messaggio';
+    return { image: '📷 Foto', video: '🎬 Video', audio: '🎤 Vocale', document: `📄 ${a.fileName || 'Documento'}`, sticker: 'Sticker' }[a.kind] || 'Allegato';
+}
 
 type Filtro = 'tutte' | 'da-rispondere' | 'da-assegnare' | 'mie' | 'non-lette';
 const NONE = '__none__';
@@ -116,6 +135,8 @@ export default function WhatsappInbox() {
     const [file, setFile] = useState<File | null>(null);
     const [emojiOpen, setEmojiOpen] = useState(false);
     const [renaming, setRenaming] = useState<string | null>(null);
+    const [replying, setReplying] = useState<Msg | null>(null);
+    const [flash, setFlash] = useState<string | null>(null);
     const endRef = useRef<HTMLDivElement>(null);
     const fileRef = useRef<HTMLInputElement>(null);
     const textRef = useRef<HTMLTextAreaElement>(null);
@@ -130,7 +151,7 @@ export default function WhatsappInbox() {
         setMsgs([]);
         if (!selectedId) return;
         const q = query(collection(db, 'waConversations', selectedId, 'messages'), orderBy('timestamp', 'asc'), limitToLast(300));
-        return onSnapshot(q, (s) => setMsgs(s.docs.map((d) => ({ ...(d.data() as Msg), id: d.id }))));
+        return onSnapshot(q, (s) => setMsgs(s.docs.map((d) => { const data = d.data() as Msg; return { ...data, waId: data.id || d.id, id: d.id }; })));
     }, [selectedId]);
 
     useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }); }, [msgs.length, selectedId, pending]);
@@ -144,7 +165,29 @@ export default function WhatsappInbox() {
         }
     }, [selected, uid]);
 
-    useEffect(() => { setFile(null); setRenaming(null); }, [selectedId]);
+    useEffect(() => { setFile(null); setRenaming(null); setReplying(null); }, [selectedId]);
+
+    // Le modifiche e le eliminazioni vecchie (salvate come messaggi a sé) non si mostrano: ora cambiano l'originale
+    const visibleMsgs = useMemo(() => msgs.filter((m) => m.type !== 'edit' && m.type !== 'revoke' && !/^\[(Edit|Revoke) message\]$/i.test(String(m.text || '').trim())), [msgs]);
+    const msgById = useMemo(() => new Map(msgs.map((m) => [m.id, m])), [msgs]);
+
+    const vaiA = (docId: string) => {
+        const el = document.getElementById(`wa-msg-${docId}`);
+        if (!el) { toast.message('Il messaggio citato è più vecchio di quelli caricati qui.'); return; }
+        el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        setFlash(docId);
+        window.setTimeout(() => setFlash((f) => (f === docId ? null : f)), 1600);
+    };
+
+    const rispondiA = (m: Msg) => { setReplying(m); requestAnimationFrame(() => textRef.current?.focus()); };
+
+    const reagisci = async (m: Msg, emoji: string) => {
+        if (!selected) return;
+        const toggle = m.reactions?.out === emoji ? '' : emoji;
+        const res = await authFetch('/api/whatsapp/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ conversationId: selected.id, reaction: { messageId: m.id, emoji: toggle } }) }).catch(() => null);
+        const json = await res?.json().catch(() => ({}));
+        if (!res?.ok) toast.error(json?.error || 'Reazione non inviata.');
+    };
 
     const nameOf = (c: Conv) => c.customName || c.contactName || formatPhone(c.contactPhone);
     const visibili = useMemo(() => {
@@ -251,11 +294,13 @@ export default function WhatsappInbox() {
         // Il messaggio compare subito come «in invio» e il campo si svuota: non si aspetta WhatsApp per scrivere il prossimo
         const testoInviato = testo;
         const fileInviato = file;
+        const citato = replying;
         setPending({ text: testoInviato.trim(), fileName: fileInviato?.name });
         setTesto('');
         setFile(null);
+        setReplying(null);
         setSending(true);
-        const ripristina = () => { setTesto(testoInviato); setFile(fileInviato); };
+        const ripristina = () => { setTesto(testoInviato); setFile(fileInviato); setReplying(citato); };
         try {
             let attachment: { url: string; kind: string; mimeType: string; fileName: string } | undefined;
             if (fileInviato) {
@@ -263,7 +308,7 @@ export default function WhatsappInbox() {
                 const snap = await uploadBytes(ref(getStorage(), `whatsapp-out/${selected.id}/${Date.now()}_${safe}`), fileInviato, { contentType: fileInviato.type || 'application/octet-stream' });
                 attachment = { url: await getDownloadURL(snap.ref), kind: waKindForMime(fileInviato.type), mimeType: fileInviato.type, fileName: fileInviato.name };
             }
-            const res = await authFetch('/api/whatsapp/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ conversationId: selected.id, text: testoInviato, attachment }) });
+            const res = await authFetch('/api/whatsapp/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ conversationId: selected.id, text: testoInviato, attachment, replyTo: citato?.waId }) });
             const json = await res.json().catch(() => ({}));
             if (!res.ok) { toast.error(json.error || 'Invio non riuscito.'); ripristina(); return; }
         } catch {
@@ -325,7 +370,7 @@ export default function WhatsappInbox() {
                                             <span className={cn('shrink-0 text-[11px]', unread ? 'font-semibold text-[#1F8A5B]' : 'text-[#77746B]')}>{listTime(c.lastMessageAt)}</span>
                                         </span>
                                         <span className="flex items-center justify-between gap-2">
-                                            <span className={cn('truncate text-[14px]', unread ? 'font-semibold text-[#0F0F0D]' : 'text-[#5A5850]')}>{c.lastDirection === 'out' ? 'Noi: ' : ''}{systemNote(c.lastMessagePreview) ? (/Reaction/i.test(c.lastMessagePreview || '') ? 'Reazione' : 'Messaggio non visibile') : (displayText(c.lastMessagePreview, /attached \(/i.test(c.lastMessagePreview || '')) || 'Allegato')}</span>
+                                            <span className={cn('truncate text-[14px]', unread ? 'font-semibold text-[#0F0F0D]' : 'text-[#5A5850]')}>{c.lastDirection === 'out' ? 'Noi: ' : ''}{systemNote(c.lastMessagePreview) ? (/Reaction/i.test(c.lastMessagePreview || '') ? 'Reazione' : /Edit message/i.test(c.lastMessagePreview || '') ? 'Messaggio modificato' : 'Messaggio non visibile') : (displayText(c.lastMessagePreview, /attached \(/i.test(c.lastMessagePreview || '')) || 'Allegato')}</span>
                                             {unread && <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#1F8A5B]" aria-label="Non letta" />}
                                         </span>
                                         <span className="flex flex-wrap gap-1.5 pt-0.5">
@@ -385,9 +430,9 @@ export default function WhatsappInbox() {
 
                         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
                             <div className="mx-auto flex max-w-3xl flex-col gap-2">
-                                {msgs.map((m, i) => {
+                                {visibleMsgs.map((m, i) => {
                                     const day = dayLabel(m.timestamp);
-                                    const showDay = i === 0 || dayLabel(msgs[i - 1].timestamp) !== day;
+                                    const showDay = i === 0 || dayLabel(visibleMsgs[i - 1].timestamp) !== day;
                                     const atts = m.attachments || [];
                                     const text = displayText(m.text, atts.length > 0);
                                     const out = m.direction === 'out';
@@ -401,26 +446,73 @@ export default function WhatsappInbox() {
                                         );
                                     }
                                     const reazioni = [m.reactions?.in, m.reactions?.out].filter(Boolean);
+                                    const citato = m.replyTo ? msgById.get(docIdOf(m.replyTo)) : undefined;
+                                    const eliminato = !!m.deletedAt;
                                     return (
                                         <div key={m.id} className="flex flex-col gap-2">
                                             {showDay && <span className="mx-auto my-2 rounded-full bg-[#ECE9E1] px-3 py-1 text-[11px] font-semibold capitalize text-[#5A5850]">{day}</span>}
-                                            <div className={cn('relative flex max-w-[80%] flex-col gap-1.5 rounded-2xl px-3 py-2 shadow-[0_1px_0_rgba(15,15,13,0.06)]', out ? 'self-end rounded-br-md bg-[#FFF4C2]' : 'self-start rounded-bl-md bg-white', reazioni.length > 0 && 'mb-3')}>
-                                                {atts.map((a, j) => <Attachment key={j} a={a} recover={a.url ? undefined : () => recupera(m.id, j)} />)}
-                                                {text && (
-                                                    <p className="whitespace-pre-wrap break-words text-[15.5px] leading-relaxed text-[#0F0F0D]">
-                                                        {splitLinks(text).map((p, k) => p.href
-                                                            ? <a key={k} href={p.href} target="_blank" rel="noopener noreferrer" className="font-medium text-[#2E63E8] underline underline-offset-2 hover:text-[#1D4ED8]">{p.text}</a>
-                                                            : <span key={k}>{p.text}</span>)}
-                                                    </p>
-                                                )}
-                                                <span className="flex items-center justify-end gap-1 text-[12px] text-[#77746B]">
-                                                    {out && m.sentByName && <span>{m.sentByName.split(' ')[0]} ·</span>}
-                                                    {time(m.timestamp)}
-                                                    {out && <Ticks status={m.status} />}
-                                                </span>
-                                                {m.status === 'failed' && <span className="text-[12px] text-[#B3261E]">{deliveryError(m.error)}</span>}
-                                                {reazioni.length > 0 && (
-                                                    <span className={cn('absolute -bottom-3 rounded-full border border-[#DEDAD0] bg-white px-1.5 text-[13px] leading-5 shadow-sm', out ? 'right-2' : 'left-2')} title={[m.reactions?.in && 'Cliente', m.reactions?.out && 'Noi'].filter(Boolean).join(' e ')}>{reazioni.join(' ')}</span>
+                                            <div className={cn('group flex max-w-[85%] items-center gap-1', out ? 'flex-row-reverse self-end' : 'self-start')}>
+                                                <div id={`wa-msg-${m.id}`} className={cn('relative flex min-w-0 flex-col gap-1.5 rounded-2xl px-3 py-2 shadow-[0_1px_0_rgba(15,15,13,0.06)] transition-shadow', out ? 'rounded-br-md bg-[#FFF4C2]' : 'rounded-bl-md bg-white', reazioni.length > 0 && 'mb-3', flash === m.id && 'ring-2 ring-[#FFD21F]')}>
+                                                    {m.forwarded && (
+                                                        <span className="inline-flex items-center gap-1 text-[12px] italic text-[#77746B]">
+                                                            <Forward className="h-3.5 w-3.5" aria-hidden="true" /> {m.forwarded === 'many' ? 'Inoltrato molte volte' : 'Inoltrato'}
+                                                        </span>
+                                                    )}
+                                                    {m.replyTo && (
+                                                        <button type="button" onClick={() => citato && vaiA(citato.id)} disabled={!citato}
+                                                            className={cn('flex min-w-0 flex-col items-start rounded-lg border-l-4 px-2.5 py-1.5 text-left', out ? 'border-[#B8962E] bg-[#0F0F0D]/[0.06]' : 'border-[#1F8A5B] bg-[#F3F1EA]', citato && 'hover:brightness-95')}>
+                                                            <span className={cn('text-[12px] font-semibold', citato?.direction === 'out' ? 'text-[#6B5300]' : 'text-[#1E6B3A]')}>
+                                                                {citato ? (citato.direction === 'out' ? 'Noi' : nameOf(selected)) : 'Risposta a un messaggio'}
+                                                            </span>
+                                                            <span className="line-clamp-2 break-words text-[13px] text-[#5A5850]">{citato ? snippetOf(citato) : 'Messaggio più vecchio, non presente qui'}</span>
+                                                        </button>
+                                                    )}
+                                                    {eliminato ? (
+                                                        <p className="text-[14px] italic text-[#77746B]">{out ? 'Hai eliminato questo messaggio' : 'Il cliente ha eliminato questo messaggio'}</p>
+                                                    ) : (
+                                                        <>
+                                                            {atts.map((a, j) => <Attachment key={j} a={a} recover={a.url ? undefined : () => recupera(m.id, j)} />)}
+                                                            {text && (
+                                                                <p className="whitespace-pre-wrap break-words text-[15.5px] leading-relaxed text-[#0F0F0D]">
+                                                                    {splitLinks(text).map((p, k) => p.href
+                                                                        ? <a key={k} href={p.href} target="_blank" rel="noopener noreferrer" className="font-medium text-[#2E63E8] underline underline-offset-2 hover:text-[#1D4ED8]">{p.text}</a>
+                                                                        : <span key={k}>{p.text}</span>)}
+                                                                </p>
+                                                            )}
+                                                        </>
+                                                    )}
+                                                    <span className="flex items-center justify-end gap-1 text-[12px] text-[#77746B]">
+                                                        {out && m.sentByName && <span>{m.sentByName.split(' ')[0]} ·</span>}
+                                                        {m.editedAt && !eliminato && <span>Modificato ·</span>}
+                                                        {time(m.timestamp)}
+                                                        {out && <Ticks status={m.status} />}
+                                                    </span>
+                                                    {m.status === 'failed' && <span className="text-[12px] text-[#B3261E]">{deliveryError(m.error)}</span>}
+                                                    {reazioni.length > 0 && (
+                                                        <span className={cn('absolute -bottom-3 rounded-full border border-[#DEDAD0] bg-white px-1.5 text-[13px] leading-5 shadow-sm', out ? 'right-2' : 'left-2')} title={[m.reactions?.in && 'Cliente', m.reactions?.out && 'Noi'].filter(Boolean).join(' e ')}>{reazioni.join(' ')}</span>
+                                                    )}
+                                                </div>
+                                                {aperta && !eliminato && (
+                                                    <div className="flex shrink-0 items-center gap-0.5 opacity-100 transition-opacity focus-within:opacity-100 group-hover:opacity-100 md:opacity-0">
+                                                        <button type="button" onClick={() => rispondiA(m)} className="rounded-full p-1.5 text-[#77746B] hover:bg-[#ECE9E1] hover:text-[#0F0F0D] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#FFD21F]" aria-label="Rispondi a questo messaggio" title="Rispondi">
+                                                            <CornerUpLeft className="h-4 w-4" />
+                                                        </button>
+                                                        <Popover>
+                                                            <PopoverTrigger asChild>
+                                                                <button type="button" className="rounded-full p-1.5 text-[#77746B] hover:bg-[#ECE9E1] hover:text-[#0F0F0D] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#FFD21F]" aria-label="Metti una reazione" title="Reazione">
+                                                                    <SmilePlus className="h-4 w-4" />
+                                                                </button>
+                                                            </PopoverTrigger>
+                                                            <PopoverContent side="top" align={out ? 'end' : 'start'} className="flex w-auto items-center gap-0.5 rounded-full p-1">
+                                                                {QUICK_REACTIONS.map((e) => (
+                                                                    <button key={e} type="button" onClick={() => void reagisci(m, e)} aria-label={m.reactions?.out === e ? `Togli ${e}` : `Reagisci con ${e}`} aria-pressed={m.reactions?.out === e}
+                                                                        className={cn('rounded-full px-1.5 py-1 text-[20px] leading-none transition-transform hover:scale-110', m.reactions?.out === e && 'bg-[#ECE9E1]')}>
+                                                                        {e}
+                                                                    </button>
+                                                                ))}
+                                                            </PopoverContent>
+                                                        </Popover>
+                                                    </div>
                                                 )}
                                             </div>
                                         </div>
@@ -440,6 +532,16 @@ export default function WhatsappInbox() {
                         <footer className="border-t border-[#DEDAD0] bg-white px-4 py-3">
                             {aperta ? (
                                 <form className="mx-auto flex max-w-3xl flex-col gap-2" onSubmit={(e) => { e.preventDefault(); void manda(); }}>
+                                    {replying && (
+                                        <div className="flex items-start gap-2 rounded-xl border-l-4 border-[#1F8A5B] bg-[#F3F1EA] py-1.5 pl-3 pr-1.5">
+                                            <CornerUpLeft className="mt-0.5 h-4 w-4 shrink-0 text-[#5A5850]" aria-hidden="true" />
+                                            <span className="flex min-w-0 flex-1 flex-col">
+                                                <span className="text-[12px] font-semibold text-[#1E6B3A]">Rispondi a {replying.direction === 'out' ? 'un nostro messaggio' : nameOf(selected)}</span>
+                                                <span className="truncate text-[13px] text-[#5A5850]">{snippetOf(replying)}</span>
+                                            </span>
+                                            <button type="button" className="rounded-full p-1 hover:bg-[#ECE9E1]" aria-label="Annulla la risposta" onClick={() => setReplying(null)}><X className="h-3.5 w-3.5" /></button>
+                                        </div>
+                                    )}
                                     {file && (
                                         <span className="inline-flex max-w-full items-center gap-2 self-start rounded-full border border-[#DEDAD0] bg-[#FAF9F5] py-1 pl-3 pr-1 text-[13px] text-[#0F0F0D]">
                                             <Paperclip className="h-3.5 w-3.5 text-[#5A5850]" />
@@ -462,7 +564,7 @@ export default function WhatsappInbox() {
                                         <textarea
                                             ref={textRef}
                                             value={testo} onChange={(e) => setTesto(e.target.value)} rows={Math.min(5, Math.max(1, testo.split('\n').length))}
-                                            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void manda(); } }}
+                                            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void manda(); } if (e.key === 'Escape' && replying) setReplying(null); }}
                                             onPaste={(e) => { const f = e.clipboardData.files?.[0]; if (f) { e.preventDefault(); scegliFile(f); } }}
                                             placeholder={file ? 'Aggiungi una didascalia (facoltativa)' : 'Scrivi una risposta (Invio per mandare, Maiusc+Invio per andare a capo)'} aria-label="Risposta"
                                             className="min-h-[44px] flex-1 resize-none rounded-2xl border border-[#DEDAD0] bg-[#FAF9F5] px-4 py-2.5 text-[15px] text-[#0F0F0D] outline-none focus:border-[#0F0F0D]"

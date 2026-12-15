@@ -213,3 +213,25 @@ describe('contatti che non sono clienti', () => {
         expect(kindLabel(null)).toBeNull();
     });
 });
+
+import { extrasOf } from '@/lib/whatsapp/kapso';
+
+describe('risposte, inoltri e modifiche', () => {
+    it('una risposta ricorda il messaggio citato', () => {
+        const [ev] = parseKapsoWebhook({ ...received, message: { id: 'wamid.Q', timestamp: '1765706400', type: 'text', from: '393401234567', text: { body: 'Sì' }, context: { from: '393401204651', id: 'wamid.ORIG' }, kapso: { direction: 'inbound' } } }, 'whatsapp.message.received');
+        expect(ev.message.replyTo).toBe('wamid.ORIG');
+        expect(ev.message.forwarded).toBeUndefined();
+    });
+    it('un inoltro non è una risposta', () => {
+        expect(extrasOf({ type: 'text', context: { forwarded: true } })).toEqual({ forwarded: 'yes' });
+        expect(extrasOf({ type: 'image', context: { frequently_forwarded: true } })).toEqual({ forwarded: 'many' });
+    });
+    it('una modifica cambia il testo dell\'originale, un\'eliminazione lo segna', () => {
+        expect(extrasOf({ type: 'edit', edit: { original_message_id: 'wamid.A', message: { type: 'text', text: { body: 'Nuovo testo' } } } }).edit).toEqual({ to: 'wamid.A', text: 'Nuovo testo' });
+        expect(extrasOf({ type: 'revoke', revoke: { original_message_id: 'wamid.B' } }).revoke).toEqual({ to: 'wamid.B' });
+    });
+    it('anche nel formato Meta', () => {
+        const [ev] = parseKapsoWebhook({ entry: [{ changes: [{ value: { metadata: { phone_number_id: '111' }, messages: [{ id: 'wamid.M', from: '393401234567', timestamp: '1765706400', type: 'text', text: { body: 'ok' }, context: { id: 'wamid.X' } }] } }] }] }, null);
+        expect(ev.message.replyTo).toBe('wamid.X');
+    });
+});

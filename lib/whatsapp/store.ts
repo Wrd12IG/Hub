@@ -127,13 +127,33 @@ export async function saveWaEvent(ev: WaEvent, deadline: number, opts: { history
         return 'skipped';
     }
 
+    // Modifica o eliminazione: cambiano il messaggio originale, non diventano messaggi
+    const change = ev.message.edit || ev.message.revoke;
+    if (change) {
+        const target = convRef.collection('messages').doc(change.to.replace(/\//g, '_'));
+        const t = await target.get();
+        if (t.exists) {
+            await target.update(ev.message.edit
+                ? { text: ev.message.edit.text, editedAt: ev.message.timestamp }
+                : { deletedAt: ev.message.timestamp });
+        }
+        return 'skipped';
+    }
+
     const msgRef = convRef.collection('messages').doc(ev.message.id.replace(/\//g, '_'));
     const [convSnap, msgSnap] = await Promise.all([convRef.get(), msgRef.get()]);
     const m = ev.message;
 
     if (msgSnap.exists) {
         // Stesso messaggio: solo lo stato può avanzare (consegnato → letto), mai tornare indietro
-        if (opts.history) return 'skipped';
+        if (opts.history) {
+            // Lo storico riempie risposta citata e inoltro sui messaggi salvati prima che l'Hub li leggesse
+            const fill: Record<string, string> = {};
+            if (m.replyTo && !msgSnap.get('replyTo')) fill.replyTo = m.replyTo;
+            if (m.forwarded && !msgSnap.get('forwarded')) fill.forwarded = m.forwarded;
+            if (Object.keys(fill).length) await msgRef.update(fill);
+            return 'skipped';
+        }
         const status = laterStatus(msgSnap.get('status') as WaStatus | undefined, m.status);
         await msgRef.update(clean({ status, error: m.error, updatedAt: new Date().toISOString() }));
         return 'skipped';
@@ -203,17 +223,23 @@ export async function recentConversations(limit = 10) {
 }
 
 /** Salva un messaggio mandato dall'Hub. Se il webhook di Kapso l'ha già scritto, aggiunge solo chi l'ha mandato. */
-export async function saveSentMessage(convId: string, msg: { id: string; text: string; attachment?: WaAttachment }, by: { uid: string; name: string }): Promise<void> {
+export async function saveSentMessage(convId: string, msg: { id: string; text: string; attachment?: WaAttachment; replyTo?: string }, by: { uid: string; name: string }): Promise<void> {
     const convRef = adminDb.collection('waConversations').doc(convId);
     const msgRef = convRef.collection('messages').doc(msg.id.replace(/\//g, '_'));
     const now = new Date().toISOString();
     const snap = await msgRef.get();
     if (snap.exists) {
-        await msgRef.set({ sentByUid: by.uid, sentByName: by.name }, { merge: true });
+        await msgRef.set(clean({ sentByUid: by.uid, sentByName: by.name, replyTo: msg.replyTo }), { merge: true });
     } else {
-        await msgRef.set(clean({ id: msg.id, direction: 'out', status: 'sent', type: msg.attachment?.kind || 'text', text: msg.text, timestamp: now, attachments: msg.attachment ? [msg.attachment] : [], sentByUid: by.uid, sentByName: by.name, createdAt: now }));
+        await msgRef.set(clean({ id: msg.id, direction: 'out', status: 'sent', type: msg.attachment?.kind || 'text', text: msg.text, timestamp: now, attachments: msg.attachment ? [msg.attachment] : [], replyTo: msg.replyTo, sentByUid: by.uid, sentByName: by.name, createdAt: now }));
     }
     const preview = msg.text || (msg.attachment ? previewOf({ text: '', attachments: [msg.attachment] } as any) : '');
     // update(): i percorsi con il punto (readBy.uid) aggiornano solo la mia lettura
     await convRef.update({ lastMessageAt: now, lastMessagePreview: preview.slice(0, 140), lastDirection: 'out', [`readBy.${by.uid}`]: now, updatedAt: now });
+}
+
+/** Nostra reazione a un messaggio, salvata subito sul messaggio (il webhook di Kapso poi la conferma). */
+export async function saveOwnReaction(convId: string, messageId: string, emoji: string): Promise<void> {
+    const ref = adminDb.collection('waConversations').doc(convId).collection('messages').doc(messageId.replace(/\//g, '_'));
+    await ref.update({ 'reactions.out': emoji || FieldValue.delete() });
 }

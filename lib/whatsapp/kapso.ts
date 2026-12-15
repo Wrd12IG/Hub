@@ -77,6 +77,14 @@ export interface WaMessage {
     error?: string;
     /** Reazione (👍 su un messaggio): non è un messaggio a sé, va sul messaggio a cui si riferisce. Emoji vuota = tolta. */
     reaction?: { to: string; emoji: string };
+    /** Risposta a un messaggio precedente (id WhatsApp del messaggio citato). */
+    replyTo?: string;
+    /** Messaggio inoltrato: «yes» = inoltrato, «many» = inoltrato molte volte. */
+    forwarded?: 'yes' | 'many';
+    /** Modifica di un messaggio già mandato: non è un messaggio a sé, cambia il testo dell'originale. */
+    edit?: { to: string; text: string };
+    /** Messaggio eliminato per tutti: segna l'originale. */
+    revoke?: { to: string };
 }
 
 export interface WaEvent {
@@ -118,6 +126,21 @@ function textOf(msg: any): string {
     return '';
 }
 
+/** Risposta citata, inoltro, modifica ed eliminazione: i campi «context», «edit» e «revoke» del formato WhatsApp. */
+export function extrasOf(msg: any): Pick<WaMessage, 'replyTo' | 'forwarded' | 'edit' | 'revoke'> {
+    const c = msg?.context || msg?.kapso?.context || {};
+    const out: Pick<WaMessage, 'replyTo' | 'forwarded' | 'edit' | 'revoke'> = {};
+    const replyTo = c.id || c.message_id || msg?.kapso?.reply_to_message_id;
+    if (replyTo && !c.forwarded && !c.frequently_forwarded) out.replyTo = String(replyTo);
+    if (c.frequently_forwarded) out.forwarded = 'many';
+    else if (c.forwarded) out.forwarded = 'yes';
+    const editTo = msg?.edit?.original_message_id;
+    if (msg?.type === 'edit' && editTo) out.edit = { to: String(editTo), text: textOf(msg.edit.message || {}) };
+    const revokeTo = msg?.revoke?.original_message_id;
+    if (msg?.type === 'revoke' && revokeTo) out.revoke = { to: String(revokeTo) };
+    return out;
+}
+
 function attachmentsOf(msg: any): WaAttachment[] {
     const out: WaAttachment[] = [];
     for (const kind of MEDIA_KINDS) {
@@ -151,7 +174,11 @@ function parseMetaWebhook(body: any): WaEvent[] {
                 if (!msg?.id || !contactPhone) continue;
                 out.push({
                     event: 'whatsapp.message.received', phoneNumberId, contactPhone, contactName: names[contactPhone] || '',
-                    message: { id: String(msg.id), direction: 'in', status: 'received', type: String(msg.type || 'text'), text: textOf(msg), timestamp: toIso(msg.timestamp), attachments: attachmentsOf(msg) },
+                    message: {
+                        id: String(msg.id), direction: 'in', status: 'received', type: String(msg.type || 'text'), text: textOf(msg), timestamp: toIso(msg.timestamp), attachments: attachmentsOf(msg),
+                        reaction: msg.type === 'reaction' && msg.reaction?.message_id ? { to: String(msg.reaction.message_id), emoji: String(msg.reaction.emoji || '') } : undefined,
+                        ...extrasOf(msg),
+                    },
                 });
             }
             for (const st of v.statuses || []) {
@@ -200,6 +227,7 @@ export function parseKapsoWebhook(body: any, eventHeader: string | null | undefi
                 attachments: attachmentsOf(msg),
                 error: errors[0] ? String(errors[0].title || errors[0].message || errors[0].code) : undefined,
                 reaction: msg.type === 'reaction' && msg.reaction?.message_id ? { to: String(msg.reaction.message_id), emoji: String(msg.reaction.emoji || '') } : undefined,
+                ...extrasOf(msg),
             },
         });
     }
@@ -297,11 +325,14 @@ export async function createKapsoWebhook(apiKey: string, phoneNumberId: string, 
 export { canReplyFreely, hoursSince } from './view';
 
 /** Manda un testo tramite il proxy Meta di Kapso. Restituisce l'id WhatsApp del messaggio. */
-export async function sendKapsoText(apiKey: string, phoneNumberId: string, to: string, body: string): Promise<string> {
+/** Risposta citata: WhatsApp mostra al cliente il messaggio a cui rispondiamo. */
+const contextFor = (replyTo?: string) => (replyTo ? { context: { message_id: replyTo } } : {});
+
+export async function sendKapsoText(apiKey: string, phoneNumberId: string, to: string, body: string, replyTo?: string): Promise<string> {
     const res = await fetch(`https://api.kapso.ai/meta/whatsapp/v24.0/${encodeURIComponent(phoneNumberId)}/messages`, {
         method: 'POST',
         headers: { 'X-API-Key': apiKey, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', to, type: 'text', text: { body, preview_url: true } }),
+        body: JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', to, ...contextFor(replyTo), type: 'text', text: { body, preview_url: true } }),
         cache: 'no-store',
         signal: AbortSignal.timeout(15_000),
     });
@@ -317,14 +348,14 @@ export async function sendKapsoText(apiKey: string, phoneNumberId: string, to: s
 }
 
 /** Manda un file già caricato nel nostro archivio (WhatsApp lo scarica dal link). */
-export async function sendKapsoMedia(apiKey: string, phoneNumberId: string, to: string, kind: 'image' | 'video' | 'audio' | 'document', link: string, caption?: string, filename?: string): Promise<string> {
+export async function sendKapsoMedia(apiKey: string, phoneNumberId: string, to: string, kind: 'image' | 'video' | 'audio' | 'document', link: string, caption?: string, filename?: string, replyTo?: string): Promise<string> {
     const media: Record<string, string> = { link };
     if (caption && kind !== 'audio') media.caption = caption;
     if (kind === 'document' && filename) media.filename = filename;
     const res = await fetch(`https://api.kapso.ai/meta/whatsapp/v24.0/${encodeURIComponent(phoneNumberId)}/messages`, {
         method: 'POST',
         headers: { 'X-API-Key': apiKey, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', to, type: kind, [kind]: media }),
+        body: JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', to, ...contextFor(replyTo), type: kind, [kind]: media }),
         cache: 'no-store',
         signal: AbortSignal.timeout(20_000),
     });
@@ -337,6 +368,23 @@ export async function sendKapsoMedia(apiKey: string, phoneNumberId: string, to: 
     const id = json?.messages?.[0]?.id;
     if (!id) throw new Error('WhatsApp non ha restituito l\'id del messaggio.');
     return String(id);
+}
+
+/** Reazione (emoji) a un messaggio. Emoji vuota = toglie la reazione. */
+export async function sendKapsoReaction(apiKey: string, phoneNumberId: string, to: string, messageId: string, emoji: string): Promise<void> {
+    const res = await fetch(`https://api.kapso.ai/meta/whatsapp/v24.0/${encodeURIComponent(phoneNumberId)}/messages`, {
+        method: 'POST',
+        headers: { 'X-API-Key': apiKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', to, type: 'reaction', reaction: { message_id: messageId, emoji } }),
+        cache: 'no-store',
+        signal: AbortSignal.timeout(15_000),
+    });
+    if (!res.ok) {
+        const json: any = await res.json().catch(() => ({}));
+        const err = json?.error;
+        const msg = typeof err === 'string' ? err : (err?.error_user_msg || err?.message);
+        throw new Error(msg ? `WhatsApp non ha accettato la reazione: ${msg}` : `WhatsApp non ha accettato la reazione (${res.status}).`);
+    }
 }
 
 export async function deleteKapsoWebhook(apiKey: string, phoneNumberId: string, webhookId: string): Promise<void> {
