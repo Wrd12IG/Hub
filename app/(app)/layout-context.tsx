@@ -287,6 +287,7 @@ export const LayoutDataProvider = ({ children }: { children: React.ReactNode }) 
   const projectsById = useMemo(() => Object.fromEntries(allProjects.map(project => [project.id, project])) as Record<string, Project>, [allProjects]);
 
 
+  const LIVE_COLLECTIONS = useMemo(() => new Set<string>(['all', 'users', 'clients', 'projects', 'tasks', 'absences', 'activityTypes', 'calendarActivities', 'calendarActivityPresets', 'briefServices', 'briefServiceCategories', 'serviceContracts']), []);
   const refetchData = useCallback(async (dataType: 'users' | 'clients' | 'projects' | 'tasks' | 'absences' | 'activityTypes' | 'calendarActivities' | 'calendarActivityPresets' | 'briefServices' | 'briefServiceCategories' | 'serviceContracts' | 'all') => {
     const fetchMap = {
       users: getUsers,
@@ -318,6 +319,12 @@ export const LayoutDataProvider = ({ children }: { children: React.ReactNode }) 
       }
     }
 
+    // Tutte queste raccolte arrivano già in tempo reale (onSnapshot qui sopra): una scrittura compare da sola, subito
+    // (anche prima della conferma del server). Riscaricarle dopo ogni salvataggio era il collo di bottiglia: «tasks»
+    // scaricava tutti i task mai creati (anche quelli chiusi da anni) e sostituiva l'elenco della finestra degli ultimi
+    // 90 giorni. Si riscarica solo se il listener non c'è (es. sessione appena aperta), mai per chi aspetta un salvataggio.
+    if (LIVE_COLLECTIONS.has(dataType)) return;
+
     if (dataType === 'all') {
       const allData = await Promise.all(
         Object.entries(fetchMap).map(async ([key, fn]) => {
@@ -339,7 +346,7 @@ export const LayoutDataProvider = ({ children }: { children: React.ReactNode }) 
     const data = await fetchMap[dataType]();
     updateState(dataType, data);
     return data;
-  }, []);
+  }, [LIVE_COLLECTIONS]);
 
   const handleLogin = useCallback(async (email: string, password?: string): Promise<{ success: boolean; userId?: string; error?: string; }> => {
     if (!password) {

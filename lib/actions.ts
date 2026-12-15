@@ -19,8 +19,7 @@ import {
     limit,
     deleteField,
     runTransaction,
-    writeBatch
-} from 'firebase/firestore';
+    writeBatch, getDocFromCache } from 'firebase/firestore';
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import type {
     User, Client, Project, Task, ActivityType, Absence,
@@ -289,8 +288,11 @@ export async function updateTask(
     canApprove: boolean = false,
     sendEmail: boolean = false
 ): Promise<void> {
-    // Get current task for comparison
-    const currentTask = await getTask(taskId);
+    // Il task com'è ora, per il confronto: prima la copia locale (la tiene aggiornata il listener dei task, e il salvataggio
+    // passa comunque dal server), così chi trascina una card non aspetta un'andata e ritorno col server prima di scrivere
+    const ref = doc(db, 'tasks', taskId);
+    const snap = await getDocFromCache(ref).catch(() => getDoc(ref));
+    const currentTask = snap.exists() ? ({ id: snap.id, ...convertTimestamps(snap.data()) } as Task) : null;
 
     // Niente più obbligo di allegato per mandare in approvazione (deciso con Giada, 4 dic 2026): un task può essere
     // una verifica senza bozza. Il link, se c'è, lo aggiunge il modulo; `skipAttachmentOnApproval` resta per compatibilità.
