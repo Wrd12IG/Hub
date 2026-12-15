@@ -112,6 +112,7 @@ export default function WhatsappInbox() {
     const [cerca, setCerca] = useState('');
     const [testo, setTesto] = useState('');
     const [sending, setSending] = useState(false);
+    const [pending, setPending] = useState<{ text: string; fileName?: string } | null>(null);
     const [file, setFile] = useState<File | null>(null);
     const [emojiOpen, setEmojiOpen] = useState(false);
     const [renaming, setRenaming] = useState<string | null>(null);
@@ -132,7 +133,7 @@ export default function WhatsappInbox() {
         return onSnapshot(q, (s) => setMsgs(s.docs.map((d) => ({ ...(d.data() as Msg), id: d.id }))));
     }, [selectedId]);
 
-    useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }); }, [msgs.length, selectedId]);
+    useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }); }, [msgs.length, selectedId, pending]);
 
     const selected = useMemo(() => convs?.find((c) => c.id === selectedId) ?? null, [convs, selectedId]);
 
@@ -247,23 +248,30 @@ export default function WhatsappInbox() {
 
     const manda = async () => {
         if (!selected || (!testo.trim() && !file) || sending) return;
+        // Il messaggio compare subito come «in invio» e il campo si svuota: non si aspetta WhatsApp per scrivere il prossimo
+        const testoInviato = testo;
+        const fileInviato = file;
+        setPending({ text: testoInviato.trim(), fileName: fileInviato?.name });
+        setTesto('');
+        setFile(null);
         setSending(true);
+        const ripristina = () => { setTesto(testoInviato); setFile(fileInviato); };
         try {
             let attachment: { url: string; kind: string; mimeType: string; fileName: string } | undefined;
-            if (file) {
-                const safe = file.name.replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 100);
-                const snap = await uploadBytes(ref(getStorage(), `whatsapp-out/${selected.id}/${Date.now()}_${safe}`), file, { contentType: file.type || 'application/octet-stream' });
-                attachment = { url: await getDownloadURL(snap.ref), kind: waKindForMime(file.type), mimeType: file.type, fileName: file.name };
+            if (fileInviato) {
+                const safe = fileInviato.name.replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 100);
+                const snap = await uploadBytes(ref(getStorage(), `whatsapp-out/${selected.id}/${Date.now()}_${safe}`), fileInviato, { contentType: fileInviato.type || 'application/octet-stream' });
+                attachment = { url: await getDownloadURL(snap.ref), kind: waKindForMime(fileInviato.type), mimeType: fileInviato.type, fileName: fileInviato.name };
             }
-            const res = await authFetch('/api/whatsapp/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ conversationId: selected.id, text: testo, attachment }) });
+            const res = await authFetch('/api/whatsapp/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ conversationId: selected.id, text: testoInviato, attachment }) });
             const json = await res.json().catch(() => ({}));
-            if (!res.ok) { toast.error(json.error || 'Invio non riuscito.'); return; }
-            setTesto('');
-            setFile(null);
+            if (!res.ok) { toast.error(json.error || 'Invio non riuscito.'); ripristina(); return; }
         } catch {
-            toast.error('Non sono riuscito a caricare il file.');
+            toast.error(fileInviato ? 'Non sono riuscito a caricare il file.' : 'Invio non riuscito.');
+            ripristina();
         } finally {
             setSending(false);
+            setPending(null);
         }
     };
 
@@ -418,6 +426,13 @@ export default function WhatsappInbox() {
                                         </div>
                                     );
                                 })}
+                                {pending && (
+                                    <div className="flex max-w-[80%] flex-col gap-1 self-end rounded-2xl rounded-br-md bg-[#FFF4C2] px-3 py-2 opacity-70" aria-live="polite">
+                                        {pending.fileName && <span className="inline-flex items-center gap-1.5 text-[13px] text-[#5A5850]"><Paperclip className="h-3.5 w-3.5" /> {pending.fileName}</span>}
+                                        {pending.text && <p className="whitespace-pre-wrap break-words text-[15.5px] leading-relaxed text-[#0F0F0D]">{pending.text}</p>}
+                                        <span className="flex items-center justify-end gap-1 text-[12px] text-[#77746B]"><Loader2 className="h-3 w-3 animate-spin" /> In invio…</span>
+                                    </div>
+                                )}
                                 <div ref={endRef} />
                             </div>
                         </div>

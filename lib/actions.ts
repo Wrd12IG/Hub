@@ -601,12 +601,10 @@ async function calendarActivityApi(method: 'POST' | 'PATCH' | 'DELETE', body?: u
 export async function addCalendarActivity(data: Omit<CalendarActivity, 'id'>, createdBy?: string): Promise<string> {
     const { id } = await calendarActivityApi('POST', { data: cleanData(data) });
 
-    // Avvisa tutte le persone dell'attività (non chi la sta creando)
+    // Avvisa tutte le persone dell'attività (non chi la sta creando), in parallelo e senza far aspettare chi salva
     const activity = { ...data, id } as CalendarActivity;
-    for (const uid of activityPeople(data)) {
-        if (uid === createdBy) continue;
-        try { await notifyCalendarEvent(activity, uid); } catch (error) { console.error('Error sending calendar notification:', error); }
-    }
+    void Promise.all(activityPeople(data).filter((uid) => uid !== createdBy).map((uid) =>
+        notifyCalendarEvent(activity, uid).catch((error) => console.error('Error sending calendar notification:', error))));
 
     return id;
 }
