@@ -264,69 +264,72 @@ export default function LavoroPage() {
                     options={[{ value: 'mine', label: 'I miei' }, { value: 'team', label: 'Tutta la squadra' }, ...(who && !mine && who !== 'team' ? [{ value: 'other', label: usersById[who]?.name.split(' ')[0] ?? 'Persona' }] : [])]} />
                 <PillSelect label="Persona" allLabel="tutte" value={mine || who === 'team' ? '' : (who ?? '')} onChange={(v) => setWho(v || currentUser.id)} options={staff.map((u) => ({ value: u.id, label: u.name }))} />
                 <PillSelect label="Cliente" allLabel="tutti" value={clientFilter} onChange={setClientFilter} options={clientOptions.map((c) => ({ value: c.id, label: c.name }))} />
+                <button type="button" onClick={() => setShowDone((v) => !v)} aria-pressed={showDone}
+                    className={cn('inline-flex h-9 items-center gap-2 rounded-full border px-3.5 text-[13px] font-semibold transition-colors focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#FFD21F]', showDone ? 'border-[#0F0F0D] bg-[#0F0F0D] text-white' : 'border-[#DEDAD0] bg-white text-[#5A5850] hover:text-[#0F0F0D]')}>
+                    <span className="h-2 w-2 rounded-full" style={{ background: COLUMN_TINT.done.dot }} />
+                    {showDone ? 'Torna alla lavagna' : 'Chiusi'}
+                </button>
                 {(clientFilter || q || (!mine && who !== 'team')) && <ResetLink onClick={() => { setClientFilter(''); setQ(''); setWho(currentUser.id); }} />}
             </FilterBar>
 
-            <AgendaStrip now={now} userId={who === 'team' ? null : who} compact />
-
-            <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-[repeat(4,minmax(340px,1fr))] xl:overflow-x-auto">
-                {COLUMNS.map((col) => {
-                    const items = board[col];
-                    return (
-                        <section
-                            key={col} aria-label={COLUMN_LABEL[col]}
-                            onDragOver={(e) => { if (dragging && dragging.from !== col) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; if (overCol !== col) setOverCol(col); } }}
-                            onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOverCol((c) => (c === col ? null : c)); }}
-                            onDrop={(e) => { e.preventDefault(); onDrop(col); }}
-                            className={cn(card, 'flex min-h-[200px] flex-col overflow-hidden transition-shadow', COLUMN_TINT[col].bg, overCol === col && 'ring-[3px] ring-[#FFD21F]')}
-                        >
-                            <div className={cn('flex items-center justify-between border-b border-[#ECE9E1] px-4 py-3', COLUMN_TINT[col].head)}>
-                                <h2 className="flex items-center gap-2 text-sm font-semibold"><span className="h-2.5 w-2.5 rounded-full" style={{ background: COLUMN_TINT[col].dot }} />{COLUMN_LABEL[col]}</h2>
-                                <span className="text-xs font-semibold text-[#5A5850]">{isLoadingWorkData && items.length === 0 ? '…' : items.length}</span>
-                            </div>
-                            <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-3">
-                                {isLoadingWorkData && items.length === 0 && (
-                                    <div className="flex animate-pulse flex-col gap-3" aria-label="Sto leggendo i task">
-                                        <div className="h-36 rounded-xl bg-[#ECE9E1]" /><div className="h-36 rounded-xl bg-[#ECE9E1]" />
-                                    </div>
-                                )}
-                                {!isLoadingWorkData && items.length === 0 && <p className="px-1 py-2 text-xs text-[#5A5850]">Niente qui.</p>}
-                                {items.slice(0, 60).map((t) => cardOf(t, col))}
-                                {items.length > 60 && <p className="px-1 text-xs text-[#5A5850]">e altri {items.length - 60}: <Link href="/tasks" className="font-semibold text-[#8A6A00]">elenco completo</Link></p>}
-                            </div>
-                        </section>
-                    );
-                })}
-            </div>
-
-            <section aria-label={COLUMN_LABEL.done} className={cn(card, 'overflow-hidden', COLUMN_TINT.done.bg)}>
-                <div className={cn('flex flex-wrap items-center justify-between gap-3 px-4 py-3', COLUMN_TINT.done.head)}>
-                    <button type="button" onClick={() => setShowDone((v) => !v)} aria-expanded={showDone} className="flex items-center gap-2 text-left text-sm font-semibold">
-                        <span className="h-2.5 w-2.5 rounded-full" style={{ background: COLUMN_TINT.done.dot }} />
-                        {COLUMN_LABEL.done}
-                        <span className="text-xs font-semibold text-[#5A5850]">{isLoadingWorkData ? '…' : closedList.length}</span>
-                        <span className="text-xs font-semibold text-[#5A5850]">· {showDone ? 'Nascondi' : 'Mostra'}</span>
-                    </button>
-                    {showDone && (
+            {showDone ? (
+                <section aria-label="Task chiusi" className="flex flex-col gap-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <h2 className="flex items-center gap-2 text-base font-semibold">
+                            <span className="h-2.5 w-2.5 rounded-full" style={{ background: COLUMN_TINT.done.dot }} />
+                            Task chiusi
+                            <span className="text-sm font-semibold text-[#5A5850]">{closedLoading ? '…' : closedList.length}</span>
+                        </h2>
                         <Segmented value={String(closedDays)} onChange={(v) => { setClosedDays(v === 'null' ? null : Number(v)); setClosedLimit(40); }}
                             options={CLOSED_PERIODS.map((p) => ({ value: String(p.days), label: p.label }))} />
-                    )}
-                </div>
-                {showDone && (
-                    <div className="flex flex-col gap-3 p-3">
-                        {closedLoading && <p className="px-1 text-xs text-[#5A5850]">Sto leggendo tutti i task chiusi…</p>}
-                        {!closedLoading && closedList.length === 0 && <p className="px-1 py-2 text-xs text-[#5A5850]">Niente chiuso in questo periodo.</p>}
-                        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-                            {closedList.slice(0, closedLimit).map((t) => cardOf(t, 'done'))}
-                        </div>
-                        {closedList.length > closedLimit && (
-                            <button type="button" onClick={() => setClosedLimit((n) => n + 40)} className="self-center rounded-full border border-[#DEDAD0] bg-white px-4 py-2 text-[13px] font-semibold hover:bg-[#F3F1EA]">
-                                Mostra altri {Math.min(40, closedList.length - closedLimit)} di {closedList.length - closedLimit}
-                            </button>
-                        )}
                     </div>
-                )}
-            </section>
+                    {closedLoading && <p className="text-sm text-[#5A5850]">Sto leggendo tutti i task chiusi…</p>}
+                    {!closedLoading && closedList.length === 0 && <p className="text-sm text-[#5A5850]">Niente chiuso in questo periodo con questi filtri.</p>}
+                    <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+                        {closedList.slice(0, closedLimit).map((t) => cardOf(t, 'done'))}
+                    </div>
+                    {closedList.length > closedLimit && (
+                        <button type="button" onClick={() => setClosedLimit((n) => n + 40)} className="self-center rounded-full border border-[#DEDAD0] bg-white px-4 py-2 text-[13px] font-semibold hover:bg-[#F3F1EA]">
+                            Mostra altri {Math.min(40, closedList.length - closedLimit)} di {closedList.length - closedLimit}
+                        </button>
+                    )}
+                </section>
+            ) : (
+                <>
+                    <AgendaStrip now={now} userId={who === 'team' ? null : who} compact />
+
+                    <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-[repeat(4,minmax(340px,1fr))] xl:overflow-x-auto">
+                        {COLUMNS.map((col) => {
+                            const items = board[col];
+                            return (
+                                <section
+                                    key={col} aria-label={COLUMN_LABEL[col]}
+                                    onDragOver={(e) => { if (dragging && dragging.from !== col) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; if (overCol !== col) setOverCol(col); } }}
+                                    onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOverCol((c) => (c === col ? null : c)); }}
+                                    onDrop={(e) => { e.preventDefault(); onDrop(col); }}
+                                    className={cn(card, 'flex min-h-[200px] flex-col overflow-hidden transition-shadow', COLUMN_TINT[col].bg, overCol === col && 'ring-[3px] ring-[#FFD21F]')}
+                                >
+                                    <div className={cn('flex items-center justify-between border-b border-[#ECE9E1] px-4 py-3', COLUMN_TINT[col].head)}>
+                                        <h2 className="flex items-center gap-2 text-sm font-semibold"><span className="h-2.5 w-2.5 rounded-full" style={{ background: COLUMN_TINT[col].dot }} />{COLUMN_LABEL[col]}</h2>
+                                        <span className="text-xs font-semibold text-[#5A5850]">{isLoadingWorkData && items.length === 0 ? '…' : items.length}</span>
+                                    </div>
+                                    <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-3">
+                                        {isLoadingWorkData && items.length === 0 && (
+                                            <div className="flex animate-pulse flex-col gap-3" aria-label="Sto leggendo i task">
+                                                <div className="h-36 rounded-xl bg-[#ECE9E1]" /><div className="h-36 rounded-xl bg-[#ECE9E1]" />
+                                            </div>
+                                        )}
+                                        {!isLoadingWorkData && items.length === 0 && <p className="px-1 py-2 text-xs text-[#5A5850]">Niente qui.</p>}
+                                        {items.slice(0, 60).map((t) => cardOf(t, col))}
+                                        {items.length > 60 && <p className="px-1 text-xs text-[#5A5850]">e altri {items.length - 60}: <Link href="/tasks" className="font-semibold text-[#8A6A00]">elenco completo</Link></p>}
+                                    </div>
+                                </section>
+                            );
+                        })}
+                    </div>
+
+                </>
+            )}
             <TaskDetailDrawer taskId={openTaskId} onClose={() => setOpenTaskId(null)} />
             {decisionDialog}
         </div>
