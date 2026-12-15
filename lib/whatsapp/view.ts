@@ -32,7 +32,7 @@ export function formatPhone(digits: string): string {
 }
 
 /** L'Inbox è in prova: finché è false la vedono solo gli amministratori. Si apre a tutta la squadra mettendolo a true. */
-export const INBOX_PER_TUTTA_LA_SQUADRA = false;
+export const INBOX_PER_TUTTA_LA_SQUADRA = true;
 const STAFF_NON_AMMINISTRATORI_ESCLUSI = ['Cliente'];
 export function puoVedereInboxWhatsapp(role: string | null | undefined): boolean {
     if (!role || STAFF_NON_AMMINISTRATORI_ESCLUSI.includes(role)) return false;

@@ -117,11 +117,12 @@ describe('Inbox', () => {
         expect(canReplyFreely('2026-12-13T14:00:00Z', now)).toBe(false);
         expect(canReplyFreely(undefined, now)).toBe(false);
     });
-    it('numeri leggibili e Inbox solo agli amministratori durante la prova', () => {
+    it('numeri leggibili e Inbox per tutta la squadra, non per i clienti', () => {
         expect(formatPhone('393401204651')).toBe('+39 340 120 4651');
         expect(formatPhone('56920403095')).toBe('+56920403095');
         expect(puoVedereInboxWhatsapp('Amministratore')).toBe(true);
-        expect(puoVedereInboxWhatsapp('Project Manager')).toBe(false);
+        expect(puoVedereInboxWhatsapp('Project Manager')).toBe(true);
+        expect(puoVedereInboxWhatsapp('Collaboratore')).toBe(true);
         expect(puoVedereInboxWhatsapp('Cliente')).toBe(false);
         expect(puoVedereInboxWhatsapp(undefined)).toBe(false);
     });

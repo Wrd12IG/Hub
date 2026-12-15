@@ -96,7 +96,7 @@ export default function AdminWhatsapp() {
         <div className="flex flex-col gap-6">
             <PaperSection
                 title="WhatsApp"
-                description="I messaggi che i clienti mandano al numero WhatsApp dell'agenzia arrivano nell'Hub tramite Kapso. Per ora li vede solo chi amministra: l'Inbox per la squadra arriva dopo la prova."
+                description="I messaggi che i clienti mandano al numero WhatsApp dell'agenzia arrivano nell'Hub tramite Kapso. Li vede tutta la squadra nell'Inbox (WhatsApp nel menu); il collegamento qui lo gestisce chi amministra."
             >
                 <ol className="flex flex-col gap-5">
                     <li className="flex flex-col gap-2">
