@@ -11,6 +11,7 @@ import { needsReply, puoVedereInboxWhatsapp } from '@/lib/whatsapp/view';
 import { useLayoutData } from '@/app/(app)/layout-context';
 import { useCommandMenu } from '@/components/command-menu';
 import { hidesReports, hidesTimeReport, isReportPath } from '@/lib/report-access';
+import { canSeeSiti } from '@/lib/siti';
 import { QuickActions } from '@/components/quick-actions';
 import { mansioneOf } from '@/lib/mansioni';
 import { AREAS, NUOVA_INTERFACCIA_KEY, switchOnFromStorage, areaOf, visibleAreas, type Area } from '@/lib/nuova-interfaccia';
@@ -45,6 +46,7 @@ const ICONS: Record<Area['id'], React.ReactNode> = {
     lavoro: <><path d="M9 11l2 2 4-4" /><rect x="3" y="4" width="18" height="16" rx="3" /></>,
     contenuti: <><rect x="3" y="4" width="18" height="17" rx="3" /><path d="M3 9h18M8 2v4M16 2v4" /></>,
     report: <><path d="M4 19V11M10 19V5M16 19v-8M22 19H2" /></>,
+    siti: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9s1.3-6.3 3.8-9z" /></>,
     admin: <><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" /></>,
 };
 
@@ -134,10 +136,12 @@ export function StaffShell({ children, switchOn, onSwitch }: { children: React.R
                 : [])
             // Le Account non hanno «Ore e team»: la voce Report le porta ad Andamento clienti
             .map((a) => (a.id === 'report' && hidesTimeReport(currentUser) ? { ...a, href: '/andamento-clienti' } : a))
+            // Sezioni personali (Siti): solo a chi è in elenco
+            .concat(AREAS.filter((a) => a.personal && a.id === 'siti' && canSeeSiti(currentUser)))
             .sort((x, y) => AREAS.findIndex((a) => a.id === x.id) - AREAS.findIndex((a) => a.id === y.id)),
         [currentUser, permissions],
     );
-    const active = areaOf(pathname);
+    const active = areaOf(pathname, areas);
     const unread = notifications.filter((n) => !n.isRead).length;
     const unreadChat = (notifications ?? []).filter((n) => !n.isRead && n.link?.includes('/chat?conversationId=')).length;
     // Conversazioni WhatsApp da rispondere (solo per chi vede l'Inbox)

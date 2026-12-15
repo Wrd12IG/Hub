@@ -60,7 +60,7 @@ describe('areaOf', () => {
 
 describe('visibleAreas', () => {
     it('l\'amministratore vede tutto, gli altri Cruscotto e Oggi più le aree permesse', () => {
-        expect(visibleAreas({ isAdmin: true, permissions: [] })).toHaveLength(AREAS.length);
+        expect(visibleAreas({ isAdmin: true, permissions: [] })).toHaveLength(AREAS.filter((a) => !a.personal).length);
         const some = visibleAreas({ isAdmin: false, permissions: ['/tasks', '/editorial-plan', '/clients'] }).map((a) => a.id);
         expect(some).toEqual(['cruscotto', 'oggi', 'clienti', 'lavoro', 'contenuti']);
         expect(visibleAreas({ isAdmin: false, permissions: [] }).map((a) => a.id)).toEqual(['cruscotto', 'oggi']);
@@ -104,5 +104,14 @@ describe('paginaNuovaPer', () => {
     it("l'interruttore non c'è più: sempre acceso", async () => {
         const { switchOnFromStorage } = await import('@/lib/nuova-interfaccia');
         expect(switchOnFromStorage()).toBe(true);
+    });
+});
+
+describe('sezione Siti (personale)', () => {
+    it('non compare tra le aree normali e vince su /site-monitor solo per chi la vede', () => {
+        expect(visibleAreas({ isAdmin: true, permissions: [] }).some((a) => a.id === 'siti')).toBe(false);
+        expect(areaOf('/site-monitor')).toBe('report');
+        expect(areaOf('/site-monitor', AREAS)).toBe('siti');
+        expect(areaOf('/siti', AREAS)).toBe('siti');
     });
 });
