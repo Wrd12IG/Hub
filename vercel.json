@@ -42,6 +42,18 @@
     {
       "path": "/api/cron/sync-calendari",
       "schedule": "50 5 * * *"
+    },
+    {
+      "path": "/api/cron/kpi-month",
+      "schedule": "0 23 * * *"
+    },
+    {
+      "path": "/api/cron/kpi-month",
+      "schedule": "0 0 * * *"
+    },
+    {
+      "path": "/api/cron/kpi-month",
+      "schedule": "10 2 * * *"
     }
   ]
 }
