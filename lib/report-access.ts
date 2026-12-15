@@ -3,7 +3,8 @@
  *
  * Chi vede i report dei clienti (Andamento clienti, i numeri nella scheda cliente). Pura.
  *  - Amministratore: tutti i clienti.
- *  - Account (mansione): solo i clienti di cui è referente (responsabile o social manager; il backup no).
+ *  - Account (mansione): solo i clienti di cui è referente (responsabile o social manager; il backup no), in Andamento
+ *    clienti, KPI per profilo e KPI concessionari.
  *  - Graphic designer e Content creator: nessun report.
  *  - Chiunque altro: nessun report (com'era prima: pagine riservate agli amministratori).
  */
@@ -20,6 +21,11 @@ export function reportScope(user: { role?: string; status?: string; mansione?: u
 
 /** Le pagine dei report: chi ha scope «none» e non è amministratore non ci entra (e non le vede nel menu). */
 export const REPORT_PATHS = ['/reports', '/analytics', '/andamento-clienti', '/kpi-profili', '/kpi-concessionari', '/admin/report-mensile', '/site-monitor', '/outreach'];
+
+/** Le Account (non amministratori) non vedono «Ore e team»: nei report hanno solo i KPI dei loro clienti. */
+export function hidesTimeReport(user: { role?: string; mansione?: unknown; extraRoles?: string[] } | null | undefined): boolean {
+    return !!user && !isAdminUser(user as any) && mansioneOf(user) === 'Account';
+}
 
 /** Graphic designer e Content creator: niente report, nemmeno «Ore e team». */
 export function hidesReports(user: { mansione?: unknown } | null | undefined): boolean {

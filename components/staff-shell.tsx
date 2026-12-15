@@ -10,7 +10,7 @@ import { db } from '@/lib/firebase';
 import { needsReply, puoVedereInboxWhatsapp } from '@/lib/whatsapp/view';
 import { useLayoutData } from '@/app/(app)/layout-context';
 import { useCommandMenu } from '@/components/command-menu';
-import { hidesReports, isReportPath } from '@/lib/report-access';
+import { hidesReports, hidesTimeReport, isReportPath } from '@/lib/report-access';
 import { QuickActions } from '@/components/quick-actions';
 import { mansioneOf } from '@/lib/mansioni';
 import { AREAS, NUOVA_INTERFACCIA_KEY, switchOnFromStorage, areaOf, visibleAreas, type Area } from '@/lib/nuova-interfaccia';
@@ -132,6 +132,8 @@ export function StaffShell({ children, switchOn, onSwitch }: { children: React.R
             .concat(mansioneOf(currentUser) === 'Account' && !isAdminUser(currentUser) && !visibleAreas({ isAdmin: false, permissions: rolePermissions(currentUser?.role, permissions) }).some((a) => a.id === 'report')
                 ? AREAS.filter((a) => a.id === 'report').map((a) => ({ ...a, href: '/andamento-clienti' }))
                 : [])
+            // Le Account non hanno «Ore e team»: la voce Report le porta ad Andamento clienti
+            .map((a) => (a.id === 'report' && hidesTimeReport(currentUser) ? { ...a, href: '/andamento-clienti' } : a))
             .sort((x, y) => AREAS.findIndex((a) => a.id === x.id) - AREAS.findIndex((a) => a.id === y.id)),
         [currentUser, permissions],
     );
@@ -263,7 +265,9 @@ export function StaffShell({ children, switchOn, onSwitch }: { children: React.R
                 {['/projects', '/absences', '/tasks'].some((p) => pathname === p || pathname.startsWith(`${p}/`)) && <LavoroNav className="mb-4" />}
                 {hidesReports(currentUser) && isReportPath(pathname)
                     ? <div className="p-8 text-sm text-[#5A5850]">I report dei clienti non sono nel tuo spazio. <Link href="/oggi" className="font-semibold text-[#8A6A00] hover:underline">Torna a Oggi</Link></div>
-                    : children}
+                    : hidesTimeReport(currentUser) && (pathname === '/reports' || pathname.startsWith('/reports/'))
+                        ? <div className="p-8 text-sm text-[#5A5850]">«Ore e team» non è nel tuo spazio: i tuoi report sono i KPI dei clienti che segui. <Link href="/andamento-clienti" className="font-semibold text-[#8A6A00] hover:underline">Vai ad Andamento clienti</Link></div>
+                        : children}
             <QuickActions onSearch={() => setOpen(true)} />
             </main>
         </div>
