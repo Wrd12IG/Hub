@@ -583,28 +583,40 @@ export async function getCalendarActivities(): Promise<CalendarActivity[]> {
     return fetchCollection<CalendarActivity>('calendarActivities');
 }
 
-export async function addCalendarActivity(data: Omit<CalendarActivity, 'id'>, createdBy?: string): Promise<string> {
-    const docRef = await addDoc(collection(db, 'calendarActivities'), {
-        ...cleanData(data),
-        createdAt: Timestamp.now(),
+/** Le attività si scrivono dal server (/api/calendar-activities): le regole Firestore le lasciano scrivere solo agli
+ *  amministratori, e un Project Manager o un Collaboratore non riusciva a salvarle. */
+async function calendarActivityApi(method: 'POST' | 'PATCH' | 'DELETE', body?: unknown, query = ''): Promise<any> {
+    const token = await auth.currentUser?.getIdToken();
+    if (!token) throw new Error('Non sei collegato.');
+    const res = await fetch(`/api/calendar-activities${query}`, {
+        method,
+        headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+        body: body ? JSON.stringify(body) : undefined,
     });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.error || `Errore ${res.status}`);
+    return json;
+}
+
+export async function addCalendarActivity(data: Omit<CalendarActivity, 'id'>, createdBy?: string): Promise<string> {
+    const { id } = await calendarActivityApi('POST', { data: cleanData(data) });
 
     // Avvisa tutte le persone dell'attività (non chi la sta creando)
-    const activity = { ...data, id: docRef.id } as CalendarActivity;
+    const activity = { ...data, id } as CalendarActivity;
     for (const uid of activityPeople(data)) {
         if (uid === createdBy) continue;
         try { await notifyCalendarEvent(activity, uid); } catch (error) { console.error('Error sending calendar notification:', error); }
     }
 
-    return docRef.id;
+    return id;
 }
 
 export async function updateCalendarActivity(id: string, data: Partial<CalendarActivity>): Promise<void> {
-    await updateDoc(doc(db, 'calendarActivities', id), cleanData(data));
+    await calendarActivityApi('PATCH', { id, data: cleanData(data) });
 }
 
 export async function deleteCalendarActivity(id: string): Promise<void> {
-    await deleteDoc(doc(db, 'calendarActivities', id));
+    await calendarActivityApi('DELETE', undefined, `?id=${encodeURIComponent(id)}`);
 }
 
 // Calendar Activity Presets

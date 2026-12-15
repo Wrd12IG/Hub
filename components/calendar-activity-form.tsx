@@ -319,13 +319,13 @@ export function CalendarActivityForm({ activity, initialDate, defaultCalendarId,
         if (names.length <= 2) return `Personale di ${names.join(' e ')}`;
         return `Personale di ${names.slice(0, 2).join(', ')} e altri ${names.length - 2}`;
     }, [watchedUserIds, users]);
-    const staffUsers = React.useMemo(
-        () =>
-            [...users]
-                .filter((u) => u.role !== 'Cliente' && u.status !== 'Inattivo')
-                .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'it', { sensitivity: 'base' })),
-        [users],
-    );
+    // Se l'elenco delle persone non è ancora arrivato (o manca chi sta scrivendo, visto su Safari), chi scrive c'è sempre:
+    // nel campo «Chi» compare il suo nome invece del codice.
+    const staffUsers = React.useMemo(() => {
+        const list = users.filter((u) => u.role !== 'Cliente' && u.status !== 'Inattivo');
+        if (currentUser && currentUser.role !== 'Cliente' && !list.some((u) => u.id === currentUser.id)) list.push(currentUser);
+        return list.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'it', { sensitivity: 'base' }));
+    }, [users, currentUser]);
     /** Cambiando la data di inizio, la fine la segue (stessa distanza di prima): niente «fine prima dell'inizio». */
     const onStartDateChange = (next: string) => {
         const prevStart = form.getValues('startDate');
