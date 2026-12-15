@@ -1,5 +1,5 @@
 /**
- * GET /api/dealer-kpi/overview?month=AAAA-MM  (staff)
+ * GET /api/dealer-kpi/overview?month=AAAA-MM  (amministratori: tutti; Account: solo i concessionari che seguono)
  *
  * Tutti i concessionari (profilo KPI «Auto e moto» o con uno Sheet collegato) affiancati per un mese: lead, appuntamenti,
  * preventivi, vendite, imbuto e ripartizione per marca e provenienza. Legge solo i dati già salvati dalla sincronizzazione
@@ -8,7 +8,8 @@
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase-admin';
-import { denyUnlessStaff, unauthorizedResponse, verifyAuth } from '@/lib/api-auth';
+import { forbiddenResponse, getAppUser, unauthorizedResponse, verifyAuth } from '@/lib/api-auth';
+import { followsClient, reportScope } from '@/lib/report-access';
 import { isArchivedClient } from '@/lib/client-archive';
 import { isMonthKey } from '@/lib/manual-kpis';
 import { buildOverview, type OverviewInput } from '@/lib/dealer-kpi/overview';
@@ -20,8 +21,8 @@ export const maxDuration = 30;
 export async function GET(request: NextRequest) {
     const user = await verifyAuth(request);
     if (!user) return unauthorizedResponse();
-    const denied = await denyUnlessStaff(user.uid);
-    if (denied) return denied;
+    const scope = reportScope(await getAppUser(user.uid));
+    if (scope === 'none') return forbiddenResponse();
 
     const month = request.nextUrl.searchParams.get('month');
     if (month !== null && !isMonthKey(month)) return NextResponse.json({ error: 'Mese non valido (AAAA-MM).' }, { status: 400 });
@@ -31,8 +32,9 @@ export async function GET(request: NextRequest) {
         const months = new Set<string>();
         const inputs: OverviewInput[] = [];
         await Promise.all(clients.docs.map(async (c) => {
-            const data = c.data() as { name?: string; kpiProfile?: string | null; archived?: boolean | null };
+            const data = c.data() as { name?: string; kpiProfile?: string | null; archived?: boolean | null; managedBy?: string[]; socialManagerId?: string | null };
             if (isArchivedClient(data)) return;
+            if (scope === 'mine' && !followsClient(data, user.uid)) return;
             const cfg = await c.ref.collection('private').doc('dealerSheet').get();
             if (!cfg.exists && data.kpiProfile !== 'auto') return;
             const status = (cfg.data() as { status?: { months?: string[] } } | undefined)?.status;

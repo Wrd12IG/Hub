@@ -5,11 +5,11 @@
  * o pagine senza voce (Analisi, Mail mensile KPI) con titoli diversi; ora c'è una voce sola e una barra comune.
  * Pura (nessun I/O).
  *
- *   Ore e team          → /reports: ore lavorate e costi (tutto lo staff)
+ *   Ore e team          → /reports: ore lavorate e costi (lo staff, non le Account)
  *   Analisi             → /analytics: produttività, margini, previsioni (chi vede i dati economici)
  *   Andamento clienti   → /andamento-clienti: come va ogni cliente sui suoi KPI (amministratori; le Account solo i loro clienti)
- *   KPI per profilo     → /kpi-profili: i clienti dello stesso profilo affiancati, con tutti i loro KPI (amministratori)
- *   KPI concessionari   → /kpi-concessionari: lead e vendite dei concessionari (amministratori)
+ *   KPI per profilo     → /kpi-profili: i clienti dello stesso profilo affiancati, con tutti i loro KPI (amministratori; le Account solo i loro)
+ *   KPI concessionari   → /kpi-concessionari: lead e vendite dei concessionari (amministratori; le Account solo i loro)
  *   Mail mensile KPI    → /admin/report-mensile: profili, dati reali e anteprima della mail (amministratori)
  *
  * Le schede nascoste non sono una protezione: le pagine e le API fanno il loro controllo. Qui si decide solo cosa mostrare.
@@ -28,10 +28,14 @@ const ALL_TABS: (ReportTab & { adminOnly?: boolean; needsFinancials?: boolean })
     { key: 'mail', label: 'Mail mensile KPI', href: '/admin/report-mensile', adminOnly: true },
 ];
 
+/** Le Account vedono queste schede, sempre e solo con i clienti che seguono (lib/report-access.ts). */
+const ACCOUNT_TABS = new Set<ReportTabKey>(['andamento', 'profili', 'kpi']);
+
 /** Le schede che l'utente può aprire. `canViewFinancials`: amministratore sempre, gli altri con la spunta in Permessi. */
 export function reportTabs(who: { isAdmin: boolean; canViewFinancials: boolean; isAccount?: boolean }): ReportTab[] {
     return ALL_TABS
-        .filter((t) => (!t.adminOnly || who.isAdmin || (who.isAccount && t.key === 'andamento')) && (!t.needsFinancials || who.isAdmin || who.canViewFinancials))
+        .filter((t) => !(t.key === 'tempo' && who.isAccount && !who.isAdmin))
+        .filter((t) => (!t.adminOnly || who.isAdmin || (who.isAccount && ACCOUNT_TABS.has(t.key))) && (!t.needsFinancials || who.isAdmin || who.canViewFinancials))
         .map(({ key, label, href }) => ({ key, label, href }));
 }
 

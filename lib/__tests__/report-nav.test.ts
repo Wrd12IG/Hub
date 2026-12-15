@@ -2,6 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { reportTabs, activeReportTab, isAdminRole, REPORT_SECTION_HREFS } from '../report-nav';
 
 describe('reportTabs', () => {
+    it('le Account vedono Andamento clienti, KPI per profilo e KPI concessionari (solo i loro clienti), non Ore e team', () => {
+        expect(reportTabs({ isAdmin: false, canViewFinancials: false, isAccount: true }).map((t) => t.key)).toEqual(['andamento', 'profili', 'kpi']);
+    });
     it('l\'amministratore le vede tutte', () => {
         expect(reportTabs({ isAdmin: true, canViewFinancials: true }).map((t) => t.key)).toEqual(['tempo', 'analisi', 'andamento', 'profili', 'kpi', 'mail']);
     });

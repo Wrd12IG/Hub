@@ -11,7 +11,7 @@ import { useLayoutData } from '@/app/(app)/layout-context'
 import { formatDelta, formatValue, monthLabel, shiftMonth } from '@/lib/kpi-compute'
 import { KPI_PROFILES, PROFILE_DEFS, type KpiProfile } from '@/lib/kpi-profiles'
 import { buildProfileOverview, cellText, cellTint, columnSummary, deltaText, overviewHeadline, overviewToCsv, type OverviewClient, type SnapshotMap } from '@/lib/kpi-overview'
-import { isAdminRole } from '@/lib/report-nav'
+import { reportScope } from '@/lib/report-access'
 import { cn } from '@/lib/utils'
 
 /*
@@ -54,7 +54,8 @@ export default function KpiPerProfiloPage() {
   const [sortBy, setSortBy] = useState<string | null>(null)
   const request = useRef(0) // una risposta vecchia non deve coprire quella nuova
 
-  const isAdmin = isAdminRole(currentUser?.role)
+  const scope = reportScope(currentUser as any)
+  const canSee = scope !== 'none' // amministratori e Account (queste solo con i loro clienti)
 
   const load = useCallback(async (p: KpiProfile, m: string) => {
     const n = ++request.current
@@ -71,7 +72,7 @@ export default function KpiPerProfiloPage() {
     }
   }, [authFetch])
 
-  useEffect(() => { if (isAdmin) load(profile, month) }, [isAdmin, profile, month, load])
+  useEffect(() => { if (canSee) load(profile, month) }, [canSee, profile, month, load])
   useEffect(() => { setSortBy(null) }, [profile])
 
   const overview = useMemo(() => (data ? buildProfileOverview({ profile, month, clients: data.clients, snapshots: data.snapshots }) : null), [data, profile, month])
@@ -92,7 +93,7 @@ export default function KpiPerProfiloPage() {
   }
 
   if (!currentUser) return null
-  if (!isAdmin) return <p className="p-6 text-sm text-[#5A5850]">Pagina riservata agli amministratori.</p>
+  if (!canSee) return <p className="p-6 text-sm text-[#5A5850]">Pagina riservata agli amministratori e alle account.</p>
 
   const def = PROFILE_DEFS[profile]
   const partial = overview?.rows.find((r) => r.partialDays !== null)?.partialDays ?? null
