@@ -418,7 +418,8 @@ export function CalendarActivityForm({ activity, initialDate, defaultCalendarId,
                 toast({ title: 'Attività creata con successo' });
             }
 
-            await refetchData('calendarActivities');
+            // La finestra si chiude subito; il calendario si aggiorna appena arrivano i dati
+            void refetchData('calendarActivities');
             if (onSuccess) onSuccess();
         } catch (error) {
             console.error('Error saving activity:', error);

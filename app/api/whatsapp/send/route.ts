@@ -30,12 +30,13 @@ export async function POST(request: NextRequest) {
     if (!convId || (!text && !att)) return NextResponse.json({ error: 'Scrivi un messaggio o scegli un file.' }, { status: 400 });
     if (text.length > 4096) return NextResponse.json({ error: 'Il messaggio è troppo lungo (massimo 4096 caratteri).' }, { status: 400 });
 
-    const conv = await adminDb.collection('waConversations').doc(convId).get();
+    // Conversazione e chiave di Kapso insieme (una lettura in meno da aspettare)
+    const [conv, settings] = await Promise.all([adminDb.collection('waConversations').doc(convId).get(), getWaSettings()]);
     if (!conv.exists) return NextResponse.json({ error: 'Conversazione non trovata.' }, { status: 404 });
     if (!canReplyFreely(conv.get('lastLiveInboundAt'))) {
         return NextResponse.json({ error: 'Da qui si risponde entro 24 ore da un messaggio del cliente arrivato dopo il collegamento all\'Hub: rispondi dal telefono.' }, { status: 409 });
     }
-    const apiKey = apiKeyOf(await getWaSettings());
+    const apiKey = apiKeyOf(settings);
     if (!apiKey) return NextResponse.json({ error: 'WhatsApp non è collegato (manca la chiave di Kapso).' }, { status: 503 });
 
     const from = String(conv.get('phoneNumberId'));
