@@ -88,7 +88,7 @@ function ApprovalsContent() {
     const sorted = useMemo(() => [...activeClients].sort((a, b) => (a.name || '').localeCompare(b.name || '')), [activeClients]);
 
     return (
-        <div className="mx-auto w-full max-w-4xl space-y-6">
+        <div className="w-full max-w-4xl space-y-6">
             <header className="space-y-3">
                 <div>
                     <h1 className="text-3xl font-bold font-headline">Piano Editoriale</h1>

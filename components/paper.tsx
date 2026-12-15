@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
  */
 
 export function PaperPage({ children, className, wide = true }: { children: React.ReactNode; className?: string; wide?: boolean }) {
-    return <div className={cn('mx-auto flex w-full flex-col gap-6 text-[#0F0F0D]', wide ? 'max-w-[1520px]' : 'max-w-5xl', className)}>{children}</div>;
+    return <div className={cn('flex w-full flex-col gap-6 text-[#0F0F0D]', wide ? '' : 'max-w-5xl', className)}>{children}</div>;
 }
 
 export function PaperHeader({ eyebrow, title, description, actions, className }: {

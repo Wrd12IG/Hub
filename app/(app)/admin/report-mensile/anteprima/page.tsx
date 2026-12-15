@@ -102,7 +102,7 @@ export default function AnteprimaPage() {
   if (currentUser.role !== 'Amministratore') return <p className="p-6 text-sm text-muted-foreground">Pagina riservata agli amministratori.</p>
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5 p-4 md:p-8">
+    <div className="max-w-5xl space-y-5 p-4 md:p-8">
       <ReportSectionNav />
       <div>
         <Link href="/admin/report-mensile" className="text-xs text-muted-foreground hover:underline">← Mail mensile KPI</Link>
