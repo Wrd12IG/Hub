@@ -1,6 +1,7 @@
 "use client"
 
 import { PaperPage, PaperHeader, PaperSection, PaperEmpty, paperBtn } from '@/components/paper'
+import { SitiNav } from '@/components/siti-nav'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Loader2, Play, Square } from 'lucide-react'
@@ -77,6 +78,7 @@ export default function SiteMonitorOverviewPage() {
 
   return (
     <PaperPage>
+      <SitiNav />
       <PaperHeader
         eyebrow={<>Report · Monitor siti · crediti spesi questo mese: {spent}</>}
         title={`${rows.length} ${rows.length === 1 ? 'sito da controllare' : 'siti da controllare'}`}

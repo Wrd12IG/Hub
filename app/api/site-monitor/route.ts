@@ -22,7 +22,11 @@ export async function GET(request: NextRequest) {
     const rows = await Promise.all(clients.docs.map(async (d) => {
         const websiteUrl = String(d.get('websiteUrl') ?? '').trim();
         if (!websiteUrl) return null;
-        const s = await d.ref.collection('private').doc('siteMonitor').get();
+        const [s, open] = await Promise.all([
+            d.ref.collection('private').doc('siteMonitor').get(),
+            // Problemi ancora aperti (nuovi o con un task): quelli ignorati o risolti non contano
+            d.ref.collection('siteFindings').where('status', 'in', ['nuovo', 'task_creato']).count().get().catch(() => null),
+        ]);
         const state = s.exists ? (s.data() as MonitorState) : null;
         return {
             id: d.id,
@@ -32,6 +36,7 @@ export async function GET(request: NextRequest) {
             lastScanAt: state?.lastScanAt ?? null,
             assignees: state?.assigneeIds?.length ?? 0,
             creditsMonth: state && state.month === monthKey(new Date()) ? state.creditsUsed : 0,
+            openFindings: open ? open.data().count : null,
         };
     }));
     const month = monthKey(new Date());

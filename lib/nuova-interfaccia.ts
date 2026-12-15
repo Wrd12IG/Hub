@@ -116,7 +116,7 @@ export function calendarLinkRedirect(search: URLSearchParams, opts: { switchOn: 
 }
 
 export interface Area {
-    id: 'cruscotto' | 'oggi' | 'clienti' | 'lavoro' | 'contenuti' | 'report' | 'admin';
+    id: 'cruscotto' | 'oggi' | 'clienti' | 'lavoro' | 'contenuti' | 'report' | 'siti' | 'admin';
     label: string;
     href: string;
     /** Altri indirizzi che appartengono all'area (per evidenziarla). */
@@ -125,6 +125,8 @@ export interface Area {
     tone: 'amber' | 'blue' | 'violet' | 'neutral';
     /** Solo per chi ha questa chiave tra i permessi (gli amministratori vedono tutto). */
     permission?: string;
+    /** Sezione solo per alcune persone (lib/siti.ts): non esce da visibleAreas, la aggiunge la shell a chi può vederla. */
+    personal?: boolean;
 }
 
 /** Le sei aree della nuova sidebar, più il Cruscotto in testa: ogni pagina dell'Hub di oggi ha una casa in una di queste. */
@@ -135,17 +137,19 @@ export const AREAS: Area[] = [
     { id: 'lavoro', label: 'Lavoro', href: '/lavoro', also: ['/tasks', '/projects', '/calendar', '/calendario', '/calendari', '/absences'], tone: 'amber', permission: '/lavoro' },
     { id: 'contenuti', label: 'Contenuti', href: '/contenuti', also: ['/editorial-plan', '/import-editorial', '/social-strategies', '/documents', '/assets'], tone: 'blue', permission: '/editorial-plan' },
     { id: 'report', label: 'Report', href: '/reports', also: ['/site-monitor', '/outreach', '/analytics', '/andamento-clienti', '/kpi-profili', '/kpi-concessionari', '/admin/report-mensile'], tone: 'violet', permission: '/reports' }, // tutte le pagine della barra dei Report (lib/report-nav.ts)
+    { id: 'siti', label: 'Siti', href: '/siti', also: ['/site-monitor'], tone: 'violet', personal: true },
     { id: 'admin', label: 'Admin', href: '/admin', also: ['/admin/'], tone: 'neutral', permission: '/admin' },
 ];
 
 /** L'area in cui si trova la pagina, per evidenziarla nella sidebar: vince l'indirizzo più specifico (/admin/report-mensile è Report, /admin/utenti è Admin). */
-export function areaOf(pathname: string): Area['id'] | null {
+export function areaOf(pathname: string, areas: Area[] = AREAS.filter((a) => !a.personal)): Area['id'] | null {
     let best: { id: Area['id']; len: number } | null = null;
-    for (const a of AREAS) {
+    for (const a of areas) {
         for (const p of [a.href, ...a.also]) {
             const base = p.endsWith('/') ? p.slice(0, -1) : p;
             if (pathname === base || pathname.startsWith(`${base}/`)) {
-                if (!best || base.length > best.len) best = { id: a.id, len: base.length };
+                // A parità vince la sezione personale (Siti su /site-monitor, che è anche nei Report)
+                if (!best || base.length > best.len || (base.length === best.len && a.personal)) best = { id: a.id, len: base.length };
             }
         }
     }
@@ -154,6 +158,6 @@ export function areaOf(pathname: string): Area['id'] | null {
 
 /** Le aree visibili a chi ha questi permessi (un amministratore le vede tutte). */
 export function visibleAreas(opts: { isAdmin: boolean; permissions: string[] }): Area[] {
-    if (opts.isAdmin) return AREAS;
-    return AREAS.filter((a) => !a.permission || opts.permissions.includes(a.permission) || a.also.some((p) => opts.permissions.includes(p)));
+    if (opts.isAdmin) return AREAS.filter((a) => !a.personal);
+    return AREAS.filter((a) => !a.personal).filter((a) => !a.permission || opts.permissions.includes(a.permission) || a.also.some((p) => opts.permissions.includes(p)));
 }
