@@ -493,7 +493,7 @@ export default function WhatsappInbox() {
                                                     )}
                                                 </div>
                                                 {aperta && !eliminato && (
-                                                    <div className="flex shrink-0 items-center gap-0.5 opacity-100 transition-opacity focus-within:opacity-100 group-hover:opacity-100 md:opacity-0">
+                                                    <div className="wa-msg-actions flex shrink-0 items-center gap-0.5 transition-opacity">
                                                         <button type="button" onClick={() => rispondiA(m)} className="rounded-full p-1.5 text-[#77746B] hover:bg-[#ECE9E1] hover:text-[#0F0F0D] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#FFD21F]" aria-label="Rispondi a questo messaggio" title="Rispondi">
                                                             <CornerUpLeft className="h-4 w-4" />
                                                         </button>
