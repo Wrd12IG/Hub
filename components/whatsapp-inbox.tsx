@@ -7,7 +7,7 @@ import { collection, deleteField, doc, limit, limitToLast, onSnapshot, orderBy, 
 import { getDownloadURL, getStorage, ref, uploadBytes } from 'firebase/storage';
 import { toast } from 'sonner';
 import type { EmojiClickData, EmojiStyle } from 'emoji-picker-react';
-import { Check, CheckCheck, CircleCheck, EyeOff, FileText, Loader2, Paperclip, Pencil, Search, Send, Smile, TriangleAlert, X } from 'lucide-react';
+import { Check, CheckCheck, CircleCheck, ExternalLink, EyeOff, FileText, Loader2, Paperclip, Pencil, Search, Send, Smile, TriangleAlert, X } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ClientMark } from '@/components/client-mark';
 import { db } from '@/lib/firebase';
@@ -454,9 +454,14 @@ export default function WhatsappInbox() {
                                     </div>
                                 </form>
                             ) : (
-                                <p className="mx-auto max-w-3xl text-[13px] text-[#5A5850]">
-                                    Da qui si può rispondere entro 24 ore da un messaggio del cliente arrivato da quando WhatsApp è collegato all&apos;Hub (i messaggi di prima, per WhatsApp, non contano). Oltre serve un modello approvato da Meta (arriva più avanti): intanto rispondi dal telefono, oppure aspetta che il cliente riscriva.
-                                </p>
+                                <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-3">
+                                    <p className="min-w-0 flex-1 text-[13px] text-[#5A5850]">
+                                        Da qui si risponde entro 24 ore da un messaggio del cliente arrivato da quando WhatsApp è collegato all&apos;Hub. Per scrivergli adesso apri la chat su WhatsApp: il messaggio comparirà anche qui.
+                                    </p>
+                                    <a href={`https://web.whatsapp.com/send?phone=${selected.contactPhone}`} target="_blank" rel="noopener noreferrer" className={paperBtn.primary}>
+                                        <ExternalLink className="h-4 w-4" /> Apri su WhatsApp
+                                    </a>
+                                </div>
                             )}
                         </footer>
                     </>
