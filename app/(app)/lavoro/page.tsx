@@ -8,8 +8,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Play, Square } from 'lucide-react';
-import { useLayoutData } from '@/app/(app)/layout-context';
-import { boardHeadline, buildBoard, COLUMN_LABEL, dropPlan, isLate, type ColumnId, fmtMin, waitLabel, waitTone } from '@/lib/lavoro';
+import { useLayoutData, useTaskHistory } from '@/app/(app)/layout-context';
+import { boardHeadline, buildBoard, closedInPeriod, CLOSED_PERIODS, COLUMN_LABEL, dropPlan, isLate, type ColumnId, fmtMin, waitLabel, waitTone } from '@/lib/lavoro';
 import { updateTask } from '@/lib/actions';
 import { toast } from 'sonner';
 import { dueLabel, waitingDays } from '@/lib/oggi';
@@ -50,6 +50,10 @@ export default function LavoroPage() {
     const [q, setQ] = useState('');
     const [clientFilter, setClientFilter] = useState<string>('');
     const [showDone, setShowDone] = useState(false);
+    // Periodo dei chiusi: di base l'ultima settimana; oltre i 90 giorni serve lo storico completo, chiesto solo allora
+    const [closedDays, setClosedDays] = useState<number | null>(7);
+    const [closedLimit, setClosedLimit] = useState(40);
+    useTaskHistory(showDone && (closedDays === null || closedDays > 90));
     const [openTaskId, setOpenTaskId] = useState<string | null>(null);
     // Invia / Approva / Rifiuta direttamente dalla scheda, senza aprirla
     const { ask, decisionsFor, dialog: decisionDialog, canApprove } = useTaskDecision();
@@ -110,6 +114,9 @@ export default function LavoroPage() {
     if (!now || isLoadingLayout || !currentUser || !board) return <div className="p-8 text-sm text-[#5A5850]">Sto preparando la lavagna…</div>;
 
     const mine = who === currentUser.id;
+    const closedList = closedInPeriod(board.closed, closedDays, now);
+    // «Tutti» e periodi lunghi: finché lo storico non arriva i chiusi sono solo quelli degli ultimi 90 giorni
+    const closedLoading = isLoadingWorkData && (closedDays === null || closedDays > 90);
 
     const cardOf = (t: Task, col: ColumnId) => {
         const client = clientsById[t.clientId];
@@ -205,7 +212,7 @@ export default function LavoroPage() {
                 <div className="flex items-center justify-between gap-2 border-t border-[#ECE9E1] pt-3">
                     <span className="flex min-w-0 flex-col gap-0.5">
                         <span className={cn('text-[13px] font-semibold', late ? 'text-[#C4442A]' : col === 'client' ? 'text-[#5A5850]' : 'text-[#0F0F0D]')}>
-                            {col === 'client' ? (t.dueDate ? `scadenza ${dueLabel(t.dueDate, now)}` : 'senza scadenza') : col === 'done' ? 'chiuso' : (dueLabel(t.dueDate, now) || 'senza scadenza')}
+                            {col === 'client' ? (t.dueDate ? `scadenza ${dueLabel(t.dueDate, now)}` : 'senza scadenza') : col === 'done' ? closedLabel(t) : (dueLabel(t.dueDate, now) || 'senza scadenza')}
                         </span>
                         {creator && creator.id !== assignee?.id && <span className="truncate text-xs text-[#5A5850]">assegnato da {creator.name.split(' ')[0]}</span>}
                     </span>
@@ -293,14 +300,30 @@ export default function LavoroPage() {
             </div>
 
             <section aria-label={COLUMN_LABEL.done} className={cn(card, 'overflow-hidden', COLUMN_TINT.done.bg)}>
-                <button type="button" onClick={() => setShowDone((v) => !v)} aria-expanded={showDone} className={cn('flex w-full items-center justify-between px-4 py-3 text-left', COLUMN_TINT.done.head)}>
-                    <span className="flex items-center gap-2 text-sm font-semibold"><span className="h-2.5 w-2.5 rounded-full" style={{ background: COLUMN_TINT.done.dot }} />{COLUMN_LABEL.done}<span className="text-xs font-semibold text-[#5A5850]">{isLoadingWorkData ? '…' : board.done.length}</span></span>
-                    <span className="text-xs font-semibold text-[#5A5850]">{showDone ? 'Nascondi' : 'Mostra'}</span>
-                </button>
+                <div className={cn('flex flex-wrap items-center justify-between gap-3 px-4 py-3', COLUMN_TINT.done.head)}>
+                    <button type="button" onClick={() => setShowDone((v) => !v)} aria-expanded={showDone} className="flex items-center gap-2 text-left text-sm font-semibold">
+                        <span className="h-2.5 w-2.5 rounded-full" style={{ background: COLUMN_TINT.done.dot }} />
+                        {COLUMN_LABEL.done}
+                        <span className="text-xs font-semibold text-[#5A5850]">{isLoadingWorkData ? '…' : closedList.length}</span>
+                        <span className="text-xs font-semibold text-[#5A5850]">· {showDone ? 'Nascondi' : 'Mostra'}</span>
+                    </button>
+                    {showDone && (
+                        <Segmented value={String(closedDays)} onChange={(v) => { setClosedDays(v === 'null' ? null : Number(v)); setClosedLimit(40); }}
+                            options={CLOSED_PERIODS.map((p) => ({ value: String(p.days), label: p.label }))} />
+                    )}
+                </div>
                 {showDone && (
-                    <div className="grid grid-cols-1 gap-3 p-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-                        {board.done.length === 0 && <p className="px-1 py-2 text-xs text-[#5A5850]">Niente chiuso negli ultimi sette giorni.</p>}
-                        {board.done.slice(0, 40).map((t) => cardOf(t, 'done'))}
+                    <div className="flex flex-col gap-3 p-3">
+                        {closedLoading && <p className="px-1 text-xs text-[#5A5850]">Sto leggendo tutti i task chiusi…</p>}
+                        {!closedLoading && closedList.length === 0 && <p className="px-1 py-2 text-xs text-[#5A5850]">Niente chiuso in questo periodo.</p>}
+                        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+                            {closedList.slice(0, closedLimit).map((t) => cardOf(t, 'done'))}
+                        </div>
+                        {closedList.length > closedLimit && (
+                            <button type="button" onClick={() => setClosedLimit((n) => n + 40)} className="self-center rounded-full border border-[#DEDAD0] bg-white px-4 py-2 text-[13px] font-semibold hover:bg-[#F3F1EA]">
+                                Mostra altri {Math.min(40, closedList.length - closedLimit)} di {closedList.length - closedLimit}
+                            </button>
+                        )}
                     </div>
                 )}
             </section>
@@ -308,6 +331,15 @@ export default function LavoroPage() {
             {decisionDialog}
         </div>
     );
+}
+
+/** «chiuso il 12 dic» (con l'anno se non è quest'anno). */
+function closedLabel(t: Task): string {
+    const at = t.statusChangedAt ?? t.updatedAt;
+    const d = at ? new Date(at as any) : null;
+    if (!d || Number.isNaN(d.getTime())) return 'chiuso';
+    const sameYear = d.getFullYear() === new Date().getFullYear();
+    return `chiuso il ${d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) })}`;
 }
 
 /** «2h30», «45 min»: i minuti come si dicono. */

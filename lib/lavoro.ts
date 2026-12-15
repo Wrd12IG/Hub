@@ -22,16 +22,36 @@ export interface Board {
     client: Task[];
     /** Approvati negli ultimi sette giorni, i più recenti prima. */
     done: Task[];
+    /** Tutti gli approvati caricati (con gli stessi filtri), i più recenti prima: la sezione «Chiusi» li taglia per periodo. */
+    closed: Task[];
     /** Quanti dei task aperti sono scaduti (per la frase in testa). */
     overdue: number;
 }
 
 /** Le colonne sono gli stati del task, con gli stessi nomi dell'Hub: chi passa dall'elenco alla lavagna non deve tradurre. */
-export const COLUMN_LABEL: Record<ColumnId, string> = { todo: 'Da Fare', doing: 'In Lavorazione', review: 'In Approvazione', client: 'In attesa cliente', done: 'Fatti questa settimana' };
+export const COLUMN_LABEL: Record<ColumnId, string> = { todo: 'Da Fare', doing: 'In Lavorazione', review: 'In Approvazione', client: 'In attesa cliente', done: 'Chiusi' };
+
+const closedAt = (t: Task): string => String(t.statusChangedAt ?? t.updatedAt ?? '');
+const byClosedDesc = (a: Task, c: Task) => closedAt(c).localeCompare(closedAt(a));
+
+/** I periodi della sezione «Chiusi». null = tutti (serve lo storico completo dei task). */
+export const CLOSED_PERIODS: { days: number | null; label: string }[] = [
+    { days: 7, label: 'Ultima settimana' },
+    { days: 30, label: 'Ultimo mese' },
+    { days: 90, label: 'Ultimi 3 mesi' },
+    { days: null, label: 'Tutti' },
+];
+
+/** I chiusi del periodo (days = null: tutti). */
+export function closedInPeriod(closed: Task[], days: number | null, now: Date): Task[] {
+    if (days === null) return closed;
+    const since = new Date(now.getTime() - days * 86_400_000).toISOString();
+    return closed.filter((t) => closedAt(t) >= since);
+}
 
 /** Mette ogni task nella sua colonna. `userId` = solo i suoi; null = tutti. Gli archiviati non si vedono. */
 export function buildBoard(tasks: Task[], userId: string | null, now: Date): Board {
-    const b: Board = { todo: [], doing: [], review: [], client: [], done: [], overdue: 0 };
+    const b: Board = { todo: [], doing: [], review: [], client: [], done: [], closed: [], overdue: 0 };
     const today = localDay(now);
     const weekAgo = new Date(now.getTime() - 7 * 86_400_000).toISOString();
     for (const t of tasks) {
@@ -41,6 +61,7 @@ export function buildBoard(tasks: Task[], userId: string | null, now: Date): Boa
         if (t.status === 'Approvato') {
             const at = t.statusChangedAt ?? t.updatedAt;
             if (at && at >= weekAgo) b.done.push(t);
+            b.closed.push(t);
             continue;
         }
         if (isWaitingOnClient(t)) { b.client.push(t); continue; }
@@ -51,7 +72,8 @@ export function buildBoard(tasks: Task[], userId: string | null, now: Date): Boa
     b.todo.sort(byDueThenPriority); b.doing.sort(byDueThenPriority); b.review.sort(byDueThenPriority);
     // Dal cliente: prima chi aspetta da più tempo, è quello da sollecitare
     b.client.sort((a, c) => String(taskSince(a) ?? '9').localeCompare(String(taskSince(c) ?? '9')));
-    b.done.sort((a, c) => String(c.statusChangedAt ?? c.updatedAt).localeCompare(String(a.statusChangedAt ?? a.updatedAt)));
+    b.done.sort(byClosedDesc);
+    b.closed.sort(byClosedDesc);
     return b;
 }
 

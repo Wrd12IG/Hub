@@ -88,3 +88,16 @@ describe('attesa dal cliente', () => {
         expect(b.client.map((t) => t.title)).toEqual(['vecchio', 'recente']);
     });
 });
+
+describe('chiusi per periodo', () => {
+    it('tiene tutti gli approvati e li taglia per periodo', async () => {
+        const { buildBoard, closedInPeriod } = await import('@/lib/lavoro');
+        const now = new Date('2026-12-15T12:00:00Z');
+        const t = (id: string, daysAgo: number) => ({ id, title: id, status: 'Approvato', clientId: 'c', statusChangedAt: new Date(now.getTime() - daysAgo * 86_400_000).toISOString() }) as any;
+        const b = buildBoard([t('a', 2), t('b', 20), t('c', 200)], null, now);
+        expect(b.done.map((x) => x.id)).toEqual(['a']);
+        expect(b.closed.map((x) => x.id)).toEqual(['a', 'b', 'c']);
+        expect(closedInPeriod(b.closed, 30, now).map((x) => x.id)).toEqual(['a', 'b']);
+        expect(closedInPeriod(b.closed, null, now)).toHaveLength(3);
+    });
+});
