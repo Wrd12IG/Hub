@@ -199,3 +199,16 @@ describe('errori di consegna', () => {
         expect(deliveryError(undefined)).toBe('Non consegnato.');
     });
 });
+
+import { isUnassigned, kindLabel } from '@/lib/whatsapp/view';
+
+describe('contatti che non sono clienti', () => {
+    it('squadra e collaboratori esterni non restano da assegnare', () => {
+        expect(isUnassigned({})).toBe(true);
+        expect(isUnassigned({ clientId: 'a' })).toBe(false);
+        expect(isUnassigned({ contactKind: 'squadra' })).toBe(false);
+        expect(isUnassigned({ contactKind: 'boh' })).toBe(true);
+        expect(kindLabel('esterno')).toBe('Collaboratore esterno');
+        expect(kindLabel(null)).toBeNull();
+    });
+});

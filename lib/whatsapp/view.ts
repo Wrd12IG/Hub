@@ -118,3 +118,11 @@ export function deliveryError(err: string | null | undefined): string {
     if (/131026|undeliverable/i.test(e)) return 'Non consegnato: il numero non è raggiungibile su WhatsApp.';
     return e ? `Non consegnato: ${e}` : 'Non consegnato.';
 }
+
+/** Contatti che non sono clienti: non vanno abbinati a un cliente e non restano «da assegnare». */
+export const CONTACT_KINDS = { squadra: 'Squadra', esterno: 'Collaboratore esterno' } as const;
+export type ContactKind = keyof typeof CONTACT_KINDS;
+export const KIND_PREFIX = '__kind:';
+export const kindLabel = (k: string | null | undefined) => (k && k in CONTACT_KINDS ? CONTACT_KINDS[k as ContactKind] : null);
+/** Da assegnare: né un cliente né un contatto interno o esterno. */
+export const isUnassigned = (c: { clientId?: string | null; contactKind?: string | null }) => !c.clientId && !kindLabel(c.contactKind);

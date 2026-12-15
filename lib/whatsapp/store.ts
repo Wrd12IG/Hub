@@ -74,11 +74,12 @@ async function clientPhones() {
 }
 
 /** Numeri già abbinati o rinominati a mano nell'Inbox (waContacts/{numero}): valgono più del telefono in scheda. */
-async function rememberedContact(phone: string): Promise<{ clientId: string | null; customName: string | null }> {
+async function rememberedContact(phone: string): Promise<{ clientId: string | null; customName: string | null; contactKind: string | null }> {
     const snap = await adminDb.collection('waContacts').doc(phone).get().catch(() => null);
     const id = snap?.exists ? snap.get('clientId') : null;
     const name = snap?.exists ? snap.get('customName') : null;
-    return { clientId: typeof id === 'string' && id ? id : null, customName: typeof name === 'string' && name ? name : null };
+    const kind = snap?.exists ? snap.get('contactKind') : null;
+    return { clientId: typeof id === 'string' && id ? id : null, customName: typeof name === 'string' && name ? name : null, contactKind: typeof kind === 'string' && kind ? kind : null };
 }
 
 const EXT: Record<string, string> = {
@@ -177,8 +178,9 @@ export async function saveWaEvent(ev: WaEvent, deadline: number, opts: { history
         const remembered = await rememberedContact(ev.contactPhone);
         const clientId = remembered.clientId ?? matchClient(ev.contactPhone, await clientPhones());
         if (remembered.customName) base.customName = remembered.customName;
+        if (remembered.contactKind && !remembered.clientId) base.contactKind = remembered.contactKind;
         base.clientId = clientId;
-        base.status = clientId ? 'assegnata' : 'da-assegnare';
+        base.status = clientId ? 'assegnata' : (remembered.contactKind ? 'interna' : 'da-assegnare');
         base.assigneeId = null;
         base.createdAt = now;
     }

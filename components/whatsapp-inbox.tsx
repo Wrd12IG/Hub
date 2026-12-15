@@ -16,7 +16,7 @@ import { useAuthFetch } from '@/hooks/useAuthFetch';
 import { SearchSelect } from '@/components/search-select';
 import { paperBtn } from '@/components/paper';
 import { cn } from '@/lib/utils';
-import { WA_MAX_MB, canReplyFreely, dayLabel, displayText, formatPhone, isUnreadFor, needsReply, splitLinks, systemNote, deliveryError, waKindForMime, waitingFor } from '@/lib/whatsapp/view';
+import { WA_MAX_MB, canReplyFreely, dayLabel, displayText, formatPhone, isUnreadFor, needsReply, splitLinks, systemNote, deliveryError, CONTACT_KINDS, KIND_PREFIX, isUnassigned, kindLabel, waKindForMime, waitingFor } from '@/lib/whatsapp/view';
 
 const EmojiPicker = dynamic(() => import('emoji-picker-react').then((m) => m.default), { ssr: false });
 
@@ -35,6 +35,7 @@ interface Conv {
     lastLiveInboundAt?: string;
     unreadCount?: number;
     customName?: string;
+    contactKind?: string | null;
     readBy?: Record<string, string>;
     handledAt?: string;
     handledBy?: string;
@@ -149,7 +150,7 @@ export default function WhatsappInbox() {
         const q = cerca.trim().toLowerCase();
         return (convs || []).filter((c) => {
             if (filtro === 'da-rispondere' && !needsReply(c)) return false;
-            if (filtro === 'da-assegnare' && c.clientId) return false;
+            if (filtro === 'da-assegnare' && !isUnassigned(c)) return false;
             if (filtro === 'mie' && c.assigneeId !== uid) return false;
             if (filtro === 'non-lette' && !isUnreadFor(c, uid)) return false;
             if (!q) return true;
@@ -160,12 +161,13 @@ export default function WhatsappInbox() {
 
     const conteggi = useMemo(() => ({
         daRispondere: (convs || []).filter(needsReply).length,
-        daAssegnare: (convs || []).filter((c) => !c.clientId).length,
+        daAssegnare: (convs || []).filter(isUnassigned).length,
         nonLette: (convs || []).filter((c) => isUnreadFor(c, uid)).length,
     }), [convs, uid]);
 
     const clientiGroups = useMemo(() => [
         { items: [{ value: NONE, label: 'Nessun cliente (da assegnare)' }] },
+        { heading: 'Non è un cliente', items: Object.entries(CONTACT_KINDS).map(([k, label]) => ({ value: `${KIND_PREFIX}${k}`, label })) },
         { heading: 'Clienti', items: [...activeClients].sort((a, b) => a.name.localeCompare(b.name, 'it')).map((c) => ({ value: c.id, label: c.name, icon: <ClientMark client={c} size={18} /> })) },
     ], [activeClients]);
     const personeGroups = useMemo(() => [
@@ -175,14 +177,16 @@ export default function WhatsappInbox() {
 
     const assegnaCliente = async (value: string) => {
         if (!selected) return;
-        const clientId = value === NONE ? null : value;
+        const kind = value.startsWith(KIND_PREFIX) ? value.slice(KIND_PREFIX.length) : null;
+        const clientId = value === NONE || kind ? null : value;
+        const stamp = { setBy: currentUser?.id || '', setAt: new Date().toISOString() };
         try {
-            await updateDoc(doc(db, 'waConversations', selected.id), { clientId, status: clientId ? 'assegnata' : 'da-assegnare' });
-            // Il numero si ricorda: la prossima conversazione da questo telefono arriva già col cliente
-            await setDoc(doc(db, 'waContacts', selected.contactPhone), clientId
-                ? { clientId, contactName: selected.contactName || '', setBy: currentUser?.id || '', setAt: new Date().toISOString() }
-                : { clientId: deleteField(), setBy: currentUser?.id || '', setAt: new Date().toISOString() }, { merge: true });
-            toast.success(clientId ? `Abbinata a ${clientsById[clientId]?.name || 'cliente'}` : 'Tolta dal cliente');
+            await updateDoc(doc(db, 'waConversations', selected.id), { clientId, contactKind: kind ?? deleteField(), status: clientId ? 'assegnata' : kind ? 'interna' : 'da-assegnare' });
+            // Il numero si ricorda: la prossima conversazione da questo telefono arriva già col cliente (o come squadra)
+            await setDoc(doc(db, 'waContacts', selected.contactPhone), {
+                clientId: clientId ?? deleteField(), contactKind: kind ?? deleteField(), contactName: selected.contactName || '', ...stamp,
+            }, { merge: true });
+            toast.success(clientId ? `Abbinata a ${clientsById[clientId]?.name || 'cliente'}` : kind ? `Segnata come ${kindLabel(kind)?.toLowerCase()}` : 'Tolta dal cliente');
         } catch {
             toast.error('Non sono riuscito a salvare il cliente.');
         }
@@ -318,7 +322,7 @@ export default function WhatsappInbox() {
                                         </span>
                                         <span className="flex flex-wrap gap-1.5 pt-0.5">
                                             {reply && <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-semibold', late ? 'bg-[#FBE3E1] text-[#B3261E]' : 'bg-[#FFF4C2] text-[#6B5300]')}>Da rispondere · {waitingFor(c.lastInboundAt)}</span>}
-                                            <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-semibold', clientObj ? 'bg-[#ECE9E1] text-[#0F0F0D]' : 'bg-[#F3F1EA] text-[#5A5850]')}>{clientObj?.name || 'Da assegnare'}</span>
+                                            <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-semibold', clientObj || kindLabel(c.contactKind) ? 'bg-[#ECE9E1] text-[#0F0F0D]' : 'bg-[#F3F1EA] text-[#5A5850]')}>{clientObj?.name || kindLabel(c.contactKind) || 'Da assegnare'}</span>
                                             {c.assigneeId && <span className="rounded-full bg-[#ECE9E1] px-2 py-0.5 text-[11px] text-[#5A5850]">{usersById[c.assigneeId]?.name?.split(' ')[0] || 'Assegnata'}</span>}
                                         </span>
                                     </span>
@@ -366,7 +370,7 @@ export default function WhatsappInbox() {
                                 <button type="button" className={paperBtn.icon} onClick={() => void segnaNonLetta()} aria-label="Segna come non letta" title="Segna come non letta (solo per te)">
                                     <EyeOff className="h-4 w-4" />
                                 </button>
-                                <div className="w-[220px]"><SearchSelect value={selected.clientId || NONE} onChange={assegnaCliente} groups={clientiGroups} placeholder="Cliente" searchPlaceholder="Cerca un cliente" emptyText="Nessun cliente" /></div>
+                                <div className="w-[220px]"><SearchSelect value={selected.clientId || (kindLabel(selected.contactKind) ? `${KIND_PREFIX}${selected.contactKind}` : NONE)} onChange={assegnaCliente} groups={clientiGroups} placeholder="Cliente" searchPlaceholder="Cerca un cliente" emptyText="Nessun cliente" /></div>
                                 <div className="w-[180px]"><SearchSelect value={selected.assigneeId || NONE} onChange={assegnaPersona} groups={personeGroups} placeholder="Chi la segue" searchPlaceholder="Cerca una persona" emptyText="Nessuno" /></div>
                             </div>
                         </header>
