@@ -3296,3 +3296,11 @@ html[data-paper-ui][data-paper-theme="dark"] [data-ui="field"] { background-colo
 html[data-paper-ui][data-paper-theme="dark"] [data-ui="button"][data-variant="outline"] { background: #1C1C19; border-color: #2A2A26; }
 /* Il contenitore del menu riceve il fuoco all'apertura: niente cornice gialla attorno (il fuoco si vede sulla voce) */
 html[data-paper-ui] [data-ui="menu"]:focus, html[data-paper-ui] [data-ui="menu"]:focus-visible { outline: none !important; } /* la regola globale :focus-visible ha !important */
+
+/* WhatsApp: Rispondi e Reazione compaiono passando sul messaggio (sempre visibili sugli schermi touch) */
+@media (hover: hover) {
+    .wa-msg-actions { opacity: 0; }
+    .group:hover .wa-msg-actions,
+    .wa-msg-actions:focus-within,
+    .wa-msg-actions:has([data-state='open']) { opacity: 1; }
+}
