@@ -182,7 +182,7 @@ export default function DatiRealiPage() {
   const columns = MANUAL_FIELDS.filter((f) => included.some((c: any) => fieldsForProfile(c.kpiProfile).includes(f.id)))
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5 p-4 md:p-8">
+    <div className="max-w-5xl space-y-5 p-4 md:p-8">
       <ReportSectionNav />
       <div>
         <Link href="/admin/report-mensile" className="text-xs text-muted-foreground hover:underline">← Mail mensile KPI</Link>

@@ -217,7 +217,7 @@ export function BriefsPageContent({ clienteFisso }: { clienteFisso?: string } = 
     );
 
     return (
-        <div className={clienteFisso ? 'space-y-4' : 'mx-auto w-full max-w-[1520px] space-y-5 px-4 py-6 sm:px-8 xl:px-12'}>
+        <div className={clienteFisso ? 'space-y-4' : 'w-full space-y-5 px-4 py-6 sm:px-8 xl:px-12'}>
             {!clienteFisso && (
                 <header className="flex flex-wrap items-end justify-between gap-3">
                     <div>

@@ -117,7 +117,7 @@ export function ClientBriefsView({ clientId }: { clientId: string }) {
     const compilati = (campi: { k: ClientBriefTextField }[]) => campi.filter((c) => testi[c.k].trim()).length;
 
     return (
-        <div className="mx-auto flex w-full max-w-[1520px] flex-col gap-6 px-4 py-6 sm:px-8 sm:py-8 xl:px-12">
+        <div className="flex w-full flex-col gap-6 px-4 py-6 sm:px-8 sm:py-8 xl:px-12">
             <header>
                 <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-[#0F0F0D]">Chiedi una lavorazione</h1>
                 <p className="mt-1 text-sm text-[#5A5850]">Servono solo titolo e obiettivo. Più dettagli aggiungi, meno domande ti faremo dopo.</p>

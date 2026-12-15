@@ -813,7 +813,7 @@ function AdminPageContent() {
     }
 
     return (
-        <div className="mx-auto flex w-full max-w-[1520px] flex-col gap-6">
+        <div className="flex w-full flex-col gap-6">
             <PaperHeader
                 eyebrow="Admin"
                 title="Impostazioni dell'Hub"
