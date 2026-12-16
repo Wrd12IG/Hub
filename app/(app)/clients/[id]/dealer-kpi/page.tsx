@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import {
   Activity, AlertTriangle, ArrowRight, BarChart3, CalendarCheck, CalendarDays, Car, Coins, Download, ExternalLink, Eye, FileText,
-  Inbox, Info, Loader2, MapPin, Megaphone, MousePointerClick, Phone, RefreshCw, Sheet as SheetIcon, Table2, TrendingDown, TrendingUp, Users, Wallet,
+  Inbox, Info, Loader2, Upload, MapPin, Megaphone, MousePointerClick, Phone, RefreshCw, Sheet as SheetIcon, Table2, TrendingDown, TrendingUp, Users, Wallet,
   type LucideIcon,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -19,7 +19,7 @@ import { clientToCsv, type ClientCsvKpi } from '@/lib/dealer-kpi/overview'
 import { formatDelta, formatValue, type KpiResult } from '@/lib/kpi-compute'
 import { previousMonthKey, isMonthKey } from '@/lib/manual-kpis'
 import { ENTRY_TYPES, SOURCES, TYPE_LABEL, type EntryType, type MonthTotals } from '@/lib/dealer-kpi/types'
-import type { SyncStatus } from '@/lib/dealer-kpi/sync'
+import type { CampaignRow, SyncStatus } from '@/lib/dealer-kpi/sync'
 
 type KpiRange = { from: string; to: string; days: number; previousFrom: string; previousTo: string; wholeMonths: string[] | null }
 type Period = { kind: 'month'; month: string } | { kind: 'range'; from: string; to: string }
@@ -31,6 +31,8 @@ type Payload = {
   config: { spreadsheetId: string; tab: string; status?: SyncStatus | null } | null
   serviceAccountEmail: string | null
   months: MonthTotals[]
+  /** Dettaglio per campagna dei mesi importati da CSV. */
+  campaigns?: Record<string, CampaignRow[]>
 }
 
 const STATUS_CLS: Record<string, string> = {
@@ -334,11 +336,27 @@ export default function DealerKpiPage() {
     } catch (e) { toast.error(e instanceof Error ? e.message : 'Errore') } finally { setBusy(null) }
   }
 
+  // CSV «provenienza lead» del gestionale: i mesi del file diventano i dati del concessionario (lib/dealer-kpi/import-csv.ts)
+  const importCsv = async (file: File) => {
+    setBusy('import')
+    try {
+      const csv = await file.text()
+      const res = await authFetch(`/api/clients/${id}/dealer-kpi/import`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ csv, fileName: file.name }) })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json?.error || `Il server ha risposto ${res.status}.`)
+      const ms = json.months as { month: string; lead: number; preventivo: number; vendita: number }[]
+      toast.success(`Importato ${ms.map((m) => `${monthLabel(m.month)}: ${m.lead} lead, ${m.preventivo} preventivi, ${m.vendita} contratti`).join(' · ')}`)
+      for (const w of (json.warnings as string[] ?? []).slice(0, 3)) toast.warning(w)
+      await load()
+      if (ms[0]) setKpiMonth(ms[ms.length - 1].month)
+    } catch (e) { toast.error(e instanceof Error ? e.message : 'Errore') } finally { setBusy(null) }
+  }
+
   if (loading) return <div className="flex items-center gap-2 p-6 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Carico il report…</div>
   if (!data) return <p className="p-6 text-sm text-muted-foreground">Non riesco a caricare i dati del cliente.</p>
   const st = data.config?.status ?? null
   // Lo Sheet dei lead, marca e provenienza è dei concessionari (e di chi ne ha già collegato uno): gli altri vedono solo i KPI
-  const isDealer = data.kpiProfile === 'auto' || !!data.config
+  const isDealer = data.kpiProfile === 'auto' || !!data.config || data.months.length > 0
   const months = [...data.months].reverse()
   // Marca e provenienza del mese scelto: righe = marche (o provenienze) presenti, colonne = lead, appuntamenti, preventivi, vendite
   const rangeMonths = period.kind === 'range' ? wholeMonthsOf(period.from, period.to) : null
@@ -430,6 +448,13 @@ export default function DealerKpiPage() {
             <button type="button" onClick={() => loadKpis(period, true)} disabled={kpiLoading} className={btn} title={kpiData?.computedAt ? `Dati letti alle ${timeLabel(kpiData.computedAt)}: rileggi le piattaforme adesso` : 'Rileggi le piattaforme adesso'}>
               <RefreshCw className={`h-4 w-4 ${kpiLoading || kpiRefreshing ? 'animate-spin' : ''}`} /> {kpiRefreshing ? 'Aggiorno…' : 'Aggiorna'}
             </button>
+            {isDealer && (
+              <label className={`${btn} cursor-pointer`} title="Carica il CSV «provenienza lead» del gestionale del concessionario: lead, preventivi e contratti per fonte e campagna">
+                {busy === 'import' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />} Importa CSV
+                <input type="file" accept=".csv,text/csv" className="sr-only" disabled={busy !== null}
+                  onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void importCsv(f) }} />
+              </label>
+            )}
             {isDealer && (
               <button onClick={downloadCsv} disabled={data.months.length === 0 && !kpiData}
                 className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
@@ -530,6 +555,42 @@ export default function DealerKpiPage() {
               </div>
             )}
           </section>
+
+          {/* Per campagna: solo per i mesi importati dal CSV del gestionale */}
+          {period.kind === 'month' && (data.campaigns?.[period.month]?.length ?? 0) > 0 && (
+            <section className="space-y-3">
+              <div className="flex items-baseline justify-between gap-2">
+                <h2 className="text-sm font-extrabold tracking-tight">Per campagna</h2>
+                <p className="text-xs text-muted-foreground">dal CSV del gestionale</p>
+              </div>
+              <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-sm">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-border bg-muted/30 text-left text-[11px] uppercase tracking-wide text-muted-foreground">
+                      <th className="px-4 py-2.5 font-semibold">Campagna</th>
+                      <th className="px-3 py-2.5 font-semibold">Fonte</th>
+                      <th className="px-3 py-2.5 text-right font-semibold">Lead</th>
+                      <th className="px-3 py-2.5 text-right font-semibold">Preventivi</th>
+                      <th className="px-3 py-2.5 text-right font-semibold">Contratti</th>
+                      <th className="px-4 py-2.5 text-right font-semibold">Contratti / lead</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.campaigns![period.month].map((c, k) => (
+                      <tr key={k} className="border-b border-border/50 last:border-0">
+                        <td className="px-4 py-2 font-medium">{c.campaign || 'Senza campagna'}</td>
+                        <td className="px-3 py-2 text-muted-foreground">{c.sourceLabel}</td>
+                        <td className="px-3 py-2 text-right tabular-nums">{int(c.lead)}</td>
+                        <td className="px-3 py-2 text-right tabular-nums">{int(c.preventivo)}</td>
+                        <td className="px-3 py-2 text-right tabular-nums">{int(c.vendita)}</td>
+                        <td className="px-4 py-2 text-right tabular-nums text-muted-foreground">{pct(funnelRate(c.vendita, c.lead))}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
 
           {/* Storico */}
           <section className="space-y-3">

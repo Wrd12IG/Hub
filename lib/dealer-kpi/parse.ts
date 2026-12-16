@@ -36,6 +36,8 @@ const SOURCE_ALIASES: Record<string, Source> = {
     meta: 'Meta', facebook: 'Meta', instagram: 'Meta', 'meta ads': 'Meta', 'facebook ads': 'Meta', fb: 'Meta',
     sito: 'Sito', 'sito web': 'Sito', web: 'Sito', organico: 'Sito', form: 'Sito',
     telefono: 'Telefono', telefonata: 'Telefono', chiamata: 'Telefono', telefonate: 'Telefono', chiamate: 'Telefono',
+    portali: 'Portali', portale: 'Portali', autoscout: 'Portali', autoscout24: 'Portali', subito: 'Portali', 'casa madre': 'Portali',
+    whatsapp: 'WhatsApp', 'whats app': 'WhatsApp', wa: 'WhatsApp',
     showroom: 'Showroom', passaggio: 'Showroom', 'in sede': 'Showroom', salone: 'Showroom',
     altro: 'Altro', altri: 'Altro',
 };

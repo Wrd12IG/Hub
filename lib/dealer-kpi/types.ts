@@ -8,7 +8,7 @@ export type EntryType = (typeof ENTRY_TYPES)[number];
 export const TYPE_LABEL: Record<EntryType, string> = { lead: 'Lead', appuntamento: 'Appuntamento', preventivo: 'Preventivo', vendita: 'Vendita' };
 
 /** L'elenco fisso (è anche la tendina dello Sheet): con testo libero i totali per provenienza non tornerebbero. */
-export const SOURCES = ['Google', 'Meta', 'Sito', 'Telefono', 'Showroom', 'Altro'] as const;
+export const SOURCES = ['Google', 'Meta', 'Sito', 'Portali', 'WhatsApp', 'Telefono', 'Showroom', 'Altro'] as const;
 export type Source = (typeof SOURCES)[number];
 
 export const UNKNOWN_BRAND = 'Non indicata';
