@@ -11,6 +11,7 @@ import { useAuthFetch } from '@/hooks/useAuthFetch';
 import { useClientTodo } from '@/hooks/use-client-todo';
 import { Spiega } from '@/components/spiega';
 import { Commento, DaFare } from '@/components/area-cliente/risultati';
+import { PromemoriaLead } from '@/components/area-cliente/carica-lead';
 import { Avatar } from '@/components/area-cliente/chat';
 import { canaliCliente, formatNumero, fraseRiepilogo, numeriChiave, prossimiContenuti, saluto, serieCanale, variazione, type Numero } from '@/lib/area-cliente';
 import { PED_VISIBILE_AI_CLIENTI, type ClientPedItem } from '@/lib/client-ped';
@@ -191,9 +192,12 @@ function ProssimiContenuti({ clientId }: { clientId: string }) {
 export function AreaClienteHome({ clientId, clientName }: { clientId: string; clientName?: string }) {
     const report = useMarketingReport(clientId, 30, 'prev_period', true);
     const numeri = numeriChiave(canaliCliente(report.platforms));
+    const { clientsById } = useLayoutData();
+    const isDealer = (clientsById[clientId] as { kpiProfile?: string } | undefined)?.kpiProfile === 'auto';
     return (
         <div className="mx-auto flex w-full max-w-[1520px] flex-col gap-6 px-4 py-6 sm:px-8 sm:py-8 xl:px-12">
             <Hero clientId={clientId} clientName={clientName} frase={fraseRiepilogo(numeri)} />
+            {isDealer && <PromemoriaLead clientId={clientId} />}
             <Scorciatoie clientId={clientId} />
             <DaFare clientId={clientId} />
             <Commento clientId={clientId} />
