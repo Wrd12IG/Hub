@@ -48,8 +48,32 @@ function Row({ item, role, on, locked, disabled, onToggle }: { item: PermissionI
 }
 
 function RolePanel({ role, permissions, onChange }: { role: EditableRole; permissions: Permissions; onChange: Props['onChange'] }) {
+    // Più voci in un clic: senza, un ruolo nuovo o da rifare voleva venti interruttori uno per uno.
+    const setAll = (items: PermissionItem[], on: boolean) => items.forEach((i) => { if (!isLockedOn(role, i.key) && has(permissions, role, i.key) !== on) onChange(role, i.key, on); });
+    const other: EditableRole = role === 'Collaboratore' ? 'Project Manager' : 'Collaboratore';
+    const copyFrom = () => [...ALL_PAGE_ITEMS, ...ACTIVE_ACTIONS].forEach((i) => {
+        const want = isLockedOn(other, i.key) || has(permissions, other, i.key);
+        if (!isLockedOn(role, i.key) && has(permissions, role, i.key) !== want) onChange(role, i.key, want);
+    });
+    const bulk = (items: PermissionItem[]) => {
+        const free = items.filter((i) => !isLockedOn(role, i.key));
+        if (free.length < 2) return null;
+        const allOn = free.every((i) => has(permissions, role, i.key));
+        const allOff = free.every((i) => !has(permissions, role, i.key));
+        return (
+            <div className="flex shrink-0 gap-1">
+                <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" disabled={allOn} onClick={() => setAll(free, true)}>Attiva tutti</Button>
+                <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" disabled={allOff} onClick={() => setAll(free, false)}>Togli tutti</Button>
+            </div>
+        );
+    };
     return (
         <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-2">
+                <Button type="button" variant="outline" size="sm" onClick={copyFrom}>Copia da {other}</Button>
+                <Button type="button" variant="outline" size="sm" onClick={() => setAll([...ALL_PAGE_ITEMS, ...ACTIVE_ACTIONS], true)}>Attiva tutto</Button>
+                <span className="text-xs text-muted-foreground">Poi togli quello che non serve e salva.</span>
+            </div>
             <p className="flex items-start gap-2 rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground">
                 <Info className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>Le pagine spuntate compaiono nel <b>menu</b> e nella barra in basso di chi ha il ruolo <b>{role}</b>. Servono a organizzare ciò che si vede, <b>non a proteggere i dati</b>: chi conosce l&apos;indirizzo di una pagina dello staff la apre comunque.</span>
@@ -58,10 +82,13 @@ function RolePanel({ role, permissions, onChange }: { role: EditableRole; permis
             {PAGE_GROUPS.map((group) => (
                 <Card key={group.id} id={`permessi-${group.id}`} className={cn(group.id === 'clients' && 'border-amber-500/50 shadow-sm')}>
                     <CardHeader className="pb-2">
-                        <CardTitle className="flex items-center gap-2 text-base">
-                            {group.id === 'clients' && <Users className="h-4 w-4 text-amber-500" />}
-                            {group.title}
-                        </CardTitle>
+                        <div className="flex items-center justify-between gap-2">
+                            <CardTitle className="flex items-center gap-2 text-base">
+                                {group.id === 'clients' && <Users className="h-4 w-4 text-amber-500" />}
+                                {group.title}
+                            </CardTitle>
+                            {bulk(group.items)}
+                        </div>
                         {group.hint && <CardDescription className="flex items-start gap-1.5 text-amber-700 dark:text-amber-400"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{group.hint}</CardDescription>}
                     </CardHeader>
                     <CardContent>
@@ -74,7 +101,10 @@ function RolePanel({ role, permissions, onChange }: { role: EditableRole; permis
 
             <Card>
                 <CardHeader className="pb-2">
-                    <CardTitle className="text-base">Azioni</CardTitle>
+                    <div className="flex items-center justify-between gap-2">
+                        <CardTitle className="text-base">Azioni</CardTitle>
+                        {bulk(ACTIVE_ACTIONS)}
+                    </div>
                     <CardDescription>Cosa può fare, oltre a vedere le pagine.</CardDescription>
                 </CardHeader>
                 <CardContent>

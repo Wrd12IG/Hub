@@ -12,6 +12,7 @@ import { agoLabel, buildList, filterList, FIRST_DIR, PROFILE_LABEL, sortList, ty
 import { cn, getInitials, getUserAvatar } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ClientMark } from '@/components/client-mark';
+import { NuovoClienteDialog } from '@/components/nuovo-cliente-dialog';
 
 /*
  * Clienti: una riga per cliente, dal mockup «Area staff · Clienti». Chi è, cosa è collegato, come va, cosa serve
@@ -40,6 +41,7 @@ export default function ClientiPage() {
     const [q, setQ] = useState('');
     const [profile, setProfile] = useState<string | null>(null);
     const [mineOnly, setMineOnly] = useState(false);
+    const [nuovoOpen, setNuovoOpen] = useState(false);
     const [sort, setSort] = useState<{ key: SortKey; dir: SortDir }>({ key: 'need', dir: 'asc' });
     // Clic sull'intestazione: prima volta nel verso naturale della colonna, poi si inverte.
     const sortBy = (key: SortKey) => setSort((s) => (s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: FIRST_DIR[key] }));
@@ -109,7 +111,8 @@ export default function ClientiPage() {
                             className="h-10 w-64 rounded-[10px] border border-[#DEDAD0] bg-white pl-9 pr-3 text-sm outline-none focus:border-[#FFD21F] focus:ring-[3px] focus:ring-[#FFD21F]/40"
                         />
                     </label>
-                    <Link href="/clients" className="inline-flex h-10 items-center rounded-[10px] border border-[#DEDAD0] bg-white px-3.5 text-sm font-semibold hover:bg-[#FAF9F5]">Nuovo cliente</Link>
+                    <button type="button" onClick={() => setNuovoOpen(true)} className="inline-flex h-10 items-center rounded-[10px] border border-[#DEDAD0] bg-white px-3.5 text-sm font-semibold hover:bg-[#FAF9F5]">Nuovo cliente</button>
+                    <NuovoClienteDialog open={nuovoOpen} onOpenChange={setNuovoOpen} users={users} currentUserId={currentUser.id} />
                 </div>
             </header>
 
