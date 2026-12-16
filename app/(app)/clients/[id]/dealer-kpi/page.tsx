@@ -124,17 +124,20 @@ function HelpTip({ text, label }: { text: string; label: string }) {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button type="button" aria-label={`Cos'è «${label}»`} className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-muted-foreground/60 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50">
+        <button type="button" aria-label={`Cos'è «${label}»`} className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[#B8B5AC] transition-colors hover:bg-[#ECE9E1] hover:text-[#0F0F0D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFD21F]">
           <Info className="h-3.5 w-3.5" />
         </button>
       </PopoverTrigger>
       <PopoverContent side="top" align="start" className="w-72 p-3 text-xs leading-relaxed">
-        <p className="mb-1 font-semibold text-foreground">{label}</p>
-        <p className="text-muted-foreground">{text}</p>
+        <p className="mb-1 font-semibold text-[#0F0F0D]">{label}</p>
+        <p className="text-[#5A5850]">{text}</p>
       </PopoverContent>
     </Popover>
   )
 }
+
+/** «sul passaggio prima»: la resa si legge rispetto a cosa. */
+const OF_PREV: Record<EntryType, string> = { lead: 'sui lead', appuntamento: 'sugli appuntamenti', preventivo: 'sui preventivi', vendita: 'sulle vendite' }
 
 /** Colori del funnel: lead → appuntamento → preventivo → vendita. */
 const TYPE_TONE: Record<EntryType, { bar: string; dot: string; icon: LucideIcon }> = {
@@ -145,17 +148,17 @@ const TYPE_TONE: Record<EntryType, { bar: string; dot: string; icon: LucideIcon 
 }
 
 function DeltaBadge({ k, prevLabel }: { k: KpiResult; prevLabel: string }) {
-  if (k.value === null) return <span className="text-[11px] text-muted-foreground">{k.missing ?? 'Nessun dato'}</span>
-  if (!k.vsPrev) return <span className="text-[11px] text-muted-foreground">nessun confronto</span>
+  if (k.value === null) return <span className="text-[11px] text-[#5A5850]">{k.missing ?? 'Nessun dato'}</span>
+  if (!k.vsPrev) return <span className="text-[11px] text-[#5A5850]">nessun confronto</span>
   const d = k.vsPrev
-  const cls = d.tone === 'good' ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-400' : d.tone === 'bad' ? 'bg-red-500/12 text-red-700 dark:text-red-400' : 'bg-muted text-muted-foreground'
+  const cls = d.tone === 'good' ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-400' : d.tone === 'bad' ? 'bg-red-500/12 text-red-700 dark:text-red-400' : 'bg-[#ECE9E1] text-[#5A5850]'
   const Icon = d.value > 0 ? TrendingUp : d.value < 0 ? TrendingDown : null
   return (
     <span className="flex flex-wrap items-center gap-1.5">
       <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${cls}`} title={`Rispetto al ${prevLabel}`}>
         {Icon && <Icon className="h-3 w-3" />}{formatDelta(d, k.unit)}
       </span>
-      <span className="text-[11px] text-muted-foreground">vs {prevLabel}{d.small ? ' · pochi dati' : ''}</span>
+      <span className="text-[11px] text-[#5A5850]">vs {prevLabel}{d.small ? ' · pochi dati' : ''}</span>
     </span>
   )
 }
@@ -163,50 +166,58 @@ function DeltaBadge({ k, prevLabel }: { k: KpiResult; prevLabel: string }) {
 function KpiCard({ k, featured, prevLabel }: { k: KpiResult; featured?: boolean; prevLabel: string }) {
   const Icon = KPI_ICON[k.id] ?? Activity
   return (
-    <div className={`group relative flex flex-col gap-2 overflow-hidden rounded-2xl border border-border bg-card p-4 shadow-sm transition-shadow hover:shadow-md ${featured ? 'ring-1 ring-primary/30' : ''}`}>
+    <div className={`group relative flex flex-col gap-2 overflow-hidden rounded-2xl border border-[#DEDAD0] bg-white p-4  ${featured ? 'ring-2 ring-[#FFD21F]' : ''}`}>
       <div className="flex items-start justify-between gap-2">
-        <p className="flex items-start gap-1 text-xs font-medium leading-tight text-muted-foreground"><span>{k.label}</span>{KPI_HELP[k.id] && <HelpTip text={KPI_HELP[k.id]} label={k.label} />}</p>
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Icon className="h-3.5 w-3.5" /></span>
+        <p className="flex items-start gap-1 text-xs font-medium leading-tight text-[#5A5850]"><span>{k.label}</span>{KPI_HELP[k.id] && <HelpTip text={KPI_HELP[k.id]} label={k.label} />}</p>
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#F3F1EA] text-[#5A5850]"><Icon className="h-3.5 w-3.5" /></span>
       </div>
-      <p className={`font-bold tabular-nums tracking-tight text-foreground ${featured ? 'text-3xl' : 'text-2xl'}`}>{k.value === null ? '—' : formatValue(k.value, k.unit)}</p>
+      <p className={`font-bold tabular-nums tracking-tight text-[#0F0F0D] ${featured ? 'text-3xl' : 'text-2xl'}`}>{k.value === null ? '—' : formatValue(k.value, k.unit)}</p>
       <DeltaBadge k={k} prevLabel={prevLabel} />
-      <p className="text-[10px] uppercase tracking-wide text-muted-foreground/80">
+      <p className="text-[11px] text-[#77746B]">
         {KPI_SOURCE[k.id] ?? ''}{k.kind === 'proxy' ? ` · stima (${k.proxyOf})` : ''}
       </p>
     </div>
   )
 }
 
-/** Il percorso del mese: lead → appuntamenti → preventivi → vendite, con la resa di ogni passaggio. */
+/**
+ * Il percorso del mese: lead → appuntamenti → preventivi → vendite, con la resa di ogni passaggio.
+ * Un passaggio intermedio a zero (appuntamenti o preventivi) di solito non è compilato (il CSV del gestionale non ha gli
+ * appuntamenti): non si mostra e il passaggio dopo si confronta con quello prima.
+ */
 function FunnelStrip({ totals }: { totals: MonthTotals }) {
-  const steps = ENTRY_TYPES.map((t, i) => ({
-    type: t, value: totals.byType[t],
-    rate: i === 0 ? null : funnelRate(totals.byType[t], totals.byType[ENTRY_TYPES[i - 1]]),
+  const shown = ENTRY_TYPES.filter((t) => t === 'lead' || t === 'vendita' || totals.byType[t] > 0)
+  const steps = shown.map((t, i) => ({
+    type: t, value: totals.byType[t], prev: i === 0 ? null : shown[i - 1],
+    rate: i === 0 ? null : funnelRate(totals.byType[t], totals.byType[shown[i - 1]]),
   }))
   const fromLead = funnelRate(totals.byType.vendita, totals.byType.lead)
+  const cols = { 2: 'md:grid-cols-2', 3: 'md:grid-cols-3', 4: 'md:grid-cols-4' }[steps.length] ?? 'md:grid-cols-4'
   return (
-    <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-      <div className="grid grid-cols-2 divide-y divide-border md:grid-cols-4 md:divide-x md:divide-y-0">
+    <div className="overflow-hidden rounded-2xl border border-[#DEDAD0] bg-white">
+      <div className={`grid grid-cols-2 divide-y divide-[#ECE9E1] md:divide-x md:divide-y-0 ${cols}`}>
         {steps.map((s) => {
           const { icon: Icon, dot } = TYPE_TONE[s.type]
           return (
             <div key={s.type} className="relative flex flex-col gap-1 px-5 py-4">
-              <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+              <p className="flex items-center gap-1.5 text-[13px] font-medium text-[#5A5850]">
                 <span className={`h-2 w-2 rounded-full ${dot}`} /> {TYPE_LABEL[s.type]}
               </p>
               <div className="flex items-baseline gap-2">
-                <span className="text-3xl font-bold tabular-nums tracking-tight text-foreground">{int(s.value)}</span>
-                {s.rate !== null && <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-muted-foreground"><ArrowRight className="h-3 w-3" />{pct(s.rate)}</span>}
+                <span className="text-[32px] font-semibold tabular-nums tracking-[-0.8px] text-[#0F0F0D]">{int(s.value)}</span>
+                {s.rate !== null && <span className="inline-flex items-center gap-0.5 text-[13px] font-semibold text-[#5A5850]"><ArrowRight className="h-3 w-3" />{pct(s.rate)}</span>}
               </div>
-              <p className="text-[11px] text-muted-foreground">{s.type === 'lead' ? 'dichiarati nello Sheet' : `del passaggio precedente`}</p>
-              <Icon className="absolute right-4 top-4 h-4 w-4 text-muted-foreground/40" />
+              <p className="text-[12px] text-[#77746B]">{s.prev === null ? 'nel mese' : OF_PREV[s.prev]}</p>
+              <Icon className="absolute right-4 top-4 h-4 w-4 text-[#B8B5AC]" />
             </div>
           )
         })}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-muted/30 px-5 py-2.5 text-xs text-muted-foreground">
-        <span>Vendite su lead: <b className="text-foreground">{pct(fromLead)}</b></span>
-        <span>Appuntamenti su lead: <b className="text-foreground">{pct(funnelRate(totals.byType.appuntamento, totals.byType.lead))}</b></span>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#ECE9E1] bg-[#FAF9F5] px-5 py-2.5 text-[13px] text-[#5A5850]">
+        <span>Vendite su lead: <b className="text-[#0F0F0D]">{pct(fromLead)}</b></span>
+        {totals.byType.appuntamento > 0
+          ? <span>Appuntamenti su lead: <b className="text-[#0F0F0D]">{pct(funnelRate(totals.byType.appuntamento, totals.byType.lead))}</b></span>
+          : totals.byType.preventivo > 0 ? <span>Preventivi su lead: <b className="text-[#0F0F0D]">{pct(funnelRate(totals.byType.preventivo, totals.byType.lead))}</b> · appuntamenti non indicati</span> : null}
       </div>
     </div>
   )
@@ -216,36 +227,36 @@ function FunnelStrip({ totals }: { totals: MonthTotals }) {
 function BreakdownCard({ title, icon: Icon, rows, totals }: { title: string; icon: LucideIcon; rows: { key: string; byType: Record<EntryType, number> }[]; totals: MonthTotals }) {
   const max = Math.max(1, ...rows.map((r) => r.byType.lead))
   return (
-    <div className="rounded-2xl border border-border bg-card shadow-sm">
-      <div className="flex items-center gap-3 border-b border-border p-4">
-        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary"><Icon className="h-4 w-4" /></span>
+    <div className="rounded-2xl border border-[#DEDAD0] bg-white">
+      <div className="flex items-center gap-3 border-b border-[#DEDAD0] p-4">
+        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F3F1EA] text-[#5A5850]"><Icon className="h-4 w-4" /></span>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-extrabold tracking-tight">{title}</p>
-          <p className="text-xs text-muted-foreground">{rows.length} {rows.length === 1 ? 'voce' : 'voci'} · barra = quota di lead</p>
+          <p className="text-[15px] font-semibold">{title}</p>
+          <p className="text-xs text-[#5A5850]">{rows.length} {rows.length === 1 ? 'voce' : 'voci'} · barra = quota di lead</p>
         </div>
-        <div className="hidden gap-3 text-[10px] uppercase tracking-wide text-muted-foreground sm:flex">
+        <div className="hidden gap-3 text-[11px] text-[#5A5850] sm:flex">
           {ENTRY_TYPES.map((t) => <span key={t} className="flex items-center gap-1"><span className={`h-1.5 w-1.5 rounded-full ${TYPE_TONE[t].dot}`} />{TYPE_LABEL[t]}</span>)}
         </div>
       </div>
-      <ul className="divide-y divide-border/60">
+      <ul className="divide-y divide-[#ECE9E1]">
         {rows.map((r) => (
           <li key={r.key} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-4 py-2.5 sm:grid-cols-[minmax(0,1fr)_repeat(4,3.25rem)]">
             <div className="min-w-0">
               <p className="truncate text-sm font-medium">{r.key}</p>
-              <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+              <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[#ECE9E1]">
                 <div className={`h-full rounded-full ${TYPE_TONE.lead.bar}`} style={{ width: `${Math.round((r.byType.lead / max) * 100)}%` }} />
               </div>
             </div>
             <div className="col-span-1 flex gap-3 text-right text-sm tabular-nums sm:contents">
               {ENTRY_TYPES.map((t) => (
-                <span key={t} className={`sm:text-right ${r.byType[t] ? 'font-semibold text-foreground' : 'text-muted-foreground/60'}`} title={TYPE_LABEL[t]}>
+                <span key={t} className={`sm:text-right ${r.byType[t] ? 'font-semibold text-[#0F0F0D]' : 'text-[#B8B5AC]'}`} title={TYPE_LABEL[t]}>
                   {r.byType[t] ? int(r.byType[t]) : '—'}
                 </span>
               ))}
             </div>
           </li>
         ))}
-        <li className="grid grid-cols-[1fr_auto] items-center gap-x-4 rounded-b-2xl bg-muted/40 px-4 py-2.5 text-xs font-semibold sm:grid-cols-[minmax(0,1fr)_repeat(4,3.25rem)]">
+        <li className="grid grid-cols-[1fr_auto] items-center gap-x-4 rounded-b-2xl bg-[#F3F1EA] px-4 py-2.5 text-xs font-semibold sm:grid-cols-[minmax(0,1fr)_repeat(4,3.25rem)]">
           <span>Totale</span>
           <div className="flex gap-3 text-right tabular-nums sm:contents">
             {ENTRY_TYPES.map((t) => <span key={t} className="sm:text-right">{int(totals.byType[t])}</span>)}
@@ -352,8 +363,8 @@ export default function DealerKpiPage() {
     } catch (e) { toast.error(e instanceof Error ? e.message : 'Errore') } finally { setBusy(null) }
   }
 
-  if (loading) return <div className="flex items-center gap-2 p-6 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Carico il report…</div>
-  if (!data) return <p className="p-6 text-sm text-muted-foreground">Non riesco a caricare i dati del cliente.</p>
+  if (loading) return <div className="flex items-center gap-2 p-6 text-sm text-[#5A5850]"><Loader2 className="h-4 w-4 animate-spin" /> Carico il report…</div>
+  if (!data) return <p className="p-6 text-sm text-[#5A5850]">Non riesco a caricare i dati del cliente.</p>
   const st = data.config?.status ?? null
   // Lo Sheet dei lead, marca e provenienza è dei concessionari (e di chi ne ha già collegato uno): gli altri vedono solo i KPI
   const isDealer = data.kpiProfile === 'auto' || !!data.config || data.months.length > 0
@@ -408,41 +419,40 @@ export default function DealerKpiPage() {
   }
 
   const sheetSummary = data.config
-    ? <span className={`text-xs font-medium ${st ? STATUS_CLS[st.lastStatus] : 'text-muted-foreground'}`}>{st ? (st.lastStatus === 'ok' ? 'Sincronizzato' : st.lastStatus === 'avvisi' ? 'Con avvisi' : 'Errore') : 'Da sincronizzare'}</span>
-    : <span className="text-xs font-medium text-muted-foreground">Non collegato</span>
+    ? <span className={`text-xs font-medium ${st ? STATUS_CLS[st.lastStatus] : 'text-[#5A5850]'}`}>{st ? (st.lastStatus === 'ok' ? 'Sincronizzato' : st.lastStatus === 'avvisi' ? 'Con avvisi' : 'Errore') : 'Da sincronizzare'}</span>
+    : <span className="text-xs font-medium text-[#5A5850]">Non collegato</span>
 
   return (
-    <div className="space-y-6 p-4 md:p-6">
+    <div className="flex flex-col gap-6">
       {/* Testata: titolo, mese e azioni */}
-      <header className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-        <div className="h-1 bg-gradient-to-r from-primary via-primary/60 to-transparent" />
+      <header className="overflow-hidden rounded-2xl border border-[#DEDAD0] bg-white">
         <div className="flex flex-wrap items-start justify-between gap-4 p-5 sm:p-6">
           <div className="min-w-0 flex-1">
-            <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-primary"><BarChart3 className="h-3.5 w-3.5" /> {isDealer ? 'Report KPI concessionario' : 'Report KPI'}</p>
-            <h1 className="mt-1 truncate text-2xl font-extrabold tracking-tight text-foreground">{data.clientName}</h1>
-            <p className="mt-1.5 max-w-3xl text-sm text-muted-foreground">
+            <p className="flex items-center gap-1.5 text-[13px] text-[#77746B]"><BarChart3 className="h-3.5 w-3.5" /> {isDealer ? 'KPI del concessionario' : 'KPI del cliente'}</p>
+            <h1 className="mt-1 truncate text-[30px] font-semibold leading-[1.15] tracking-[-0.8px] text-[#0F0F0D]">{data.clientName}</h1>
+            <p className="mt-1.5 max-w-3xl text-sm text-[#5A5850]">
               {isDealer
                 ? 'Sito, campagne, Google Maps, lead e vendite per marca e provenienza, costo per lead: tutto in una pagina, per mese o per un intervallo di giorni, confrontato con il periodo prima. Il CSV scarica lo stesso report.'
                 : `I KPI di un cliente «${kpiData?.profileLabel ?? 'del suo profilo'}»: sito, campagne e canali collegati, con il confronto sul mese prima e sull'anno scorso.`}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex h-9 items-center rounded-lg border border-border bg-background p-0.5 text-xs font-medium" role="tablist" aria-label="Tipo di periodo">
-              <button type="button" role="tab" aria-selected={period.kind === 'month'} onClick={() => period.kind !== 'month' && setPeriod({ kind: 'month', month: defaultMonthKey() })} className={`h-full rounded-md px-2.5 transition-colors ${period.kind === 'month' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Mese</button>
-              <button type="button" role="tab" aria-selected={period.kind === 'range'} onClick={() => period.kind !== 'range' && applyRange()} className={`h-full rounded-md px-2.5 transition-colors ${period.kind === 'range' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}>Giorni</button>
+            <div className="inline-flex h-8 items-center rounded-full border border-[#DEDAD0] bg-white p-0.5 text-xs font-medium" role="tablist" aria-label="Tipo di periodo">
+              <button type="button" role="tab" aria-selected={period.kind === 'month'} onClick={() => period.kind !== 'month' && setPeriod({ kind: 'month', month: defaultMonthKey() })} className={`h-full rounded-full px-3 transition-colors ${period.kind === 'month' ? 'bg-[#0F0F0D] text-white' : 'text-[#5A5850] hover:text-[#0F0F0D]'}`}>Mese</button>
+              <button type="button" role="tab" aria-selected={period.kind === 'range'} onClick={() => period.kind !== 'range' && applyRange()} className={`h-full rounded-full px-3 transition-colors ${period.kind === 'range' ? 'bg-[#0F0F0D] text-white' : 'text-[#5A5850] hover:text-[#0F0F0D]'}`}>Giorni</button>
             </div>
             {period.kind === 'month' ? (
-              <label className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-background px-3 text-sm">
-                <CalendarDays className="h-4 w-4 text-muted-foreground" />
-                <input type="month" value={period.month} onChange={(e) => e.target.value && setKpiMonth(e.target.value)} className="bg-transparent text-sm font-medium text-foreground outline-none" aria-label="Mese del report" />
+              <label className="inline-flex h-8 items-center gap-2 rounded-full border border-[#DEDAD0] bg-white px-3 text-sm">
+                <CalendarDays className="h-4 w-4 text-[#5A5850]" />
+                <input type="month" value={period.month} onChange={(e) => e.target.value && setKpiMonth(e.target.value)} className="bg-transparent text-sm font-medium text-[#0F0F0D] outline-none" aria-label="Mese del report" />
               </label>
             ) : (
-              <form className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-background px-2 text-sm" onSubmit={(e) => { e.preventDefault(); applyRange() }}>
-                <CalendarDays className="h-4 w-4 text-muted-foreground" />
-                <input type="date" value={draft.from} max={yesterdayKey()} onChange={(e) => setDraft((d) => ({ ...d, from: e.target.value }))} className="bg-transparent text-sm font-medium text-foreground outline-none" aria-label="Dal giorno" />
-                <span className="text-muted-foreground">→</span>
-                <input type="date" value={draft.to} max={yesterdayKey()} onChange={(e) => setDraft((d) => ({ ...d, to: e.target.value }))} className="bg-transparent text-sm font-medium text-foreground outline-none" aria-label="Al giorno" />
-                <button type="submit" className="ml-1 h-7 rounded-md bg-primary/10 px-2 text-xs font-semibold text-primary hover:bg-primary/20" disabled={!draft.from || !draft.to || (draft.from === (period as { from?: string }).from && draft.to === (period as { to?: string }).to)}>Applica</button>
+              <form className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#DEDAD0] bg-white px-2 text-sm" onSubmit={(e) => { e.preventDefault(); applyRange() }}>
+                <CalendarDays className="h-4 w-4 text-[#5A5850]" />
+                <input type="date" value={draft.from} max={yesterdayKey()} onChange={(e) => setDraft((d) => ({ ...d, from: e.target.value }))} className="bg-transparent text-sm font-medium text-[#0F0F0D] outline-none" aria-label="Dal giorno" />
+                <span className="text-[#5A5850]">→</span>
+                <input type="date" value={draft.to} max={yesterdayKey()} onChange={(e) => setDraft((d) => ({ ...d, to: e.target.value }))} className="bg-transparent text-sm font-medium text-[#0F0F0D] outline-none" aria-label="Al giorno" />
+                <button type="submit" className="ml-1 h-7 rounded-md bg-[#0F0F0D] px-2 text-xs font-semibold text-white hover:bg-[#2A2A26]" disabled={!draft.from || !draft.to || (draft.from === (period as { from?: string }).from && draft.to === (period as { to?: string }).to)}>Applica</button>
               </form>
             )}
             <button type="button" onClick={() => loadKpis(period, true)} disabled={kpiLoading} className={btn} title={kpiData?.computedAt ? `Dati letti alle ${timeLabel(kpiData.computedAt)}: rileggi le piattaforme adesso` : 'Rileggi le piattaforme adesso'}>
@@ -457,7 +467,7 @@ export default function DealerKpiPage() {
             )}
             {isDealer && (
               <button onClick={downloadCsv} disabled={data.months.length === 0 && !kpiData}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-sm font-semibold text-primary-foreground shadow-sm hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#FFD21F] px-3.5 text-[13px] font-semibold text-[#0F0F0D] hover:bg-[#F2C500] disabled:cursor-not-allowed disabled:opacity-50"
                 title="Report KPI del mese scelto, marca e provenienza del mese e totali di tutti i mesi dello Sheet">
                 <Download className="h-4 w-4" /> Scarica CSV
               </button>
@@ -478,7 +488,7 @@ export default function DealerKpiPage() {
           <ul className="mt-1.5 space-y-0.5 text-sm">
             {st.issues.map((i, k) => <li key={k}><span className={i.level === 'errore' ? 'font-medium text-red-600 dark:text-red-400' : 'font-medium text-amber-600 dark:text-amber-400'}>Riga {i.row}</span> · {i.message}</li>)}
           </ul>
-          {st.issuesTotal > st.issues.length && <p className="mt-1 text-xs text-muted-foreground">… e altri {st.issuesTotal - st.issues.length}.</p>}
+          {st.issuesTotal > st.issues.length && <p className="mt-1 text-xs text-[#5A5850]">… e altri {st.issuesTotal - st.issues.length}.</p>}
         </section>
       )}
 
@@ -486,11 +496,11 @@ export default function DealerKpiPage() {
       {isDealer && (
         <section className="space-y-2">
           <div className="flex items-baseline justify-between gap-2">
-            <h2 className="text-sm font-extrabold tracking-tight">Il percorso di <span className="capitalize">{label}</span></h2>
-            <p className="text-xs text-muted-foreground">dallo Sheet del cliente</p>
+            <h2 className="text-[15px] font-semibold">Il percorso di <span className="capitalize">{label}</span></h2>
+            <p className="text-xs text-[#5A5850]">{period.kind === 'month' && data.campaigns?.[period.month] ? 'dal CSV del gestionale' : 'dallo Sheet del cliente'}</p>
           </div>
           {selected ? <FunnelStrip totals={selected} /> : (
-            <p className="rounded-2xl border border-dashed border-border p-4 text-sm text-muted-foreground">
+            <p className="rounded-2xl border border-dashed border-[#DEDAD0] p-4 text-sm text-[#5A5850]">
               {sheetNote}
             </p>
           )}
@@ -500,17 +510,17 @@ export default function DealerKpiPage() {
       {/* KPI dalle piattaforme */}
       <section className="space-y-3">
         <div className="flex items-baseline justify-between gap-2">
-          <h2 className="text-sm font-extrabold tracking-tight">KPI di <span className="capitalize">{label}</span>{kpiData?.range && !kpiLoading ? <span className="ml-2 text-xs font-normal text-muted-foreground">{kpiData.range.days} {kpiData.range.days === 1 ? 'giorno' : 'giorni'}</span> : null}</h2>
-          <p className="text-xs text-muted-foreground">dalle piattaforme collegate in Setup API{kpiData?.computedAt && !kpiLoading ? ` · letti alle ${timeLabel(kpiData.computedAt)}${kpiRefreshing ? ' · sto rileggendo le piattaforme' : ''}` : ''}</p>
+          <h2 className="text-[15px] font-semibold">KPI di <span className="capitalize">{label}</span>{kpiData?.range && !kpiLoading ? <span className="ml-2 text-xs font-normal text-[#5A5850]">{kpiData.range.days} {kpiData.range.days === 1 ? 'giorno' : 'giorni'}</span> : null}</h2>
+          <p className="text-xs text-[#5A5850]">dalle piattaforme collegate in Setup API{kpiData?.computedAt && !kpiLoading ? ` · letti alle ${timeLabel(kpiData.computedAt)}${kpiRefreshing ? ' · sto rileggendo le piattaforme' : ''}` : ''}</p>
         </div>
         {kpiLoading && (
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
-            {Array.from({ length: 8 }).map((_, i) => <div key={i} className="h-[118px] animate-pulse rounded-2xl border border-border bg-muted/40" />)}
-            <p className="col-span-full flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Leggo le piattaforme collegate: può richiedere qualche secondo…</p>
+            {Array.from({ length: 8 }).map((_, i) => <div key={i} className="h-[118px] animate-pulse rounded-2xl border border-[#DEDAD0] bg-[#F3F1EA]" />)}
+            <p className="col-span-full flex items-center gap-2 text-xs text-[#5A5850]"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Leggo le piattaforme collegate: può richiedere qualche secondo…</p>
           </div>
         )}
         {kpiError && noProfile && (
-          <p className="rounded-2xl border border-dashed border-border p-4 text-sm text-muted-foreground">
+          <p className="rounded-2xl border border-dashed border-[#DEDAD0] p-4 text-sm text-[#5A5850]">
             {kpiError} <Link href="/admin/report-mensile" className="underline">Apri Mail mensile KPI</Link>.
           </p>
         )}
@@ -523,14 +533,14 @@ export default function DealerKpiPage() {
               const primary = gi === 0
               return (
                 <div key={g.label} className="space-y-2">
-                  {!primary && <h3 className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"><span className="h-px w-4 bg-border" />{g.label}</h3>}
+                  {!primary && <h3 className="flex items-center gap-2 text-[13px] font-semibold text-[#5A5850]"><span className="h-px w-4 bg-[#DEDAD0]" />{g.label}</h3>}
                   <div className={`grid grid-cols-2 gap-3 ${primary ? 'md:grid-cols-3 xl:grid-cols-4' : 'md:grid-cols-4 xl:grid-cols-5'}`}>
                     {items.map((k) => <KpiCard key={k.id} k={k} prevLabel={prevLabel} featured={primary && (k.id === 'leads_real' || k.id === 'cost_per_lead_total' || k.id === 'sales')} />)}
                   </div>
                 </div>
               )
             })}
-            <p className="text-[11px] leading-relaxed text-muted-foreground">
+            <p className="text-[11px] leading-relaxed text-[#5A5850]">
               {isDealer ? 'Il costo per lead (Google + Meta) è la spesa dei due canali divisa per i lead di quei due canali dichiarati nello Sheet. Le impression del report sommano Meta Ads e Google Ads; la copertura è solo Meta (Google Ads non dà le persone raggiunte). ' : 'Impression e copertura sono di Meta Ads. '}
               Sessioni e utenti sono quelli di Analytics («utenti attivi»). Con più siti gli utenti non si sommano: la stessa persona conterebbe due volte.
             </p>
@@ -543,11 +553,11 @@ export default function DealerKpiPage() {
           {/* Marca e provenienza */}
           <section className="space-y-3">
             <div className="flex items-baseline justify-between gap-2">
-              <h2 className="text-sm font-extrabold tracking-tight">Marca e provenienza</h2>
-              <p className="text-xs text-muted-foreground">chi compra cosa, e da dove arriva</p>
+              <h2 className="text-[15px] font-semibold">Marca e provenienza</h2>
+              <p className="text-xs text-[#5A5850]">chi compra cosa, e da dove arriva</p>
             </div>
             {!selected ? (
-              <p className="rounded-2xl border border-dashed border-border p-4 text-sm text-muted-foreground">{sheetNote}</p>
+              <p className="rounded-2xl border border-dashed border-[#DEDAD0] p-4 text-sm text-[#5A5850]">{sheetNote}</p>
             ) : (
               <div className="grid gap-3 lg:grid-cols-2">
                 <BreakdownCard title="Per marca" icon={Car} rows={breakdownRows(selected.byBrand)} totals={selected} />
@@ -560,13 +570,13 @@ export default function DealerKpiPage() {
           {period.kind === 'month' && (data.campaigns?.[period.month]?.length ?? 0) > 0 && (
             <section className="space-y-3">
               <div className="flex items-baseline justify-between gap-2">
-                <h2 className="text-sm font-extrabold tracking-tight">Per campagna</h2>
-                <p className="text-xs text-muted-foreground">dal CSV del gestionale</p>
+                <h2 className="text-[15px] font-semibold">Per campagna</h2>
+                <p className="text-xs text-[#5A5850]">dal CSV del gestionale</p>
               </div>
-              <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-sm">
+              <div className="overflow-x-auto rounded-2xl border border-[#DEDAD0] bg-white">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b border-border bg-muted/30 text-left text-[11px] uppercase tracking-wide text-muted-foreground">
+                    <tr className="border-b border-[#DEDAD0] bg-[#FAF9F5] text-left text-[12px] text-[#5A5850]">
                       <th className="px-4 py-2.5 font-semibold">Campagna</th>
                       <th className="px-3 py-2.5 font-semibold">Fonte</th>
                       <th className="px-3 py-2.5 text-right font-semibold">Lead</th>
@@ -577,13 +587,13 @@ export default function DealerKpiPage() {
                   </thead>
                   <tbody>
                     {data.campaigns![period.month].map((c, k) => (
-                      <tr key={k} className="border-b border-border/50 last:border-0">
+                      <tr key={k} className="border-b border-[#ECE9E1] last:border-0">
                         <td className="px-4 py-2 font-medium">{c.campaign || 'Senza campagna'}</td>
-                        <td className="px-3 py-2 text-muted-foreground">{c.sourceLabel}</td>
+                        <td className="px-3 py-2 text-[#5A5850]">{c.sourceLabel}</td>
                         <td className="px-3 py-2 text-right tabular-nums">{int(c.lead)}</td>
                         <td className="px-3 py-2 text-right tabular-nums">{int(c.preventivo)}</td>
                         <td className="px-3 py-2 text-right tabular-nums">{int(c.vendita)}</td>
-                        <td className="px-4 py-2 text-right tabular-nums text-muted-foreground">{pct(funnelRate(c.vendita, c.lead))}</td>
+                        <td className="px-4 py-2 text-right tabular-nums text-[#5A5850]">{pct(funnelRate(c.vendita, c.lead))}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -595,14 +605,14 @@ export default function DealerKpiPage() {
           {/* Storico */}
           <section className="space-y-3">
             <div className="flex items-baseline justify-between gap-2">
-              <h2 className="text-sm font-extrabold tracking-tight">Mese per mese</h2>
-              <p className="text-xs text-muted-foreground">tutti i mesi compilati nello Sheet</p>
+              <h2 className="text-[15px] font-semibold">Mese per mese</h2>
+              <p className="text-xs text-[#5A5850]">tutti i mesi compilati nello Sheet</p>
             </div>
-            {months.length === 0 ? <p className="rounded-2xl border border-dashed border-border p-4 text-sm text-muted-foreground">Nessun dato: collega lo Sheet e sincronizza. Un mese non compilato non compare (non è zero).</p> : (
-              <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-sm">
+            {months.length === 0 ? <p className="rounded-2xl border border-dashed border-[#DEDAD0] p-4 text-sm text-[#5A5850]">Nessun dato: collega lo Sheet e sincronizza. Un mese non compilato non compare (non è zero).</p> : (
+              <div className="overflow-x-auto rounded-2xl border border-[#DEDAD0] bg-white">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b border-border bg-muted/30 text-left text-[11px] uppercase tracking-wide text-muted-foreground">
+                    <tr className="border-b border-[#DEDAD0] bg-[#FAF9F5] text-left text-[12px] text-[#5A5850]">
                       <th className="px-4 py-2.5 font-semibold">Mese</th>
                       {ENTRY_TYPES.map((t) => <th key={t} className="px-3 py-2.5 text-right font-semibold"><span className="inline-flex items-center gap-1.5"><span className={`h-1.5 w-1.5 rounded-full ${TYPE_TONE[t].dot}`} />{TYPE_LABEL[t]}</span></th>)}
                       <th className="px-3 py-2.5 text-right font-semibold">App. / lead</th>
@@ -613,10 +623,10 @@ export default function DealerKpiPage() {
                     {months.map((m) => {
                       const active = period.kind === 'month' ? m.month === period.month : !!rangeMonths?.includes(m.month)
                       return (
-                        <tr key={m.month} onClick={() => setKpiMonth(m.month)} className={`cursor-pointer border-b border-border/50 transition-colors last:border-0 hover:bg-accent/50 ${active ? 'bg-primary/5' : ''}`} title="Mostra questo mese">
-                          <td className="px-4 py-2.5 font-medium capitalize">{active && <span className="mr-2 inline-block h-1.5 w-1.5 rounded-full bg-primary align-middle" />}{monthLabel(m.month)}</td>
+                        <tr key={m.month} onClick={() => setKpiMonth(m.month)} className={`cursor-pointer border-b border-[#ECE9E1] transition-colors last:border-0 hover:bg-[#FAF9F5] ${active ? 'bg-[#FFF6D1]' : ''}`} title="Mostra questo mese">
+                          <td className="px-4 py-2.5 font-medium capitalize">{active && <span className="mr-2 inline-block h-1.5 w-1.5 rounded-full bg-[#FFD21F] align-middle" />}{monthLabel(m.month)}</td>
                           {ENTRY_TYPES.map((t) => <td key={t} className="px-3 py-2.5 text-right tabular-nums">{int(m.byType[t])}</td>)}
-                          <td className="px-3 py-2.5 text-right tabular-nums text-muted-foreground">{pct(funnelRate(m.byType.appuntamento, m.byType.lead))}</td>
+                          <td className="px-3 py-2.5 text-right tabular-nums text-[#5A5850]">{m.byType.appuntamento > 0 ? pct(funnelRate(m.byType.appuntamento, m.byType.lead)) : '—'}</td>
                           <td className="px-4 py-2.5 text-right tabular-nums"><span className="rounded-full bg-emerald-500/12 px-2 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">{pct(funnelRate(m.byType.vendita, m.byType.lead))}</span></td>
                         </tr>
                       )
@@ -641,32 +651,32 @@ export default function DealerKpiPage() {
               {data.config ? (
                 <div className="space-y-1">
                   <p><a className="inline-flex items-center gap-1 font-medium underline-offset-2 hover:underline" href={`https://docs.google.com/spreadsheets/d/${data.config.spreadsheetId}`} target="_blank" rel="noopener noreferrer">Apri lo Sheet <ExternalLink className="h-3.5 w-3.5" /></a></p>
-                  {st ? <p className="text-muted-foreground">Ultima sincronizzazione ({fmt(st.lastSyncAt)}): <span className={STATUS_CLS[st.lastStatus]}>{st.lastMessage}</span></p> : <p className="text-muted-foreground">Non ancora sincronizzato.</p>}
+                  {st ? <p className="text-[#5A5850]">Ultima sincronizzazione ({fmt(st.lastSyncAt)}): <span className={STATUS_CLS[st.lastStatus]}>{st.lastMessage}</span></p> : <p className="text-[#5A5850]">Non ancora sincronizzato.</p>}
                 </div>
-              ) : <p className="text-muted-foreground">Nessuno Sheet collegato.</p>}
+              ) : <p className="text-[#5A5850]">Nessuno Sheet collegato.</p>}
 
               {isAdmin && (
-                <div className="space-y-2 rounded-xl border border-border bg-muted/20 p-3">
+                <div className="space-y-2 rounded-xl border border-[#DEDAD0] bg-[#FAF9F5] p-3">
                   <div className="flex flex-wrap items-center gap-2">
-                    <input className="h-8 min-w-[260px] flex-1 rounded-lg border border-border bg-background px-2 text-sm" placeholder="Incolla il collegamento dello Sheet (https://docs.google.com/spreadsheets/d/…)" value={url} onChange={(e) => setUrl(e.target.value)} />
-                    <input className="h-8 w-32 rounded-lg border border-border bg-background px-2 text-sm" value={tab} onChange={(e) => setTab(e.target.value)} aria-label="Nome della scheda" />
+                    <input className="h-8 min-w-[260px] flex-1 rounded-lg border border-[#DEDAD0] bg-white px-2 text-sm" placeholder="Incolla il collegamento dello Sheet (https://docs.google.com/spreadsheets/d/…)" value={url} onChange={(e) => setUrl(e.target.value)} />
+                    <input className="h-8 w-32 rounded-lg border border-[#DEDAD0] bg-white px-2 text-sm" value={tab} onChange={(e) => setTab(e.target.value)} aria-label="Nome della scheda" />
                     <button className={btn} disabled={busy !== null} onClick={save}>{busy === 'save' && <Loader2 className="h-4 w-4 animate-spin" />} {url.trim() ? 'Collega' : data.config ? 'Scollega' : 'Collega'}</button>
                   </div>
-                  <p className="text-xs text-muted-foreground">
-                    Condividi lo Sheet, <b>in sola lettura</b>, con <code className="rounded bg-muted px-1">{data.serviceAccountEmail ?? 'l\'account di servizio Google (non configurato)'}</code>. Per scollegare lascia vuoto il campo e premi «Scollega». Lo Sheet si rilegge da solo ogni notte.
+                  <p className="text-xs text-[#5A5850]">
+                    Condividi lo Sheet, <b>in sola lettura</b>, con <code className="rounded bg-[#ECE9E1] px-1">{data.serviceAccountEmail ?? 'l\'account di servizio Google (non configurato)'}</code>. Per scollegare lascia vuoto il campo e premi «Scollega». Lo Sheet si rilegge da solo ogni notte.
                   </p>
                 </div>
               )}
 
               <div className="space-y-1.5">
-                <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground"><Table2 className="h-3.5 w-3.5" /> Come preparare lo Sheet</h3>
-                <p className="text-muted-foreground">Scheda «{data.config?.tab ?? 'Dati'}», prima riga con queste colonne, una riga per ogni combinazione mese · tipo · marca · provenienza:</p>
-                <ul className="grid gap-1 text-muted-foreground sm:grid-cols-2">
-                  <li><b className="text-foreground">Mese</b>: per esempio 2026-11 oppure 11/2026</li>
-                  <li><b className="text-foreground">Tipo</b>: {ENTRY_TYPES.map((t) => TYPE_LABEL[t]).join(', ')} (tendina)</li>
-                  <li><b className="text-foreground">Marca</b>: la marca del veicolo</li>
-                  <li><b className="text-foreground">Provenienza</b>: {SOURCES.join(', ')} (tendina)</li>
-                  <li><b className="text-foreground">Quantità</b>: numero intero</li>
+                <h3 className="flex items-center gap-1.5 text-[13px] font-semibold text-[#5A5850]"><Table2 className="h-3.5 w-3.5" /> Come preparare lo Sheet</h3>
+                <p className="text-[#5A5850]">Scheda «{data.config?.tab ?? 'Dati'}», prima riga con queste colonne, una riga per ogni combinazione mese · tipo · marca · provenienza:</p>
+                <ul className="grid gap-1 text-[#5A5850] sm:grid-cols-2">
+                  <li><b className="text-[#0F0F0D]">Mese</b>: per esempio 2026-11 oppure 11/2026</li>
+                  <li><b className="text-[#0F0F0D]">Tipo</b>: {ENTRY_TYPES.map((t) => TYPE_LABEL[t]).join(', ')} (tendina)</li>
+                  <li><b className="text-[#0F0F0D]">Marca</b>: la marca del veicolo</li>
+                  <li><b className="text-[#0F0F0D]">Provenienza</b>: {SOURCES.join(', ')} (tendina)</li>
+                  <li><b className="text-[#0F0F0D]">Quantità</b>: numero intero</li>
                 </ul>
               </div>
             </div>
