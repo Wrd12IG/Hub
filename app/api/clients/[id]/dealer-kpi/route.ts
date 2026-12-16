@@ -8,7 +8,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase-admin';
 import { denyUnlessStaff, forbiddenResponse, getAppUser, unauthorizedResponse, verifyAuth } from '@/lib/api-auth';
 import { isAdminUser } from '@/lib/roles';
-import { firestoreDealerStore, loadMonthTotals, removeSheetConfig, saveSheetConfig } from '@/lib/dealer-kpi/firestore-store';
+import { firestoreDealerStore, loadCampaigns, loadMonthTotals, removeSheetConfig, saveSheetConfig } from '@/lib/dealer-kpi/firestore-store';
 import { serviceAccountEmail } from '@/lib/dealer-kpi/sheets';
 import { extractSpreadsheetId, validTabName } from '@/lib/dealer-kpi/sheet-url';
 
@@ -24,12 +24,13 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
     if (!ID_RE.test(params.id)) return NextResponse.json({ error: 'Cliente non valido' }, { status: 400 });
     const client = await adminDb.collection('clients').doc(params.id).get();
     if (!client.exists) return NextResponse.json({ error: 'Cliente non trovato' }, { status: 404 });
-    const config = await firestoreDealerStore.getConfig(params.id);
+    // I mesi ci sono anche senza Sheet, se sono stati importati da file (CSV del gestionale)
+    const [config, months, campaigns] = await Promise.all([firestoreDealerStore.getConfig(params.id), loadMonthTotals(params.id), loadCampaigns(params.id)]);
     return NextResponse.json({
         clientName: String(client.get('name') ?? params.id),
         kpiProfile: client.get('kpiProfile') ?? null,
         config, serviceAccountEmail: serviceAccountEmail(),
-        months: config ? await loadMonthTotals(params.id) : [],
+        months, campaigns,
     });
 }
 

@@ -23,12 +23,21 @@ export interface SyncStatus {
     issuesTotal: number;
 }
 
-export interface MonthDoc { month: string; entries: Array<Pick<DealerEntry, 'type' | 'brand' | 'source' | 'count'>>; totals: MonthTotals; syncedAt: string }
+export interface MonthDoc {
+    month: string; entries: Array<Pick<DealerEntry, 'type' | 'brand' | 'source' | 'count'>>; totals: MonthTotals; syncedAt: string;
+    /** «import»: mese caricato da un file (CSV del gestionale lead), non dallo Sheet: la sincronizzazione dello Sheet non lo tocca. */
+    origin?: 'sheet' | 'import';
+    fileName?: string;
+    /** Dettaglio per campagna, quando il file lo porta. */
+    campaigns?: CampaignRow[];
+}
+
+export interface CampaignRow { source: string; sourceLabel: string; campaign: string; lead: number; preventivo: number; vendita: number }
 
 export interface DealerStore {
     getConfig(clientId: string): Promise<(SheetConfig & { status?: SyncStatus }) | null>;
     saveStatus(clientId: string, status: SyncStatus): Promise<void>;
-    /** Scrive i mesi dati e cancella quelli che nello Sheet non ci sono più. */
+    /** Scrive i mesi dati e cancella quelli che nello Sheet non ci sono più (i mesi importati da file restano come sono). */
     replaceMonths(clientId: string, months: MonthDoc[]): Promise<void>;
 }
 
