@@ -141,6 +141,8 @@ export default function WhatsappInbox() {
     const fileRef = useRef<HTMLInputElement>(null);
     const textRef = useRef<HTMLTextAreaElement>(null);
     const uid = currentUser?.id || '';
+    // Nome, cliente/tipo e chi la segue li cambia solo l'amministratrice: gli altri li vedono e basta.
+    const canEditConv = currentUser?.role === 'Amministratore';
 
     useEffect(() => {
         const q = query(collection(db, 'waConversations'), orderBy('lastMessageAt', 'desc'), limit(300));
@@ -220,6 +222,7 @@ export default function WhatsappInbox() {
     ], [users]);
 
     const assegnaCliente = async (value: string) => {
+        if (!canEditConv) return;
         if (!selected) return;
         const kind = value.startsWith(KIND_PREFIX) ? value.slice(KIND_PREFIX.length) : null;
         const clientId = value === NONE || kind ? null : value;
@@ -237,6 +240,7 @@ export default function WhatsappInbox() {
     };
 
     const assegnaPersona = async (value: string) => {
+        if (!canEditConv) return;
         if (!selected) return;
         await updateDoc(doc(db, 'waConversations', selected.id), { assigneeId: value === NONE ? null : value }).catch(() => toast.error('Non sono riuscito a salvare.'));
     };
@@ -249,7 +253,7 @@ export default function WhatsappInbox() {
     };
 
     const rinomina = async () => {
-        if (!selected || renaming === null) return;
+        if (!selected || renaming === null || !canEditConv) return;
         const name = renaming.trim();
         try {
             await updateDoc(doc(db, 'waConversations', selected.id), { customName: name || deleteField() });
@@ -407,9 +411,11 @@ export default function WhatsappInbox() {
                                 ) : (
                                     <p className="flex items-center gap-1.5">
                                         <span className="truncate text-base font-semibold text-[#0F0F0D]">{nameOf(selected)}</span>
-                                        <button type="button" className="rounded-full p-1 text-[#77746B] hover:bg-[#ECE9E1] hover:text-[#0F0F0D]" aria-label="Rinomina il contatto" title="Rinomina" onClick={() => setRenaming(selected.customName || selected.contactName || '')}>
-                                            <Pencil className="h-3.5 w-3.5" />
-                                        </button>
+                                        {canEditConv && (
+                                            <button type="button" className="rounded-full p-1 text-[#77746B] hover:bg-[#ECE9E1] hover:text-[#0F0F0D]" aria-label="Rinomina il contatto" title="Rinomina" onClick={() => setRenaming(selected.customName || selected.contactName || '')}>
+                                                <Pencil className="h-3.5 w-3.5" />
+                                            </button>
+                                        )}
                                     </p>
                                 )}
                                 <p className="text-[12px] text-[#77746B]">{formatPhone(selected.contactPhone)}{selected.customName && selected.contactName && selected.customName !== selected.contactName ? ` · su WhatsApp «${selected.contactName}»` : ''}</p>
@@ -423,8 +429,21 @@ export default function WhatsappInbox() {
                                 <button type="button" className={paperBtn.icon} onClick={() => void segnaNonLetta()} aria-label="Segna come non letta" title="Segna come non letta (solo per te)">
                                     <EyeOff className="h-4 w-4" />
                                 </button>
-                                <div className="w-[220px]"><SearchSelect value={selected.clientId || (kindLabel(selected.contactKind) ? `${KIND_PREFIX}${selected.contactKind}` : NONE)} onChange={assegnaCliente} groups={clientiGroups} placeholder="Cliente" searchPlaceholder="Cerca un cliente" emptyText="Nessun cliente" /></div>
-                                <div className="w-[180px]"><SearchSelect value={selected.assigneeId || NONE} onChange={assegnaPersona} groups={personeGroups} placeholder="Chi la segue" searchPlaceholder="Cerca una persona" emptyText="Nessuno" /></div>
+                                {canEditConv ? (
+                                    <>
+                                    <div className="w-[220px]"><SearchSelect value={selected.clientId || (kindLabel(selected.contactKind) ? `${KIND_PREFIX}${selected.contactKind}` : NONE)} onChange={assegnaCliente} groups={clientiGroups} placeholder="Cliente" searchPlaceholder="Cerca un cliente" emptyText="Nessun cliente" /></div>
+                                    <div className="w-[180px]"><SearchSelect value={selected.assigneeId || NONE} onChange={assegnaPersona} groups={personeGroups} placeholder="Chi la segue" searchPlaceholder="Cerca una persona" emptyText="Nessuno" /></div>
+                                    </>
+                                ) : (
+                                    <>
+                                        <span className="inline-flex h-9 items-center rounded-full bg-[#ECE9E1] px-3 text-[13px] text-[#5A5850]" title="Lo cambia solo l'amministratrice">
+                                            {(selected.clientId && clientsById[selected.clientId]?.name) || kindLabel(selected.contactKind) || 'Nessun cliente'}
+                                        </span>
+                                        <span className="inline-flex h-9 items-center rounded-full bg-[#ECE9E1] px-3 text-[13px] text-[#5A5850]" title="Lo cambia solo l'amministratrice">
+                                            {selected.assigneeId ? `Segue ${usersById[selected.assigneeId]?.name?.split(' ')[0] || '—'}` : 'Nessuno la segue'}
+                                        </span>
+                                    </>
+                                )}
                             </div>
                         </header>
 
