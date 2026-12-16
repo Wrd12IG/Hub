@@ -115,3 +115,13 @@ describe('sezione Siti (personale)', () => {
         expect(areaOf('/siti', AREAS)).toBe('siti');
     });
 });
+
+describe('pagine di un cliente solo per lo staff', () => {
+    it('KPI concessionario, controllo sito, Search Console e Analytics si aprono nella nuova interfaccia', () => {
+        for (const p of ['/clients/abc/dealer-kpi', '/clients/abc/site-monitor', '/clients/abc/search-console', '/clients/abc/ga4']) {
+            expect(usaNuovaInterfaccia(p, { switchOn: false, isClientUser: false })).toBe(true);
+            expect(usaNuovaInterfaccia(p, { switchOn: true, isClientUser: true })).toBe(false);
+        }
+        expect(usaNuovaInterfaccia('/clients/abc/meta-ads', { switchOn: true, isClientUser: false })).toBe(false);
+    });
+});

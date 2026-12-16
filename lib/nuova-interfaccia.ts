@@ -39,6 +39,12 @@ const ALWAYS_NEW = ['/cruscotto', '/oggi', '/clienti', '/lavoro', '/contenuti', 
 const NEVER_NEW_PREFIX = ['/clients/'];
 
 /**
+ * Le pagine di un cliente che sono solo dello staff (il cliente non le apre dal portale): queste si aprono nella nuova
+ * interfaccia, come le pagine da cui ci si arriva (KPI concessionari, Siti).
+ */
+const STAFF_CLIENT_PAGES = /^\/clients\/[^/]+\/(dealer-kpi|site-monitor|search-console|ga4)\/?$/;
+
+/**
  * Chi vede la nuova interfaccia: da dicembre 2026 tutto lo staff (prima solo Giada e Roberto in prova).
  * Per escludere qualcuno e lasciarlo sulla classica basta `nuovaInterfaccia: false` sul suo documento utente.
  */
@@ -85,6 +91,7 @@ export function usaNuovaInterfaccia(pathname: string, opts: { switchOn: boolean;
     if (opts.isClientUser) return false;
     if (opts.inPilota === false) return false;
     if (ALWAYS_NEW.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return true;
+    if (STAFF_CLIENT_PAGES.test(pathname)) return true;
     if (!opts.switchOn) return false;
     return !NEVER_NEW_PREFIX.some((p) => pathname.startsWith(p));
 }
