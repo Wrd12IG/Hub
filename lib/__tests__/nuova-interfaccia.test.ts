@@ -62,8 +62,8 @@ describe('visibleAreas', () => {
     it('l\'amministratore vede tutto, gli altri Cruscotto e Oggi più le aree permesse', () => {
         expect(visibleAreas({ isAdmin: true, permissions: [] })).toHaveLength(AREAS.filter((a) => !a.personal).length);
         const some = visibleAreas({ isAdmin: false, permissions: ['/tasks', '/editorial-plan', '/clients'] }).map((a) => a.id);
-        expect(some).toEqual(['cruscotto', 'oggi', 'clienti', 'lavoro', 'contenuti']);
-        expect(visibleAreas({ isAdmin: false, permissions: [] }).map((a) => a.id)).toEqual(['cruscotto', 'oggi']);
+        expect(some).toEqual(['cruscotto', 'oggi', 'clienti', 'lavoro', 'contenuti', 'formati']);
+        expect(visibleAreas({ isAdmin: false, permissions: [] }).map((a) => a.id)).toEqual(['cruscotto', 'oggi', 'formati']);
     });
 });
 
