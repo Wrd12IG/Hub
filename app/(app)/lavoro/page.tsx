@@ -321,7 +321,7 @@ export default function LavoroPage() {
                                         )}
                                         {!isLoadingWorkData && items.length === 0 && <p className="px-1 py-2 text-xs text-[#5A5850]">Niente qui.</p>}
                                         {items.slice(0, 60).map((t) => cardOf(t, col))}
-                                        {items.length > 60 && <p className="px-1 text-xs text-[#5A5850]">e altri {items.length - 60}: <Link href="/tasks" className="font-semibold text-[#8A6A00]">elenco completo</Link></p>}
+                                        {items.length > 60 && <p className="px-1 text-xs text-[#5A5850]">e altri {items.length - 60}: usa la ricerca o i filtri per trovarli</p>}
                                     </div>
                                 </section>
                             );

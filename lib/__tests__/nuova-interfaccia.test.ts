@@ -98,7 +98,7 @@ describe('paginaNuovaPer', () => {
         expect(paginaNuovaPer('/editorial-plan')).toBe('/contenuti');
         expect(paginaNuovaPer('/editorial-plan', '?client=abc')).toBe('/contenuti?cliente=abc');
         expect(paginaNuovaPer('/dashboard', '?vista=classica')).toBeNull();
-        expect(paginaNuovaPer('/tasks')).toBeNull();
+        expect(paginaNuovaPer('/tasks')).toBe('/lavoro');
         expect(paginaNuovaPer('/focus/123')).toBeNull();
     });
     it("l'interruttore non c'è più: sempre acceso", async () => {
@@ -123,5 +123,14 @@ describe('pagine di un cliente solo per lo staff', () => {
             expect(usaNuovaInterfaccia(p, { switchOn: true, isClientUser: true })).toBe(false);
         }
         expect(usaNuovaInterfaccia('/clients/abc/meta-ads', { switchOn: true, isClientUser: false })).toBe(false);
+    });
+});
+
+describe('elenco e Gantt tolti', () => {
+    it('/tasks porta alla Lavagna (anche con un task), tranne con vista=classica', async () => {
+        const { paginaNuovaPer } = await import('@/lib/nuova-interfaccia');
+        expect(paginaNuovaPer('/tasks')).toBe('/lavoro');
+        expect(paginaNuovaPer('/tasks', '?taskId=abc')).toBe('/lavoro?taskId=abc');
+        expect(paginaNuovaPer('/tasks', '?vista=classica')).toBeNull();
     });
 });

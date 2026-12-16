@@ -25,6 +25,11 @@ export function paginaNuovaPer(pathname: string, search = ''): string | null {
     const q = new URLSearchParams(search);
     if (q.get('vista') === 'classica') return null;
     if (pathname === '/dashboard') return '/oggi';
+    // L'elenco e il Gantt classici non ci sono più nel menu: chi ci arriva (link vecchi, segnalibri) va alla Lavagna
+    if (pathname === '/tasks') {
+        const taskId = q.get('taskId');
+        return taskId ? `/lavoro?taskId=${encodeURIComponent(taskId)}` : '/lavoro';
+    }
     if (pathname === '/editorial-plan') {
         const client = q.get('client') || q.get('clientId');
         return client ? `/contenuti?cliente=${encodeURIComponent(client)}` : '/contenuti';
