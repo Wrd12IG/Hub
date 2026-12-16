@@ -73,3 +73,20 @@ describe('rejectionOf', () => {
         expect(rejectionOf({ status: 'Approvato', rejectionReason: 'x' })).toBeNull();
     });
 });
+
+describe('cronologia dei rifiuti', () => {
+    it('ogni rifiuto si aggiunge con chi e quando; si leggono dal più recente', async () => {
+        const { rejectionHistory } = await import('@/lib/task-decisions');
+        const first = rejectionUpdate({}, 'colori sbagliati', undefined, { id: 'u1', name: 'Giada' }, new Date('2026-12-10T09:00:00Z'));
+        const second = rejectionUpdate({ rejections: first.rejections }, 'manca il logo', undefined, { id: 'u2' }, new Date('2026-12-12T09:00:00Z'));
+        expect(second.rejections).toHaveLength(2);
+        const h = rejectionHistory({ rejections: second.rejections, rejectionReason: 'manca il logo' });
+        expect(h.map((r) => r.reason)).toEqual(['manca il logo', 'colori sbagliati']);
+        expect(h[1]).toMatchObject({ byName: 'Giada', at: '2026-12-10T09:00:00.000Z' });
+    });
+    it('i task rifiutati prima della cronologia mostrano l\'ultimo motivo senza data', async () => {
+        const { rejectionHistory } = await import('@/lib/task-decisions');
+        expect(rejectionHistory({ rejectionReason: 'vecchio motivo' })).toEqual([{ reason: 'vecchio motivo', at: null }]);
+        expect(rejectionHistory({})).toEqual([]);
+    });
+});

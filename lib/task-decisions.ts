@@ -5,7 +5,7 @@
  * eliminare) e come si prepara l'aggiornamento. Logica pura: la UI è components/task-detail-drawer.tsx, la scrittura è
  * updateTask/deleteTask di lib/actions.ts. Le regole sono le stesse dell'elenco classico (tasks-content.tsx).
  */
-import type { Attachment, Task } from './data';
+import type { Attachment, Task, TaskRejection } from './data';
 
 export type TaskDecision = 'send-approval' | 'send-client' | 'approve' | 'reject' | 'delete';
 
@@ -71,7 +71,7 @@ export function approvalAttachment(url: string, filename: string | undefined, us
 }
 
 /** L'aggiornamento di un rifiuto: torna in Da Fare, perde gli allegati di approvazione, conta la rilavorazione. */
-export function rejectionUpdate(task: Pick<Task, 'attachments' | 'reworkCount'>, reason: string, newDueDate?: string): Partial<Task> {
+export function rejectionUpdate(task: Pick<Task, 'attachments' | 'reworkCount' | 'rejections'>, reason: string, newDueDate?: string, by?: { id: string; name?: string }, now: Date = new Date()): Partial<Task> {
     const update: Partial<Task> = {
         status: 'Da Fare',
         rejectionReason: reason.trim(),
@@ -79,7 +79,20 @@ export function rejectionUpdate(task: Pick<Task, 'attachments' | 'reworkCount'>,
         reworkCount: (task.reworkCount ?? 0) + 1,
     };
     if (newDueDate) update.dueDate = newDueDate;
+    // La cronologia dei rifiuti: si aggiunge, non si sovrascrive
+    if (by) update.rejections = [...(task.rejections ?? []), { reason: reason.trim(), at: now.toISOString(), byUserId: by.id, ...(by.name ? { byName: by.name } : {}) }];
     return update;
+}
+
+/**
+ * I rifiuti del task, dal più recente. I task rifiutati prima che esistesse la cronologia hanno solo l'ultimo motivo
+ * (`rejectionReason`): compare come unica voce, senza data.
+ */
+export function rejectionHistory(task: Pick<Task, 'rejections' | 'rejectionReason'>): Array<Omit<TaskRejection, 'at'> & { at: string | null }> {
+    const list = (task.rejections ?? []).filter((r) => r && r.reason);
+    if (list.length) return [...list].sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    const legacy = (task.rejectionReason ?? '').trim();
+    return legacy ? [{ reason: legacy, at: null }] : [];
 }
 
 export const DECISION_LABEL: Record<TaskDecision, string> = {

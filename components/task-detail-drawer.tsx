@@ -13,6 +13,7 @@ import { dueLabel, waitingDays } from '@/lib/oggi';
 import { isWaitingOnClient } from '@/lib/task-model';
 import { isLate } from '@/lib/lavoro';
 import { cn, getInitials, getUserAvatar } from '@/lib/utils';
+import { rejectionHistory } from '@/lib/task-decisions';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { toast } from 'sonner';
 import { taskPeople } from '@/lib/task-people';
@@ -49,6 +50,7 @@ export function TaskDetailDrawer({ taskId, onClose }: { taskId: string | null; o
     // Task aperto da un link vecchio (chiuso da più di 90 giorni, non tra quelli caricati di base): si carica lo storico
     useEffect(() => { if (taskId && !task && !isLoadingWorkData) requestTaskHistory(); }, [taskId, task, isLoadingWorkData, requestTaskHistory]);
     const usersById = useMemo(() => Object.fromEntries(users.map((u) => [u.id, u])), [users]);
+    const rifiuti = task ? rejectionHistory(task) : [];
     const now = useMemo(() => new Date(), [taskId]); // eslint-disable-line react-hooks/exhaustive-deps -- «adesso» basta che sia quello dell'apertura
 
     if (!task) return <Dialog open={!!taskId} onOpenChange={(o) => !o && onClose()}><DialogContent><DialogTitle>Task</DialogTitle><p className="pt-2 text-sm text-[#5A5850]">Task non trovato.</p></DialogContent></Dialog>;
@@ -178,10 +180,23 @@ export function TaskDetailDrawer({ taskId, onClose }: { taskId: string | null; o
                                 />
                             </section>
                         )}
-                        {task.rejectionReason && (
-                            <section className="rounded-xl border border-[#E8B4A6] bg-[#FBEFEC] p-4">
-                                <span className="text-sm font-semibold text-[#C4442A]">Motivo del rifiuto</span>
-                                <p className="mt-1 text-sm leading-relaxed text-[#3F3D38]">{task.rejectionReason}</p>
+                        {rifiuti.length > 0 && (
+                            <section aria-label="Rifiuti" className="rounded-xl border border-[#E8B4A6] bg-[#FBEFEC] p-4">
+                                <span className="text-sm font-semibold text-[#C4442A]">
+                                    {rifiuti.length === 1 ? 'Motivo del rifiuto' : `Rifiutato ${rifiuti.length} volte`}
+                                </span>
+                                <ol className="mt-2 flex flex-col gap-2.5">
+                                    {rifiuti.map((r, i) => (
+                                        <li key={i} className={cn('flex flex-col gap-0.5', i > 0 && 'border-t border-[#F0CFC6] pt-2.5')}>
+                                            <span className="text-xs font-semibold text-[#8A3B2A]">
+                                                {i === 0 && rifiuti.length > 1 ? 'Ultimo · ' : ''}
+                                                {r.at ? new Date(r.at).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'data non registrata'}
+                                                {r.byClient ? ' · dal cliente' : (r.byName || (r.byUserId && usersById[r.byUserId]?.name)) ? ` · ${r.byName || usersById[r.byUserId!]?.name}` : ''}
+                                            </span>
+                                            <p className={cn('whitespace-pre-wrap text-sm leading-relaxed', i === 0 ? 'text-[#3F3D38]' : 'text-[#5A5850]')}>{r.reason}</p>
+                                        </li>
+                                    ))}
+                                </ol>
                             </section>
                         )}
 
