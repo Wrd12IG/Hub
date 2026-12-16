@@ -15,6 +15,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Client, Department, Team, User, ActivityType, BriefService, BriefServiceCategory, CalendarActivityPreset } from '@/lib/data';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { getUserAvatar, getInitials } from '@/lib/utils';
+import { ALL_PAGE_ITEMS, isLockedOn, has, type EditableRole, type Permissions } from '@/lib/admin-permissions-model';
 
 type ModalState = 'user' | 'client' | 'department' | 'team' | 'activity' | 'service' | 'calendar_preset' | 'edit-user' | 'edit-client' | 'edit-department' | 'edit-team' | 'edit-activity' | 'edit-service' | 'edit-calendar_preset' | null;
 
@@ -37,9 +38,27 @@ interface AdminFormProps {
     canViewFinancials?: boolean;
     handleFormSubmit: (event: React.FormEvent<HTMLFormElement>) => void;
     handleCloseModal: () => void;
+    /** I permessi salvati per ruolo: il modulo persona mostra cosa vedrà con il ruolo scelto. */
+    rolePermissions?: Permissions;
+    onGoToPermissions?: () => void;
 }
 
-export default function AdminForm({ modalOpen, editingUser, editingClient, editingDepartment, editingTeam, editingActivity, editingService, editingCalendarPreset, departments, teams, users, clients, briefServiceCategories, activityTypes, canViewFinancials = false, handleFormSubmit, handleCloseModal }: AdminFormProps) {
+/** Cosa vede chi ha quel ruolo: i permessi valgono per ruolo, non si spuntano persona per persona. */
+function RolePreview({ role, permissions, onGoToPermissions }: { role: string; permissions?: Permissions; onGoToPermissions?: () => void }) {
+    if (!role || role === 'Cliente') return null;
+    const pages = role === 'Amministratore' ? ALL_PAGE_ITEMS : ALL_PAGE_ITEMS.filter((i) => isLockedOn(role as EditableRole, i.key) || has(permissions ?? {}, role, i.key));
+    return (
+        <div className="rounded-lg border bg-muted/40 p-3 text-sm">
+            <p><b>Con il ruolo {role} vedrà {pages.length} pagine</b>{pages.length ? `: ${pages.map((p) => p.label).join(', ')}.` : '.'}</p>
+            <p className="mt-1 text-muted-foreground">
+                Non serve spuntare nulla per lei/lui: prende i permessi del ruolo.
+                {role !== 'Amministratore' && onGoToPermissions && <> Per cambiarli per tutto il ruolo: <button type="button" onClick={onGoToPermissions} className="font-semibold text-foreground underline underline-offset-2">Permessi</button>.</>}
+            </p>
+        </div>
+    );
+}
+
+export default function AdminForm({ modalOpen, editingUser, editingClient, editingDepartment, editingTeam, editingActivity, editingService, editingCalendarPreset, departments, teams, users, clients, briefServiceCategories, activityTypes, canViewFinancials = false, handleFormSubmit, handleCloseModal, rolePermissions, onGoToPermissions }: AdminFormProps) {
     const isEdit = modalOpen?.startsWith('edit-') || false;
     const [selectedRole, setSelectedRole] = React.useState(editingUser?.role || '');
     const [avatarUrl, setAvatarUrl] = React.useState(editingUser?.avatar || '');
@@ -64,6 +83,7 @@ export default function AdminForm({ modalOpen, editingUser, editingClient, editi
                         <div><Label htmlFor="phone">Telefono</Label><Input id="phone" name="phone" defaultValue={editingUser?.phone} /></div>
                         <div><Label htmlFor="role">Ruolo</Label><Select name="role" value={selectedRole} onValueChange={setSelectedRole}><SelectTrigger><SelectValue placeholder="Seleziona un ruolo" /></SelectTrigger><SelectContent><SelectItem value="Amministratore">Amministratore</SelectItem><SelectItem value="Project Manager">Project Manager</SelectItem><SelectItem value="Collaboratore">Collaboratore</SelectItem><SelectItem value="Cliente">Cliente</SelectItem></SelectContent></Select></div>
                     </div>
+                    <RolePreview role={selectedRole} permissions={rolePermissions} onGoToPermissions={onGoToPermissions} />
                     {selectedRole && selectedRole !== 'Cliente' && (
                         <div>
                             <Label htmlFor="mansione">Mansione</Label>

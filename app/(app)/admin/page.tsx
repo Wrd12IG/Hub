@@ -1505,6 +1505,8 @@ function AdminPageContent() {
                     <Suspense fallback={<AdminFormSkeleton />}>
                         <AdminForm
                             modalOpen={modalOpen}
+                            rolePermissions={initialPermissions}
+                            onGoToPermissions={() => { handleCloseModal(); setActiveTab('permissions'); }}
                             editingUser={editingUser}
                             editingClient={editingClient}
                             editingDepartment={editingDepartment}
