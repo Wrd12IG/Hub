@@ -127,6 +127,8 @@ export function AreaClienteRisultati({ clientId, clientName }: { clientId: strin
                 </div>
             </header>
 
+            {isDealer && <CaricaLead clientId={clientId} />}
+
             <section className="flex flex-col gap-3">
                 <h2 className="text-base font-semibold text-[#0F0F0D]">In sintesi</h2>
                 {report.loading && !report.platforms ? (
@@ -145,8 +147,6 @@ export function AreaClienteRisultati({ clientId, clientName }: { clientId: strin
                 </div>
                 <PlatformPanels clientId={clientId} platforms={PIATTAFORME} report={report} days={days} forClient />
             </section>
-
-            {isDealer && <CaricaLead clientId={clientId} />}
 
             <footer className={cn(card, 'flex flex-wrap items-center justify-between gap-3 p-5')}>
                 <p className="text-sm text-[#5A5850]">Ti serve qualcosa di nuovo? Un video, una promo, una pagina del sito…</p>
