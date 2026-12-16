@@ -121,7 +121,7 @@ export default function CruscottoPage() {
                 <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
                     <Tile label="Clienti da guardare" value={data ? String(data.watch.length) : '…'} sub={data ? 'numeri fuori dal solito o fonti ferme' : ''} href="#da-guardare" />
                     <Tile label="Approvazioni ferme" value={data ? String(pendingPosts) : '…'} sub={data ? (pendingPosts ? `post fermi da ${data.pending.clients} ${data.pending.clients === 1 ? 'cliente' : 'clienti'}` : 'nessun post fermo') : ''} href="#fermi" />
-                    <Tile label="Scadenze" value={isLoadingWorkData ? '…' : String(due.overdue + due.today)} sub={isLoadingWorkData ? '' : `${due.overdue} ${due.overdue === 1 ? 'scaduta' : 'scadute'}, ${due.today} oggi`} href="/tasks" />
+                    <Tile label="Scadenze" value={isLoadingWorkData ? '…' : String(due.overdue + due.today)} sub={isLoadingWorkData ? '' : `${due.overdue} ${due.overdue === 1 ? 'scaduta' : 'scadute'}, ${due.today} oggi`} href="/lavoro" />
                     <Tile label="Fonti dati ferme" value={data ? String(failingSources) : '…'} sub={data ? (failingSources ? data.sources.filter((s) => s.failing).map((s) => s.label).join(', ') : 'tutte rispondono') : ''} href="#fonti" />
                 </div>
             </header>
@@ -216,7 +216,7 @@ export default function CruscottoPage() {
                     <section aria-label="La squadra oggi" className={cn(card, 'px-5 py-4')}>
                         <div className="mb-1 flex items-baseline justify-between">
                             <h2 className="text-base font-semibold">La squadra oggi</h2>
-                            <Link href="/tasks" className={link}>Lavoro</Link>
+                            <Link href="/lavoro" className={link}>Lavoro</Link>
                         </div>
                         {loads
                             .filter((l) => l.overdue + l.today + l.week + l.waitingClient > 0)
@@ -272,7 +272,7 @@ export default function CruscottoPage() {
                                 </Link>
                             );
                         })}
-                        {stuckTasks.length > 5 && <Link href="/tasks" className={cn(link, 'text-xs')}>e altri {stuckTasks.length - 5}: tutti in Lavoro</Link>}
+                        {stuckTasks.length > 5 && <Link href="/lavoro" className={cn(link, 'text-xs')}>e altri {stuckTasks.length - 5}: tutti in Lavoro</Link>}
                     </section>
 
                     {/* ───── Post fermi ───── */}

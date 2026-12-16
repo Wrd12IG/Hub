@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 
 /*
  * Le sezioni dell'area Lavoro nella nuova interfaccia: lavagna, calendario (con le attività), calendari condivisi,
- * progetti, assenze. Progetti, assenze ed elenco sono ancora le pagine classiche, dentro il nuovo contenitore.
+ * progetti, assenze. Progetti e assenze sono ancora le pagine classiche, dentro il nuovo contenitore.
  */
 const SECTIONS = [
     { href: '/lavoro', label: 'Lavagna' },
@@ -15,7 +15,6 @@ const SECTIONS = [
     { href: '/calendari', label: 'Calendari condivisi' },
     { href: '/projects', label: 'Progetti' },
     { href: '/absences', label: 'Assenze' },
-    { href: '/tasks', label: 'Elenco e Gantt' },
 ];
 
 export function LavoroNav({ className }: { className?: string }) {
