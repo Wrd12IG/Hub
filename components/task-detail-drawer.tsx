@@ -40,6 +40,18 @@ const STATUS_TONE: Record<string, string> = {
     'In Approvazione Cliente': 'bg-[#E6DDFA] text-[#7B4FE0]', 'Approvato': 'bg-[#E3F4EA] text-[#1F8A5B]', 'Annullato': 'bg-[#ECE9E1] text-[#5A5850]',
 };
 
+/** Un motivo lungo (es. la risposta del cliente incollata) si legge chiuso a 6 righe, con «Leggi tutto». */
+function MotivoLungo({ testo }: { testo: string }) {
+    const [aperto, setAperto] = useState(false);
+    const lungo = testo.length > 400 || testo.split('\n').length > 7;
+    return (
+        <div>
+            <p className={cn('whitespace-pre-wrap text-sm leading-relaxed text-[#3F3D38]', lungo && !aperto && 'line-clamp-6')}>{testo}</p>
+            {lungo && <button type="button" onClick={() => setAperto((v) => !v)} className="mt-1 text-[13px] font-semibold text-[#C4442A] hover:underline">{aperto ? 'Riduci' : 'Leggi tutto'}</button>}
+        </div>
+    );
+}
+
 export function TaskDetailDrawer({ taskId, onClose }: { taskId: string | null; onClose: () => void }) {
     const { tasksById, users, clientsById, projectsById, activityTypes, currentUser, startTimer, stopTimer, isTimerRunning, refetchData, isLoadingWorkData, requestTaskHistory } = useLayoutData();
     const [editing, setEditing] = useState(false);
@@ -180,25 +192,32 @@ export function TaskDetailDrawer({ taskId, onClose }: { taskId: string | null; o
                                 />
                             </section>
                         )}
-                        {rifiuti.length > 0 && (
-                            <section aria-label="Rifiuti" className="rounded-xl border border-[#E8B4A6] bg-[#FBEFEC] p-4">
-                                <span className="text-sm font-semibold text-[#C4442A]">
-                                    {rifiuti.length === 1 ? 'Motivo del rifiuto' : `Rifiutato ${rifiuti.length} volte`}
-                                </span>
-                                <ol className="mt-2 flex flex-col gap-2.5">
-                                    {rifiuti.map((r, i) => (
-                                        <li key={i} className={cn('flex flex-col gap-0.5', i > 0 && 'border-t border-[#F0CFC6] pt-2.5')}>
-                                            <span className="text-xs font-semibold text-[#8A3B2A]">
-                                                {i === 0 && rifiuti.length > 1 ? 'Ultimo · ' : ''}
-                                                {r.at ? new Date(r.at).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'data non registrata'}
-                                                {r.byClient ? ' · dal cliente' : (r.byName || (r.byUserId && usersById[r.byUserId]?.name)) ? ` · ${r.byName || usersById[r.byUserId!]?.name}` : ''}
-                                            </span>
-                                            <p className={cn('whitespace-pre-wrap text-sm leading-relaxed', i === 0 ? 'text-[#3F3D38]' : 'text-[#5A5850]')}>{r.reason}</p>
-                                        </li>
-                                    ))}
-                                </ol>
-                            </section>
-                        )}
+                        {rifiuti.length > 0 && (() => {
+                            // Quante volte è stato rifiutato davvero: la cronologia c'è solo dal 16 dicembre 2026, prima si teneva l'ultimo motivo
+                            const volte = Math.max(rifiuti.length, task.reworkCount ?? 0);
+                            const persi = volte - rifiuti.filter((r) => r.at).length - (rifiuti.some((r) => !r.at) ? 1 : 0);
+                            return (
+                                <section aria-label="Rifiuti" className="rounded-xl border border-[#E8B4A6] bg-[#FBEFEC] p-4">
+                                    <p className="text-sm font-semibold text-[#C4442A]">{volte === 1 ? 'Rifiutato 1 volta' : `Rifiutato ${volte} volte`}</p>
+                                    <ol className="mt-2 flex flex-col gap-3">
+                                        {rifiuti.map((r, i) => {
+                                            const chi = r.byClient ? 'dal cliente' : r.byName || (r.byUserId ? usersById[r.byUserId]?.name : '') || '';
+                                            const quando = r.at ? new Date(r.at).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+                                            return (
+                                                <li key={i} className={cn('flex flex-col gap-1', i > 0 && 'border-t border-[#F0CFC6] pt-3')}>
+                                                    <p className="text-[13px] font-semibold text-[#0F0F0D]">
+                                                        {i === 0 ? 'Ultimo motivo' : `Motivo precedente`}
+                                                        {(quando || chi) && <span className="font-normal text-[#8A3B2A]"> · {[quando, chi].filter(Boolean).join(' · ')}</span>}
+                                                    </p>
+                                                    <MotivoLungo testo={r.reason} />
+                                                </li>
+                                            );
+                                        })}
+                                    </ol>
+                                    {persi > 0 && <p className="mt-3 text-xs text-[#8A3B2A]">{persi === 1 ? 'Del rifiuto precedente' : `Dei ${persi} rifiuti precedenti`} non è rimasto il motivo: l'Hub tiene la cronologia completa solo da adesso.</p>}
+                                </section>
+                            );
+                        })()}
 
                         {/* allegati */}
                         {task.attachments && task.attachments.length > 0 && (
