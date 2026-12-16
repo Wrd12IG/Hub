@@ -57,7 +57,8 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
         const approva = body.action === 'approva';
         await ref.update(approva
             ? { status: 'Approvato', statusChangedAt: now, updatedAt: now, approvals: [...(task.approvals ?? []), { userId: auth.user!.uid, timestamp: now, notes: 'Approvato dal cliente' }] }
-            : { status: 'In Lavorazione', statusChangedAt: now, updatedAt: now, rejectionReason: note, reworkCount: (task.reworkCount ?? 0) + 1 });
+            : { status: 'In Lavorazione', statusChangedAt: now, updatedAt: now, rejectionReason: note, reworkCount: (task.reworkCount ?? 0) + 1,
+                rejections: [...(task.rejections ?? []), { reason: note, at: now, byUserId: auth.user!.uid, byClient: true }] });
 
         // Chi ci lavora lo sa subito
         const people = [task.assignedUserId, ...(task.assignedUserIds ?? [])].filter(Boolean) as string[];

@@ -160,6 +160,16 @@ export interface TaskApproval {
     notes?: string;
 }
 
+/** Un rifiuto del task: chi, quando e perché (la cronologia resta anche dopo l'approvazione). */
+export interface TaskRejection {
+    reason: string;
+    at: string;
+    byUserId?: string;
+    byName?: string;
+    /** Modifiche chieste dal cliente dall'area cliente (consegne). */
+    byClient?: boolean;
+}
+
 export interface Task {
     id: string;
     title: string;
@@ -184,6 +194,8 @@ export interface Task {
     requiresTwoStepApproval?: boolean;
     skipAttachmentOnApproval?: boolean;
     rejectionReason?: string;
+    /** Tutti i rifiuti, dal primo all'ultimo (lib/task-decisions.ts). `rejectionReason` resta l'ultimo motivo. */
+    rejections?: TaskRejection[];
     reworkCount?: number;  // Numero di volte che il task è stato rifiutato e rimandato in lavorazione
     cancelledAt?: string;  // Data di annullamento del task
     /** Da quando il task è nello stato attuale (si scrive a ogni cambio di stato). Serve a sapere da quanto aspetta il cliente. */

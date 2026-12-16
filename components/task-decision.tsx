@@ -84,7 +84,7 @@ export function useTaskDecision(onDone?: (task: Task, decision: TaskDecision) =>
                 toast.success('Approvato', { description: task.title });
             } else if (decision === 'reject') {
                 if (!form.reason.trim()) { toast.error('Scrivi il motivo: chi ci lavora deve sapere cosa cambiare.'); setBusy(false); return; }
-                await updateTask(task.id, rejectionUpdate(task, form.reason, form.newDueDate || undefined), currentUser.id, canApprove, form.sendEmail);
+                await updateTask(task.id, rejectionUpdate(task, form.reason, form.newDueDate || undefined, { id: currentUser.id, name: currentUser.name }), currentUser.id, canApprove, form.sendEmail);
                 playSound('task_rejected');
                 toast.warning('Rifiutato: torna in Da Fare', { description: task.title });
             } else if (decision === 'delete') {
