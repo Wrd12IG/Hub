@@ -10,6 +10,8 @@ import { PlatformPanels } from '@/components/platform-panels';
 import { Spiega } from '@/components/spiega';
 import { canaliCliente, formatNumero, mesiCommento, variazione, type Canale, type Numero } from '@/lib/area-cliente';
 import { monthLabel } from '@/lib/monthly-comment';
+import { useLayoutData } from '@/app/(app)/layout-context';
+import { CaricaLead } from '@/components/area-cliente/carica-lead';
 import type { PlatformKey } from '@/lib/report-metrics';
 import { cn } from '@/lib/utils';
 
@@ -101,6 +103,9 @@ export function AreaClienteRisultati({ clientId, clientName }: { clientId: strin
     const [days, setDays] = useState<number>(30);
     const report = useMarketingReport(clientId, days, 'prev_period', true);
     const canali = canaliCliente(report.platforms);
+    // Concessionari: il CSV dei lead del gestionale lo può caricare il cliente stesso
+    const { clientsById } = useLayoutData();
+    const isDealer = (clientsById[clientId] as { kpiProfile?: string } | undefined)?.kpiProfile === 'auto';
 
     return (
         <div className="mx-auto flex w-full max-w-[1520px] flex-col gap-6 px-4 py-6 sm:px-8 sm:py-8 xl:px-12">
@@ -140,6 +145,8 @@ export function AreaClienteRisultati({ clientId, clientName }: { clientId: strin
                 </div>
                 <PlatformPanels clientId={clientId} platforms={PIATTAFORME} report={report} days={days} forClient />
             </section>
+
+            {isDealer && <CaricaLead clientId={clientId} />}
 
             <footer className={cn(card, 'flex flex-wrap items-center justify-between gap-3 p-5')}>
                 <p className="text-sm text-[#5A5850]">Ti serve qualcosa di nuovo? Un video, una promo, una pagina del sito…</p>
