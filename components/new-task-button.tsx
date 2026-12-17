@@ -19,7 +19,7 @@ const TaskForm = dynamic(() => import('@/components/task-form'), {
  * Si usa in Lavagna, Oggi e Calendario; cambia solo l'aspetto del bottone.
  */
 /** La sola finestra del nuovo task, aperta da fuori (es. il pallino delle azioni veloci). */
-export function NewTaskDialog({ open, onClose, defaultClientId }: { open: boolean; onClose: () => void; defaultClientId?: string }) {
+export function NewTaskDialog({ open, onClose, defaultClientId, initialDate }: { open: boolean; onClose: () => void; defaultClientId?: string; /** Scadenza già impostata (es. il giorno cliccato nel Calendario). */ initialDate?: Date }) {
     const { refetchData } = useLayoutData();
     const { toast } = useToast();
     if (!open) return null;
@@ -29,6 +29,7 @@ export function NewTaskDialog({ open, onClose, defaultClientId }: { open: boolea
                 <DialogTitle>Nuovo task</DialogTitle>
                 <TaskForm
                     defaultClientId={defaultClientId}
+                    initialDate={initialDate}
                     onSuccess={() => { onClose(); void refetchData('tasks'); toast({ title: 'Task creato' }); }}
                     onCancel={onClose}
                 />
