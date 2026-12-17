@@ -13,6 +13,7 @@ import { cn, getInitials, getUserAvatar } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ClientMark } from '@/components/client-mark';
 import { NuovoClienteDialog } from '@/components/nuovo-cliente-dialog';
+import { ClientiNav } from '@/components/clienti-nav';
 
 /*
  * Clienti: una riga per cliente, dal mockup «Area staff · Clienti». Chi è, cosa è collegato, come va, cosa serve
@@ -102,6 +103,7 @@ export default function ClientiPage() {
                         {loading ? 'Sto leggendo fonti e andamento…' : needing ? `${needing} ${needing === 1 ? 'ha' : 'hanno'} qualcosa in sospeso: sono in cima.` : 'Nessuno ha qualcosa in sospeso.'}
                         {data ? ` Andamento dalle fotografie di ${data.monthLabel.toLowerCase()}.` : ''}
                     </p>
+                    <ClientiNav className="mt-1.5" />
                 </div>
                 <div className="flex items-center gap-2">
                     <label className="relative">

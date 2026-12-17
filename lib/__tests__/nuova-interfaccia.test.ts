@@ -53,7 +53,7 @@ describe('areaOf', () => {
         expect(areaOf('/calendario')).toBe('lavoro');
         expect(areaOf('/import-editorial')).toBe('contenuti');
         expect(areaOf('/site-monitor')).toBe('report');
-        expect(areaOf('/admin/recurring-tasks')).toBe('admin');
+        expect(areaOf('/admin/recurring-tasks')).toBe('lavoro');
         expect(areaOf('/login')).toBeNull();
     });
 });
@@ -64,6 +64,10 @@ describe('visibleAreas', () => {
         const some = visibleAreas({ isAdmin: false, permissions: ['/tasks', '/editorial-plan', '/clients'] }).map((a) => a.id);
         expect(some).toEqual(['cruscotto', 'oggi', 'clienti', 'lavoro', 'contenuti', 'formati']);
         expect(visibleAreas({ isAdmin: false, permissions: [] }).map((a) => a.id)).toEqual(['cruscotto', 'oggi', 'formati']);
+        // Ricerca clienti: solo amministratori, anche se il ruolo avesse il permesso della pagina
+        expect(visibleAreas({ isAdmin: false, permissions: ['/outreach'] }).some((a) => a.id === 'ricerca')).toBe(false);
+        expect(visibleAreas({ isAdmin: true, permissions: [] }).some((a) => a.id === 'ricerca')).toBe(true);
+        expect(areaOf('/admin/recurring-tasks')).toBe('lavoro');
     });
 });
 
