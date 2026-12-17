@@ -45,6 +45,7 @@ const ICONS: Record<Area['id'], React.ReactNode> = {
     clienti: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5" /><circle cx="17" cy="9" r="3" /><path d="M16 14.5c3 0 5.5 1.8 5.5 5" /></>,
     lavoro: <><path d="M9 11l2 2 4-4" /><rect x="3" y="4" width="18" height="16" rx="3" /></>,
     contenuti: <><rect x="3" y="4" width="18" height="17" rx="3" /><path d="M3 9h18M8 2v4M16 2v4" /></>,
+    formati: <><rect x="3" y="3" width="18" height="18" rx="3" /><path d="M3 9h6v12M9 9h12" /></>,
     report: <><path d="M4 19V11M10 19V5M16 19v-8M22 19H2" /></>,
     siti: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9s1.3-6.3 3.8-9z" /></>,
     admin: <><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" /></>,

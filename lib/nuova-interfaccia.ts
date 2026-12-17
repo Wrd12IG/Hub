@@ -38,7 +38,7 @@ export function paginaNuovaPer(pathname: string, search = ''): string | null {
 }
 
 /** Le pagine che hanno SOLO la nuova interfaccia, a prescindere dall'interruttore: sono nate dentro di lei. */
-const ALWAYS_NEW = ['/cruscotto', '/oggi', '/clienti', '/lavoro', '/contenuti', '/calendar', '/calendario', '/calendari', '/projects', '/absences', '/briefs'];
+const ALWAYS_NEW = ['/cruscotto', '/oggi', '/clienti', '/lavoro', '/contenuti', '/formati', '/calendar', '/calendario', '/calendari', '/projects', '/absences', '/briefs'];
 
 /** Le pagine che restano sempre classiche: l'area del cliente non è dello staff. */
 const NEVER_NEW_PREFIX = ['/clients/'];
@@ -128,7 +128,7 @@ export function calendarLinkRedirect(search: URLSearchParams, opts: { switchOn: 
 }
 
 export interface Area {
-    id: 'cruscotto' | 'oggi' | 'clienti' | 'lavoro' | 'contenuti' | 'report' | 'siti' | 'admin';
+    id: 'cruscotto' | 'oggi' | 'clienti' | 'lavoro' | 'contenuti' | 'formati' | 'report' | 'siti' | 'admin';
     label: string;
     href: string;
     /** Altri indirizzi che appartengono all'area (per evidenziarla). */
@@ -148,6 +148,7 @@ export const AREAS: Area[] = [
     { id: 'clienti', label: 'Clienti', href: '/clienti', also: ['/clients', '/briefs'], tone: 'neutral', permission: '/clienti' },
     { id: 'lavoro', label: 'Lavoro', href: '/lavoro', also: ['/tasks', '/projects', '/calendar', '/calendario', '/calendari', '/absences'], tone: 'amber', permission: '/lavoro' },
     { id: 'contenuti', label: 'Contenuti', href: '/contenuti', also: ['/editorial-plan', '/import-editorial', '/social-strategies', '/documents', '/assets'], tone: 'blue', permission: '/editorial-plan' },
+    { id: 'formati', label: 'Formati', href: '/formati', also: [], tone: 'blue' }, // per tutto lo staff: misure social e dei siti clienti
     { id: 'report', label: 'Report', href: '/reports', also: ['/site-monitor', '/outreach', '/analytics', '/andamento-clienti', '/kpi-profili', '/kpi-concessionari', '/admin/report-mensile'], tone: 'violet', permission: '/reports' }, // tutte le pagine della barra dei Report (lib/report-nav.ts)
     { id: 'siti', label: 'Siti', href: '/siti', also: ['/site-monitor'], tone: 'violet', personal: true },
     { id: 'admin', label: 'Admin', href: '/admin', also: ['/admin/'], tone: 'neutral', permission: '/admin' },
