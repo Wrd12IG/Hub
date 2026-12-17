@@ -21,6 +21,8 @@ import { cn, getInitials, getUserAvatar } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { NotificationCenter } from '@/components/notification-center';
 import { LavoroNav } from '@/components/lavoro-nav';
+import { ContenutiNav } from '@/components/contenuti-nav';
+import { ClientiNav } from '@/components/clienti-nav';
 
 /*
  * La nuova interfaccia dello staff: sidebar scura a sei aree (+ Cruscotto in testa) e tema «carta» a destra.
@@ -268,7 +270,9 @@ export function StaffShell({ children, switchOn, onSwitch }: { children: React.R
 
             <main data-paper-main className={cn('min-w-0 flex-1 bg-[#F3F1EA]', !(['/cruscotto', '/oggi', '/clienti', '/lavoro', '/contenuti', '/calendario', '/calendari', '/briefs', '/chat', '/whatsapp'].includes(pathname) || pathname.startsWith('/clienti/')) && 'p-6 pb-24')}>
                 {/* Le pagine classiche dell'area Lavoro (Progetti, Assenze, Elenco) non hanno il menu delle sezioni: glielo mette il contenitore */}
-                {['/projects', '/absences', '/tasks'].some((p) => pathname === p || pathname.startsWith(`${p}/`)) && <LavoroNav className="mb-4" />}
+                {['/projects', '/absences', '/tasks', '/admin/recurring-tasks', '/admin/recurring-projects'].some((p) => pathname === p || pathname.startsWith(`${p}/`)) && <LavoroNav className="mb-4" />}
+                {['/documents', '/assets'].some((p) => pathname === p || pathname.startsWith(`${p}/`)) && <ContenutiNav className="mb-4" />}
+                {pathname === '/briefs' && <ClientiNav className="px-6 pt-6" />}
                 {hidesReports(currentUser) && isReportPath(pathname)
                     ? <div className="p-8 text-sm text-[#5A5850]">I report dei clienti non sono nel tuo spazio. <Link href="/oggi" className="font-semibold text-[#8A6A00] hover:underline">Torna a Oggi</Link></div>
                     : hidesTimeReport(currentUser) && (pathname === '/reports' || pathname.startsWith('/reports/'))

@@ -6,7 +6,7 @@ describe('reportTabs', () => {
         expect(reportTabs({ isAdmin: false, canViewFinancials: false, isAccount: true }).map((t) => t.key)).toEqual(['andamento', 'profili', 'kpi']);
     });
     it('l\'amministratore le vede tutte', () => {
-        expect(reportTabs({ isAdmin: true, canViewFinancials: true }).map((t) => t.key)).toEqual(['tempo', 'analisi', 'andamento', 'profili', 'kpi', 'mail']);
+        expect(reportTabs({ isAdmin: true, canViewFinancials: true }).map((t) => t.key)).toEqual(['tempo', 'analisi', 'andamento', 'profili', 'kpi', 'mail', 'siti']);
     });
     it('chi non è amministratore e non vede i dati economici ha solo «Ore e team»', () => {
         expect(reportTabs({ isAdmin: false, canViewFinancials: false }).map((t) => t.key)).toEqual(['tempo']);
@@ -35,7 +35,7 @@ describe('activeReportTab', () => {
     it('gli indirizzi della sezione coincidono con le schede', () => {
         expect(REPORT_SECTION_HREFS).toContain('/analytics');
         expect(REPORT_SECTION_HREFS).toContain('/kpi-profili');
-        expect(REPORT_SECTION_HREFS).toHaveLength(6);
+        expect(REPORT_SECTION_HREFS).toHaveLength(7);
     });
 });
 

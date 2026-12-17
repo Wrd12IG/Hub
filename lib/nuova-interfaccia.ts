@@ -139,6 +139,8 @@ export interface Area {
     permission?: string;
     /** Sezione solo per alcune persone (lib/siti.ts): non esce da visibleAreas, la aggiunge la shell a chi può vederla. */
     personal?: boolean;
+    /** Solo per gli amministratori, qualunque permesso abbia il ruolo. */
+    adminOnly?: boolean;
 }
 
 /** Le sei aree della nuova sidebar, più il Cruscotto in testa: ogni pagina dell'Hub di oggi ha una casa in una di queste. */
@@ -146,8 +148,8 @@ export const AREAS: Area[] = [
     { id: 'cruscotto', label: 'Cruscotto', href: '/cruscotto', also: [], tone: 'amber' }, // per tutto lo staff
     { id: 'oggi', label: 'Oggi', href: '/oggi', also: ['/dashboard', '/focus'], tone: 'amber' }, // per tutto lo staff
     { id: 'clienti', label: 'Clienti', href: '/clienti', also: ['/clients', '/briefs'], tone: 'neutral', permission: '/clienti' },
-    { id: 'ricerca', label: 'Ricerca clienti', href: '/outreach', also: [], tone: 'violet', permission: '/outreach' }, // prospezione con Sellbird: solo amministratori
-    { id: 'lavoro', label: 'Lavoro', href: '/lavoro', also: ['/tasks', '/projects', '/calendar', '/calendario', '/calendari', '/absences'], tone: 'amber', permission: '/lavoro' },
+    { id: 'ricerca', label: 'Ricerca clienti', href: '/outreach', also: [], tone: 'violet', permission: '/outreach', adminOnly: true }, // prospezione con Sellbird: solo amministratori
+    { id: 'lavoro', label: 'Lavoro', href: '/lavoro', also: ['/tasks', '/projects', '/calendar', '/calendario', '/calendari', '/absences', '/admin/recurring-tasks', '/admin/recurring-projects'], tone: 'amber', permission: '/lavoro' },
     { id: 'contenuti', label: 'Contenuti', href: '/contenuti', also: ['/editorial-plan', '/import-editorial', '/social-strategies', '/documents', '/assets'], tone: 'blue', permission: '/editorial-plan' },
     { id: 'formati', label: 'Formati', href: '/formati', also: [], tone: 'blue' }, // per tutto lo staff: misure social e dei siti clienti
     { id: 'report', label: 'Report', href: '/reports', also: ['/site-monitor', '/analytics', '/andamento-clienti', '/kpi-profili', '/kpi-concessionari', '/admin/report-mensile'], tone: 'violet', permission: '/reports' }, // tutte le pagine della barra dei Report (lib/report-nav.ts)
@@ -173,5 +175,5 @@ export function areaOf(pathname: string, areas: Area[] = AREAS.filter((a) => !a.
 /** Le aree visibili a chi ha questi permessi (un amministratore le vede tutte). */
 export function visibleAreas(opts: { isAdmin: boolean; permissions: string[] }): Area[] {
     if (opts.isAdmin) return AREAS.filter((a) => !a.personal);
-    return AREAS.filter((a) => !a.personal).filter((a) => !a.permission || opts.permissions.includes(a.permission) || a.also.some((p) => opts.permissions.includes(p)));
+    return AREAS.filter((a) => !a.personal && !a.adminOnly).filter((a) => !a.permission || opts.permissions.includes(a.permission) || a.also.some((p) => opts.permissions.includes(p)));
 }

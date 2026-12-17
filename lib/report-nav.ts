@@ -11,11 +11,12 @@
  *   KPI per profilo     → /kpi-profili: i clienti dello stesso profilo affiancati, con tutti i loro KPI (amministratori; le Account solo i loro)
  *   KPI concessionari   → /kpi-concessionari: lead e vendite dei concessionari (amministratori; le Account solo i loro)
  *   Mail mensile KPI    → /admin/report-mensile: profili, dati reali e anteprima della mail (amministratori)
+ *   Controllo siti      → /site-monitor: il vecchio «Monitor siti» (amministratori; chi ha la sezione Siti lo trova anche lì)
  *
  * Le schede nascoste non sono una protezione: le pagine e le API fanno il loro controllo. Qui si decide solo cosa mostrare.
  */
 
-export type ReportTabKey = 'tempo' | 'analisi' | 'andamento' | 'profili' | 'kpi' | 'mail';
+export type ReportTabKey = 'tempo' | 'analisi' | 'andamento' | 'profili' | 'kpi' | 'mail' | 'siti';
 
 export interface ReportTab { key: ReportTabKey; label: string; href: string }
 
@@ -26,6 +27,7 @@ const ALL_TABS: (ReportTab & { adminOnly?: boolean; needsFinancials?: boolean })
     { key: 'profili', label: 'KPI per profilo', href: '/kpi-profili', adminOnly: true },
     { key: 'kpi', label: 'KPI concessionari', href: '/kpi-concessionari', adminOnly: true },
     { key: 'mail', label: 'Mail mensile KPI', href: '/admin/report-mensile', adminOnly: true },
+    { key: 'siti', label: 'Controllo siti', href: '/site-monitor', adminOnly: true },
 ];
 
 /** Le Account vedono queste schede, sempre e solo con i clienti che seguono (lib/report-access.ts). */
