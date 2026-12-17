@@ -1,10 +1,10 @@
 'use client';
-import { NewTaskButton } from '@/components/new-task-button';
+import { NewTaskButton, NewTaskDialog } from '@/components/new-task-button';
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Copy, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useLayoutData } from '@/app/(app)/layout-context';
 import { useSharedCalendars } from '@/hooks/useSharedCalendars';
@@ -48,7 +48,11 @@ export default function CalendarioPage() {
     const [openTaskId, setOpenTaskId] = useState<string | null>(null);
     const [dayOpen, setDayOpen] = useState<string | null>(null);
     const [creating, setCreating] = useState<{ day: string; calendarId?: string } | null>(null);
+    // Clic su un giorno: si sceglie se aggiungere un task (scadenza quel giorno) o un'attività
+    const [askDay, setAskDay] = useState<string | null>(null);
+    const [taskDay, setTaskDay] = useState<string | null>(null);
     const [editing, setEditing] = useState<CalendarActivity | null>(null);
+    const [copying, setCopying] = useState<CalendarActivity | null>(null); // Duplica: il modulo precompilato, si cambia il giorno e si salva
     const [deleting, setDeleting] = useState<CalendarActivity | null>(null);
 
     useEffect(() => { const d = new Date(); setNow(d); setAnchor(d); }, []);
@@ -258,13 +262,13 @@ export default function CalendarioPage() {
                                 return (
                                     <div
                                         key={day} role="button" tabIndex={0} aria-label={`${dayLabel(day)}: ${list.length} voci`}
-                                        onClick={() => (list.length ? setDayOpen(day) : setCreating({ day }))}
-                                        onKeyDown={(e) => { if (e.key === 'Enter') (list.length ? setDayOpen(day) : setCreating({ day })); }}
+                                        onClick={() => (list.length ? setDayOpen(day) : setAskDay(day))}
+                                        onKeyDown={(e) => { if (e.key === 'Enter') (list.length ? setDayOpen(day) : setAskDay(day)); }}
                                         className={cn('group flex min-h-[128px] cursor-pointer flex-col gap-1 border-r border-[#ECE9E1] p-1.5 last:border-r-0', !inMonth && 'bg-[#FAF9F5] text-[#8C897F]', weekend && inMonth && 'bg-[#FCFBF8]', isToday && 'bg-[#FFF6D1]/50')}
                                     >
                                         <div className="flex items-center justify-between px-1">
                                             <span className={cn('inline-flex h-6 min-w-6 items-center justify-center rounded-full text-[13px] font-semibold', isToday && 'bg-[#0F0F0D] text-white')}>{Number(day.slice(-2))}</span>
-                                            <button type="button" onClick={(e) => { e.stopPropagation(); setCreating({ day }); }} aria-label={`Nuova attività il ${dayLabel(day)}`} className="invisible inline-flex h-6 w-6 items-center justify-center rounded-full text-[#5A5850] hover:bg-[#ECE9E1] group-hover:visible"><Plus className="h-3.5 w-3.5" /></button>
+                                            <button type="button" onClick={(e) => { e.stopPropagation(); setAskDay(day); }} aria-label={`Aggiungi il ${dayLabel(day)}`} className="invisible inline-flex h-6 w-6 items-center justify-center rounded-full text-[#5A5850] hover:bg-[#ECE9E1] group-hover:visible"><Plus className="h-3.5 w-3.5" /></button>
                                         </div>
                                         {list.slice(0, MAX_PER_CELL).map((it) => <span key={it.id} onClick={(e) => e.stopPropagation()}>{pill(it, true)}</span>)}
                                         {extra > 0 && <button type="button" onClick={(e) => { e.stopPropagation(); setDayOpen(day); }} className="mt-auto self-start rounded-md px-1.5 text-[12px] font-semibold text-[#8A6A00] hover:bg-[#FFF6D1]">+{extra} altr{extra === 1 ? 'a' : 'e'}</button>}
@@ -286,7 +290,7 @@ export default function CalendarioPage() {
                             <div key={day} className={cn('flex min-h-[420px] flex-col gap-2 border-r border-[#ECE9E1] p-2 last:border-r-0', i >= 5 && 'bg-[#FCFBF8]', isToday && 'bg-[#FFF6D1]/50')}>
                                 <div className="mb-1 flex items-center justify-between px-1">
                                     <span className="text-xs font-semibold text-[#5A5850]">{WEEKDAYS[i]} <span className={cn('ml-1 inline-flex h-6 min-w-6 items-center justify-center rounded-full text-[13px] text-[#0F0F0D]', isToday && 'bg-[#0F0F0D] text-white')}>{Number(day.slice(-2))}</span></span>
-                                    <button type="button" onClick={() => setCreating({ day })} aria-label={`Nuova attività il ${dayLabel(day)}`} className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[#5A5850] hover:bg-[#ECE9E1]"><Plus className="h-3.5 w-3.5" /></button>
+                                    <button type="button" onClick={() => setAskDay(day)} aria-label={`Aggiungi il ${dayLabel(day)}`} className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[#5A5850] hover:bg-[#ECE9E1]"><Plus className="h-3.5 w-3.5" /></button>
                                 </div>
                                 {list.length === 0 && <span className="px-1 text-xs text-[#8C897F]">—</span>}
                                 {list.map(weekCard)}
@@ -307,7 +311,7 @@ export default function CalendarioPage() {
                             <section key={d} className={cn(card, 'overflow-hidden')}>
                                 <div className={cn('flex items-center justify-between px-5 py-2.5 text-sm font-semibold', d === today ? 'bg-[#FFF6D1] text-[#8A6A00]' : 'bg-[#F3F1EA]')}>
                                     <span>{dayLabel(d)}{d === today ? ' · oggi' : ''}</span>
-                                    <button type="button" onClick={() => setCreating({ day: d })} className="text-xs font-semibold text-[#8A6A00] hover:underline">+ attività</button>
+                                    <button type="button" onClick={() => setAskDay(d)} className="text-xs font-semibold text-[#8A6A00] hover:underline">+ aggiungi</button>
                                 </div>
                                 <ul className="divide-y divide-[#ECE9E1] p-1">{list.map(row)}</ul>
                             </section>
@@ -322,7 +326,8 @@ export default function CalendarioPage() {
                     <DialogTitle className="text-lg font-semibold">{dayOpen ? dayLabel(dayOpen) : ''}</DialogTitle>
                     <ul className="-mx-1 max-h-[60vh] divide-y divide-[#ECE9E1] overflow-y-auto">{dayItems.map(row)}</ul>
                     <div className="flex justify-end pt-1">
-                        <button type="button" onClick={() => { const d = dayOpen!; setDayOpen(null); setCreating({ day: d }); }} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#FFD21F] px-3 text-sm font-semibold hover:bg-[#F0C30F]"><Plus className="h-4 w-4" />Nuova attività questo giorno</button>
+                        <button type="button" onClick={() => { const d = dayOpen!; setDayOpen(null); setTaskDay(d); }} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#DEDAD0] bg-white px-3 text-sm font-semibold hover:bg-[#FAF9F5]"><Plus className="h-4 w-4" />Nuovo task</button>
+                        <button type="button" onClick={() => { const d = dayOpen!; setDayOpen(null); setCreating({ day: d }); }} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#FFD21F] px-3 text-sm font-semibold hover:bg-[#F0C30F]"><Plus className="h-4 w-4" />Nuova attività</button>
                     </div>
                 </DialogContent>
             </Dialog>
@@ -340,9 +345,39 @@ export default function CalendarioPage() {
                 <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
                     <div className="flex items-center justify-between pr-6">
                         <DialogTitle>Modifica attività</DialogTitle>
-                        <button type="button" onClick={() => { setDeleting(editing); }} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#DEDAD0] px-2.5 text-xs font-semibold text-[#5A5850] hover:border-[#E8B4A6] hover:text-[#C4442A]"><Trash2 className="h-3.5 w-3.5" />Elimina</button>
+                        <div className="flex items-center gap-2">
+                            <button type="button" onClick={() => { setCopying(editing); setEditing(null); }} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#DEDAD0] px-2.5 text-xs font-semibold text-[#5A5850] hover:border-[#B8B5AC] hover:text-[#0F0F0D]"><Copy className="h-3.5 w-3.5" />Duplica</button>
+    <button type="button" onClick={() => { setDeleting(editing); }} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#DEDAD0] px-2.5 text-xs font-semibold text-[#5A5850] hover:border-[#E8B4A6] hover:text-[#C4442A]"><Trash2 className="h-3.5 w-3.5" />Elimina</button>
+                        </div>
                     </div>
                     {editing && <CalendarActivityForm key={editing.id} activity={editing} onSuccess={() => { setEditing(null); refetchData('calendarActivities'); }} onCancel={() => setEditing(null)} />}
+                </DialogContent>
+            </Dialog>
+
+            {/* clic su un giorno: task o attività? */}
+            <Dialog open={!!askDay} onOpenChange={(o) => !o && setAskDay(null)}>
+                <DialogContent className="max-w-sm">
+                    <DialogTitle className="text-lg font-semibold">{askDay ? dayLabel(askDay) : ''}</DialogTitle>
+                    <p className="-mt-1 text-sm text-[#5A5850]">Cosa vuoi aggiungere?</p>
+                    <div className="mt-2 grid grid-cols-2 gap-3">
+                        <button type="button" autoFocus onClick={() => { setTaskDay(askDay); setAskDay(null); }} className="flex flex-col items-start gap-1 rounded-xl border border-[#DEDAD0] bg-white p-4 text-left hover:border-[#B8B5AC] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#FFD21F]">
+                            <span className="text-[15px] font-semibold">Task</span>
+                            <span className="text-[13px] text-[#5A5850]">Un lavoro con scadenza in questo giorno</span>
+                        </button>
+                        <button type="button" onClick={() => { setCreating({ day: askDay! }); setAskDay(null); }} className="flex flex-col items-start gap-1 rounded-xl border border-[#DEDAD0] bg-white p-4 text-left hover:border-[#B8B5AC] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#FFD21F]">
+                            <span className="text-[15px] font-semibold">Attività</span>
+                            <span className="text-[13px] text-[#5A5850]">Un appuntamento con orario, come uno shooting</span>
+                        </button>
+                    </div>
+                </DialogContent>
+            </Dialog>
+            <NewTaskDialog open={!!taskDay} onClose={() => setTaskDay(null)} initialDate={taskDay ? new Date(`${taskDay}T12:00:00`) : undefined} />
+
+            {/* duplica attività */}
+            <Dialog open={!!copying} onOpenChange={(o) => !o && setCopying(null)}>
+                <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
+                    <DialogTitle className="sr-only">Duplica attività</DialogTitle>
+                    {copying && <CalendarActivityForm key={`copia-${copying.id}`} copyFrom={copying} onSuccess={() => { setCopying(null); refetchData('calendarActivities'); }} onCancel={() => setCopying(null)} />}
                 </DialogContent>
             </Dialog>
 

@@ -234,6 +234,8 @@ const formSchema = z
 
 interface CalendarActivityFormProps {
     activity?: CalendarActivity | null;
+    /** Duplica: il modulo parte precompilato da questa attività e al salvataggio ne crea una nuova. */
+    copyFrom?: CalendarActivity | null;
     initialDate?: Date;
     /** Calendario condiviso preselezionato (es. da «Nuova attività» nella pagina del calendario Shooting). */
     defaultCalendarId?: string;
@@ -241,7 +243,7 @@ interface CalendarActivityFormProps {
     onCancel?: () => void;
 }
 
-export function CalendarActivityForm({ activity, initialDate, defaultCalendarId, onSuccess, onCancel }: CalendarActivityFormProps) {
+export function CalendarActivityForm({ activity, copyFrom, initialDate, defaultCalendarId, onSuccess, onCancel }: CalendarActivityFormProps) {
     const { users, clients, calendarActivityPresets, refetchData, currentUser, allTasks, calendarActivities } = useLayoutData();
     const [titleFocus, setTitleFocus] = useState(false);
     // Palette personale (lib/palette.ts): quella dell'utente, con una copia locale perché il profilo arrivi anche dopo
@@ -269,24 +271,25 @@ export function CalendarActivityForm({ activity, initialDate, defaultCalendarId,
     const { toast } = useToast();
 
     // Initial values - supporta sia startTime/endTime che start/end (legacy)
-    const activityStart = activity?.startTime || activity?.start;
-    const activityEnd = activity?.endTime || activity?.end;
+    const src = activity ?? copyFrom ?? null;
+    const activityStart = src?.startTime || src?.start;
+    const activityEnd = src?.endTime || src?.end;
 
-    const defaultValues = activity
+    const defaultValues = src
         ? {
-              presetId: activity.presetId || '',
-              calendarId: activity.calendarId || 'personale',
-              resource: activity.resource || '',
-              title: activity.title,
-              userIds: activityPeople(activity),
+              presetId: src.presetId || '',
+              calendarId: src.calendarId || 'personale',
+              resource: src.resource || '',
+              title: src.title,
+              userIds: activityPeople(src),
               allDay: isAllDay(activityStart, activityEnd),
-              clientIds: activity.clientIds || (activity.clientId ? [activity.clientId] : []),
+              clientIds: src.clientIds || (src.clientId ? [src.clientId] : []),
               startDate: activityStart ? format(new Date(activityStart), 'yyyy-MM-dd') : format(new Date(), 'yyyy-MM-dd'),
               startTime: activityStart ? format(new Date(activityStart), 'HH:mm') : '09:00',
               endDate: activityEnd ? format(new Date(activityEnd), 'yyyy-MM-dd') : format(new Date(), 'yyyy-MM-dd'),
               endTime: activityEnd ? format(new Date(activityEnd), 'HH:mm') : '10:00',
-              color: activity.color || '#FBBF24',
-              notes: activity.description || activity.notes || '',
+              color: src.color || '#FBBF24',
+              notes: src.description || src.notes || '',
           }
         : {
               presetId: '',
@@ -415,7 +418,7 @@ export function CalendarActivityForm({ activity, initialDate, defaultCalendarId,
                 toast({ title: 'Attività aggiornata con successo' });
             } else {
                 await addCalendarActivity(activityData, currentUser?.id);
-                toast({ title: 'Attività creata con successo' });
+                toast({ title: copyFrom ? 'Copia creata' : 'Attività creata con successo' });
             }
 
             // La finestra si chiude subito; il calendario si aggiorna appena arrivano i dati
@@ -433,7 +436,7 @@ export function CalendarActivityForm({ activity, initialDate, defaultCalendarId,
 
     return (
         <div className="flex flex-col space-y-1.5 text-center sm:text-left">
-            <h2 className="text-lg font-semibold leading-none tracking-tight mb-4">{activity ? 'Modifica Attività' : 'Crea Nuova Attività'}</h2>
+            <h2 className="text-lg font-semibold leading-none tracking-tight mb-4">{activity ? 'Modifica Attività' : copyFrom ? 'Duplica attività' : 'Crea Nuova Attività'}</h2>
             <Form {...form}>
                 <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                     <FormField
@@ -717,7 +720,7 @@ export function CalendarActivityForm({ activity, initialDate, defaultCalendarId,
 
                     <details
                         className="group rounded-xl border"
-                        open={!!activity?.notes}
+                        open={!!(activity?.notes || copyFrom?.notes || copyFrom?.description)}
                     >
                         <summary className="cursor-pointer select-none px-3 py-2 text-sm font-medium text-muted-foreground group-open:border-b">
                             Altro: colore, note
@@ -836,7 +839,7 @@ export function CalendarActivityForm({ activity, initialDate, defaultCalendarId,
                             Annulla
                         </Button>
                         <Button type="submit" className="rounded-full">
-                            {activity ? 'Salva Modifiche' : 'Salva Attività'}
+                            {activity ? 'Salva Modifiche' : copyFrom ? 'Crea copia' : 'Salva Attività'}
                         </Button>
                     </div>
                 </form>
