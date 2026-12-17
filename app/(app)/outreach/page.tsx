@@ -146,7 +146,7 @@ export default function OutreachPage() {
   return (
     <PaperPage wide={false}>
       <PaperHeader
-        eyebrow="Report · Outreach"
+        eyebrow="Ricerca clienti · prospezione con Sellbird"
         title={toReview > 0 ? `${toReview} ${toReview === 1 ? 'email da approvare' : 'email da approvare'}` : 'Nessuna email da approvare'}
         description="Prospezione via email con Sellbird. Nulla parte senza la tua approvazione."
         actions={<>
