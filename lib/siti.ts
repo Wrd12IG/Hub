@@ -29,3 +29,18 @@ export function daysSince(iso: string | null | undefined, now: Date): number | n
 
 /** Oltre questi giorni senza controllo il sito va riguardato. */
 export const SITO_STALE_DAYS = 14;
+
+/** Che rapporto abbiamo con il sito del cliente (campo `siteManaged` del cliente). Senza valore = da decidere. */
+export type SitoGestione = 'realizzato' | 'gestito' | 'no';
+export const GESTIONE_LABEL: Record<SitoGestione, string> = { realizzato: 'Fatto da noi', gestito: 'Gestito da noi', no: 'Non nostro' };
+export const GESTIONI: SitoGestione[] = ['realizzato', 'gestito', 'no'];
+
+export function leggiGestione(v: unknown): SitoGestione | null {
+    return v === 'realizzato' || v === 'gestito' || v === 'no' ? v : null;
+}
+
+/** Un sito è «nostro» se l'abbiamo fatto o lo gestiamo. */
+export const sitoNostro = (g: SitoGestione | null) => g === 'realizzato' || g === 'gestito';
+
+/** Il controllo automatico salta i siti segnati come non nostri (crediti e task sprecati); quelli da decidere restano. */
+export const daControllare = (g: SitoGestione | null) => g !== 'no';

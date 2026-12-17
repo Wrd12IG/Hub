@@ -77,6 +77,8 @@ export interface Client {
     // Mail mensile dei KPI (lib/kpi-profiles.ts): quali KPI guardare e se il cliente entra nella mail. Opt-in: senza il
     // flag acceso il cliente non compare, e senza profilo non si sa quali KPI mostrare.
     kpiProfile?: 'auto' | 'ecommerce' | 'locale' | 'b2b' | 'social' | null;
+    /** Il sito: fatto da noi, gestito da noi o non nostro (sezione Siti). Senza valore = da decidere. */
+    siteManaged?: 'realizzato' | 'gestito' | 'no' | null;
     monthlyKpiMail?: boolean;
     /** Elenco KPI solo di questo cliente (1-5): ha la precedenza su quello del profilo. Assente/null = usa il profilo. */
     kpiSelection?: string[] | null;
