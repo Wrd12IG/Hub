@@ -3174,6 +3174,11 @@ html[data-paper-theme="dark"] .bg-\[\#0F0F0D\]\/70:not([data-paper-sidebar] *):n
 html[data-paper-theme="dark"] .bg-\[\#0F0F0D\].text-white:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { color: #0F0F0D; }
 html[data-paper-theme="dark"] .hover\:bg-\[\#2A2A26\]:hover:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { background-color: #CFCCC3; }
 html[data-paper-theme="dark"] .text-\[\#0F0F0D\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { color: #F3F1EA; }
+/* Sul giallo il testo resta scuro anche col tema scuro: la regola sopra lo schiarisce e su #FFD21F non si legge (es. «Nuovo task»). */
+html[data-paper-theme="dark"] .bg-\[\#FFD21F\],
+html[data-paper-theme="dark"] .bg-\[\#FFD21F\] *,
+html[data-paper-theme="dark"] .bg-\[\#F5C800\],
+html[data-paper-theme="dark"] .bg-\[\#F5C800\] * { color: #0F0F0D !important; }
 html[data-paper-theme="dark"] .text-\[\#5A5850\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { color: #C2BFB5; }
 html[data-paper-theme="dark"] .text-\[\#3F3D38\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { color: #CFCCC3; }
 html[data-paper-theme="dark"] .text-\[\#8C897F\]:not([data-paper-sidebar] *):not([data-paper-sidebar]):not([data-paper-keep] *):not([data-paper-keep]):not([data-logo-tile]) { color: #A9A69C; }
