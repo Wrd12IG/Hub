@@ -292,8 +292,12 @@ export default function CalendarioPage() {
                                     <span className="text-xs font-semibold text-[#5A5850]">{WEEKDAYS[i]} <span className={cn('ml-1 inline-flex h-6 min-w-6 items-center justify-center rounded-full text-[13px] text-[#0F0F0D]', isToday && 'bg-[#0F0F0D] text-white')}>{Number(day.slice(-2))}</span></span>
                                     <button type="button" onClick={() => setAskDay(day)} aria-label={`Aggiungi il ${dayLabel(day)}`} className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[#5A5850] hover:bg-[#ECE9E1]"><Plus className="h-3.5 w-3.5" /></button>
                                 </div>
-                                {list.length === 0 && <span className="px-1 text-xs text-[#8C897F]">—</span>}
                                 {list.map(weekCard)}
+                                {/* Tutto lo spazio libero del giorno: un clic chiede se aggiungere un task o un'attività */}
+                                <button type="button" onClick={() => setAskDay(day)} aria-label={`Aggiungi il ${dayLabel(day)}`} tabIndex={-1}
+                                    className="flex min-h-[48px] flex-1 items-start justify-center rounded-lg pt-2 text-xs text-transparent transition-colors hover:bg-[#ECE9E1]/60 hover:text-[#77746B]">
+                                    + Aggiungi
+                                </button>
                             </div>
                         );
                     })}
