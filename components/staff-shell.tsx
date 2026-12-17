@@ -43,6 +43,7 @@ const ICONS: Record<Area['id'], React.ReactNode> = {
     cruscotto: <><rect x="3" y="3" width="8" height="8" rx="2" /><rect x="13" y="3" width="8" height="5" rx="2" /><rect x="13" y="11" width="8" height="10" rx="2" /><rect x="3" y="14" width="8" height="7" rx="2" /></>,
     oggi: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
     clienti: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5" /><circle cx="17" cy="9" r="3" /><path d="M16 14.5c3 0 5.5 1.8 5.5 5" /></>,
+    ricerca: <><circle cx="11" cy="11" r="6.5" /><path d="M16 16l5 5M8.5 11h5M11 8.5v5" /></>,
     lavoro: <><path d="M9 11l2 2 4-4" /><rect x="3" y="4" width="18" height="16" rx="3" /></>,
     contenuti: <><rect x="3" y="4" width="18" height="17" rx="3" /><path d="M3 9h18M8 2v4M16 2v4" /></>,
     formati: <><rect x="3" y="3" width="18" height="18" rx="3" /><path d="M3 9h6v12M9 9h12" /></>,
