@@ -4,7 +4,7 @@ import { NewTaskButton } from '@/components/new-task-button';
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Copy, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useLayoutData } from '@/app/(app)/layout-context';
 import { useSharedCalendars } from '@/hooks/useSharedCalendars';
@@ -49,6 +49,7 @@ export default function CalendarioPage() {
     const [dayOpen, setDayOpen] = useState<string | null>(null);
     const [creating, setCreating] = useState<{ day: string; calendarId?: string } | null>(null);
     const [editing, setEditing] = useState<CalendarActivity | null>(null);
+    const [copying, setCopying] = useState<CalendarActivity | null>(null); // Duplica: il modulo precompilato, si cambia il giorno e si salva
     const [deleting, setDeleting] = useState<CalendarActivity | null>(null);
 
     useEffect(() => { const d = new Date(); setNow(d); setAnchor(d); }, []);
@@ -340,9 +341,20 @@ export default function CalendarioPage() {
                 <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
                     <div className="flex items-center justify-between pr-6">
                         <DialogTitle>Modifica attività</DialogTitle>
-                        <button type="button" onClick={() => { setDeleting(editing); }} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#DEDAD0] px-2.5 text-xs font-semibold text-[#5A5850] hover:border-[#E8B4A6] hover:text-[#C4442A]"><Trash2 className="h-3.5 w-3.5" />Elimina</button>
+                        <div className="flex items-center gap-2">
+                            <button type="button" onClick={() => { setCopying(editing); setEditing(null); }} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#DEDAD0] px-2.5 text-xs font-semibold text-[#5A5850] hover:border-[#B8B5AC] hover:text-[#0F0F0D]"><Copy className="h-3.5 w-3.5" />Duplica</button>
+    <button type="button" onClick={() => { setDeleting(editing); }} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#DEDAD0] px-2.5 text-xs font-semibold text-[#5A5850] hover:border-[#E8B4A6] hover:text-[#C4442A]"><Trash2 className="h-3.5 w-3.5" />Elimina</button>
+                        </div>
                     </div>
                     {editing && <CalendarActivityForm key={editing.id} activity={editing} onSuccess={() => { setEditing(null); refetchData('calendarActivities'); }} onCancel={() => setEditing(null)} />}
+                </DialogContent>
+            </Dialog>
+
+            {/* duplica attività */}
+            <Dialog open={!!copying} onOpenChange={(o) => !o && setCopying(null)}>
+                <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
+                    <DialogTitle className="sr-only">Duplica attività</DialogTitle>
+                    {copying && <CalendarActivityForm key={`copia-${copying.id}`} copyFrom={copying} onSuccess={() => { setCopying(null); refetchData('calendarActivities'); }} onCancel={() => setCopying(null)} />}
                 </DialogContent>
             </Dialog>
 
