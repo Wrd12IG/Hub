@@ -10,6 +10,7 @@ import { forbiddenResponse, getAppUser, unauthorizedResponse, verifyAuth } from 
 import { isAdminUser } from '@/lib/roles';
 import { monthKey } from '@/lib/site-monitor/budget';
 import type { MonitorState } from '@/lib/site-monitor/store';
+import { leggiGestione } from '@/lib/siti';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,6 +33,7 @@ export async function GET(request: NextRequest) {
             id: d.id,
             name: String(d.get('name') ?? d.id),
             websiteUrl,
+            managed: leggiGestione(d.get('siteManaged')),
             enabled: state?.enabled !== false,
             lastScanAt: state?.lastScanAt ?? null,
             assignees: state?.assigneeIds?.length ?? 0,

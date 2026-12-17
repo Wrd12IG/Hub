@@ -4,6 +4,7 @@
  * Ogni giorno prende fino a 3 clienti con il sito da controllare (cadenza mensile: l'ultima scansione ha più di 30 giorni), li scansiona
  * e crea i task per gli utenti designati. Si ferma al primo segnale di crediti finiti. Nessuna email ai clienti.
  */
+import { daControllare, leggiGestione } from '@/lib/siti';
 import { NextRequest, NextResponse } from 'next/server';
 import { denyUnlessCron } from '@/lib/cron-auth';
 import { adminDb } from '@/lib/firebase-admin';
@@ -20,7 +21,8 @@ export async function GET(request: NextRequest) {
     if (denied) return denied;
 
     const clients = await adminDb.collection('clients').get();
-    const rows = await Promise.all(clients.docs.map(async (d) => {
+    // I siti segnati «non nostro» nella sezione Siti non si controllano: niente crediti né task per siti che non gestiamo
+    const rows = await Promise.all(clients.docs.filter((d) => daControllare(leggiGestione(d.get('siteManaged')))).map(async (d) => {
         const s = await d.ref.collection('private').doc('siteMonitor').get();
         return { id: d.id, websiteUrl: String(d.get('websiteUrl') ?? ''), state: s.exists ? (s.data() as MonitorState) : null };
     }));

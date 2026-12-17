@@ -10,11 +10,14 @@ import { PaperEmpty, PaperHeader, PaperPage, PaperSection } from '@/components/p
 import { SitiNav } from '@/components/siti-nav'
 import { ClientMark } from '@/components/client-mark'
 import { Segmented } from '@/components/filter-bar'
-import { canSeeSiti, daysSince, SITO_STALE_DAYS } from '@/lib/siti'
+import { canSeeSiti, daysSince, GESTIONE_LABEL, GESTIONI, sitoNostro, SITO_STALE_DAYS, type SitoGestione } from '@/lib/siti'
+import { updateClient } from '@/lib/actions'
 import { cn } from '@/lib/utils'
 
-type Row = { id: string; name: string; websiteUrl: string; enabled: boolean; lastScanAt: string | null; openFindings: number | null }
+type Row = { id: string; name: string; websiteUrl: string; managed: SitoGestione | null; enabled: boolean; lastScanAt: string | null; openFindings: number | null }
 type Filtro = 'tutti' | 'controllare' | 'problemi'
+type Ambito = 'nostri' | 'decidere' | 'no' | 'tutti'
+const inAmbito = (r: { managed: SitoGestione | null }, a: Ambito) => a === 'tutti' || (a === 'nostri' ? sitoNostro(r.managed) : a === 'no' ? r.managed === 'no' : r.managed === null)
 
 const host = (url: string) => { try { return new URL(url).host.replace(/^www\./, '') } catch { return url } }
 const link = 'inline-flex h-8 items-center rounded-full border border-[#DEDAD0] bg-white px-3 text-[13px] font-semibold text-[#0F0F0D] hover:bg-[#F3F1EA]'
@@ -31,6 +34,13 @@ export default function SitiPage() {
   const [loading, setLoading] = useState(true)
   const [q, setQ] = useState('')
   const [filtro, setFiltro] = useState<Filtro>('tutti')
+  const [ambito, setAmbito] = useState<Ambito>('nostri')
+  const cambiaGestione = async (id: string, v: SitoGestione | null) => {
+    const prima = rows
+    setRows((rs) => rs.map((r) => (r.id === id ? { ...r, managed: v } : r)))
+    try { await updateClient(id, { siteManaged: v ?? null }) }
+    catch { setRows(prima); toast.error('Non sono riuscito a salvare. Riprova.') }
+  }
   const [now] = useState(() => new Date())
 
   const load = useCallback(async () => {
@@ -47,18 +57,20 @@ export default function SitiPage() {
 
   const stale = (r: Row) => { const d = daysSince(r.lastScanAt, now); return r.enabled && (d === null || d > SITO_STALE_DAYS) }
   const withIssues = (r: Row) => (r.openFindings ?? 0) > 0
-  const nStale = rows.filter(stale).length
-  const nIssues = rows.filter(withIssues).length
+  const scope = rows.filter((r) => inAmbito(r, ambito))
+  const nStale = scope.filter(stale).length
+  const nIssues = scope.filter(withIssues).length
+  const conta = (a: Ambito) => rows.filter((r) => inAmbito(r, a)).length
 
   const shown = useMemo(() => {
     const needle = q.trim().toLowerCase()
-    return rows
+    return scope
       .filter((r) => !needle || r.name.toLowerCase().includes(needle) || r.websiteUrl.toLowerCase().includes(needle))
       .filter((r) => filtro === 'tutti' || (filtro === 'controllare' ? stale(r) : withIssues(r)))
       // Prima chi ha più problemi aperti, poi chi non si controlla da più tempo
       .sort((a, b) => (b.openFindings ?? 0) - (a.openFindings ?? 0) || (daysSince(b.lastScanAt, now) ?? 9999) - (daysSince(a.lastScanAt, now) ?? 9999))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows, q, filtro, now])
+  }, [rows, q, filtro, now, ambito])
 
   if (!currentUser) return null
   if (!allowed) return <p className="p-6 text-sm text-[#5A5850]">Questa sezione non è nel tuo spazio.</p>
@@ -67,13 +79,19 @@ export default function SitiPage() {
     <PaperPage wide>
       <SitiNav />
       <PaperHeader
-        eyebrow={<>Siti · {rows.length} {rows.length === 1 ? 'sito di un cliente' : 'siti dei clienti'}</>}
+        eyebrow={<>Siti · {conta('nostri')} nostri su {rows.length}</>}
         title={loading ? 'Sto leggendo i siti…' : `${nIssues} con problemi aperti, ${nStale} da ricontrollare`}
-        description={`Il controllo legge le pagine di ogni sito e segnala link rotti, immagini, testi e date vecchie. «Da ricontrollare» = mai controllato o fermo da più di ${SITO_STALE_DAYS} giorni.`}
+        description={`«Non nostro» = il sito non lo facciamo né lo gestiamo: il controllo automatico lo salta. Il controllo legge le pagine di ogni sito e segnala link rotti, immagini, testi e date vecchie. «Da ricontrollare» = mai controllato o fermo da più di ${SITO_STALE_DAYS} giorni.`}
       />
       <div className="flex flex-wrap items-center gap-2.5">
-        <Segmented value={filtro} onChange={(v) => setFiltro(v as Filtro)} options={[
+        <Segmented value={ambito} onChange={(v) => setAmbito(v as Ambito)} options={[
+          { value: 'nostri', label: `Nostri ${conta('nostri')}` },
+          { value: 'decidere', label: `Da decidere ${conta('decidere')}` },
+          { value: 'no', label: `Non nostri ${conta('no')}` },
           { value: 'tutti', label: `Tutti ${rows.length}` },
+        ]} />
+        <Segmented value={filtro} onChange={(v) => setFiltro(v as Filtro)} options={[
+          { value: 'tutti', label: 'Tutti gli stati' },
           { value: 'problemi', label: `Con problemi ${nIssues}` },
           { value: 'controllare', label: `Da ricontrollare ${nStale}` },
         ]} />
@@ -102,6 +120,11 @@ export default function SitiPage() {
                     <span className={cn('rounded-full px-2.5 py-1 text-[12px] font-semibold', open > 0 ? 'bg-[#FBE3E1] text-[#B3261E]' : 'bg-[#E6F2EA] text-[#1E6B3A]')}>
                       {r.openFindings === null ? 'problemi: —' : open === 0 ? 'nessun problema aperto' : `${open} ${open === 1 ? 'problema aperto' : 'problemi aperti'}`}
                     </span>
+                    <select value={r.managed ?? ''} onChange={(e) => void cambiaGestione(r.id, (e.target.value || null) as SitoGestione | null)} aria-label={`Il sito di ${r.name} è`}
+                      className={cn('h-8 rounded-full border px-2.5 text-[13px] font-semibold outline-none focus:ring-[3px] focus:ring-[#FFD21F]/40', r.managed === null ? 'border-dashed border-[#B8B5AC] bg-white text-[#77746B]' : r.managed === 'no' ? 'border-[#DEDAD0] bg-[#F3F1EA] text-[#77746B]' : 'border-[#DEDAD0] bg-white text-[#0F0F0D]')}>
+                      <option value="">Da decidere</option>
+                      {GESTIONI.map((g) => <option key={g} value={g}>{GESTIONE_LABEL[g]}</option>)}
+                    </select>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <Link href={`/clients/${r.id}/site-monitor`} className={link}>Controllo</Link>
                       <Link href={`/clients/${r.id}/search-console`} className={link}>Search Console</Link>
