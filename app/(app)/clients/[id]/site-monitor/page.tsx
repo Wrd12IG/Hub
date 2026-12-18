@@ -78,7 +78,8 @@ export default function SiteMonitorPage() {
     if (!r) return
     setPicked(new Set())
     if (r.reason === 'nessun_utente_designato') toast.warning('Scegli prima almeno un utente designato.')
-    else toast.success(`Task creati: ${r.created}${r.skipped ? ` (${r.skipped} già presenti o recenti)` : ''}.`)
+    else if (!r.created) toast.info('Questi problemi sono già in un task.')
+    else toast.success(`Creato un task con ${r.updated?.length ?? picked.size} problemi${r.skipped ? ` (${r.skipped} erano già in un task)` : ''}.`)
   }
   const ignore = async () => {
     const r = await post({ action: 'ignore', fingerprints: Array.from(picked) }, 'ignore')
@@ -128,7 +129,7 @@ export default function SiteMonitorPage() {
 
       <section className="space-y-2">
         <h2 className="text-sm font-medium">Utenti designati per i task</h2>
-        <p className="text-xs text-muted-foreground">I task nascono assegnati a turno a queste persone. Senza nessuno scelto non nasce alcun task.</p>
+        <p className="text-xs text-muted-foreground">I task nascono assegnati a queste persone (a turno quelli della scansione mensile; quello creato da qui alla prima). Senza nessuno scelto non nasce alcun task.</p>
         <div className="flex flex-wrap gap-2">
           {staff.map((u) => (
             <button key={u.id} className={btn} aria-pressed={assignees.has(u.id)} disabled={busy !== null} onClick={() => toggleAssignee(u.id)}>
@@ -148,7 +149,7 @@ export default function SiteMonitorPage() {
               {picked.size === selectable.length && selectable.length > 0 ? 'Deseleziona' : 'Seleziona tutti'}
             </button>
             <button className={btn} disabled={picked.size === 0 || busy !== null} onClick={createTasks}>
-              {busy === 'tasks' && <Loader2 className="h-4 w-4 animate-spin" />} Crea task ({picked.size})
+              {busy === 'tasks' && <Loader2 className="h-4 w-4 animate-spin" />} Crea un task ({picked.size})
             </button>
             <button className={btn} disabled={picked.size === 0 || busy !== null} onClick={ignore}>Ignora ({picked.size})</button>
           </div>

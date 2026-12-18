@@ -122,3 +122,48 @@ export function buildTaskDraft(group: FindingGroup, opts: { clientName: string; 
         estimatedDuration: Math.min(120, BASE_MINUTES[group.type] + 5 * (group.findings.length - 1)),
     };
 }
+
+const MAX_COMBINED_LISTED = 60;
+
+/**
+ * Un solo task per i problemi scelti a mano: raggruppati per tipo, il più grave in testa, ogni riga con pagina, prova e proposta.
+ * Oltre `MAX_COMBINED_LISTED` righe si dice quanti ne restano (la lista completa è nel Monitor sito).
+ */
+export function buildCombinedTaskDraft(findings: Finding[], opts: { clientName: string; now: Date }): TaskDraft {
+    const { clientName, now } = opts;
+    const groups = groupFindings(findings).sort((a, b) => SEVERITY_ORDER[b.severity] - SEVERITY_ORDER[a.severity] || a.type.localeCompare(b.type) || a.url.localeCompare(b.url));
+    const severity = groups.reduce<Severity>((s, g) => maxSeverity(s, g.severity), 'bassa');
+    const byType = new Map<FindingType, FindingGroup[]>();
+    for (const g of groups) byType.set(g.type, [...(byType.get(g.type) ?? []), g]);
+
+    const lines: string[] = [];
+    let listed = 0;
+    for (const [type, gs] of Array.from(byType.entries())) {
+        const count = gs.reduce((n, g) => n + g.findings.length, 0);
+        lines.push('', `${TYPE_LABEL[type]} (${count})`);
+        for (const g of gs) {
+            for (const f of g.findings) {
+                if (listed >= MAX_COMBINED_LISTED) break;
+                lines.push(`- ${f.url}`, `  ${f.evidence}`, `  Proposta: ${proposalFor(f, now)}`);
+                listed++;
+            }
+        }
+    }
+    const more = findings.length - listed;
+    const n = findings.length;
+    const description = [
+        `${n === 1 ? 'Un problema' : `${n} problemi`} sul sito, scelti dal Monitor sito.`,
+        ...lines,
+        more > 0 ? `\n… e altri ${more}: la lista completa è nel Monitor sito del cliente.` : '',
+        '',
+        `Rilevato dal Monitor sito il ${italianDate(now)}. Le proposte sono da verificare prima di modificare il sito.`,
+    ].filter((l, i, a) => !(l === '' && a[i - 1] === '')).join('\n').trim();
+
+    const minutes = groups.reduce((m, g) => m + BASE_MINUTES[g.type] + 5 * (g.findings.length - 1), 0);
+    return {
+        title: `Sito ${clientName}: ${n === 1 ? '1 problema' : `${n} problemi`} da sistemare`.slice(0, MAX_TITLE),
+        description,
+        priority: PRIORITY[severity],
+        estimatedDuration: Math.min(480, Math.max(10, minutes)),
+    };
+}

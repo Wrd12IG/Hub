@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { createTasksForFindings, type ExistingTask, type TaskPort } from '@/lib/site-monitor/tasks';
+import { createSingleTaskForFindings, createTasksForFindings, type ExistingTask, type TaskPort } from '@/lib/site-monitor/tasks';
 import { dueClients } from '@/lib/site-monitor/service';
 import { fingerprint } from '@/lib/site-monitor/fingerprint';
 import type { FindingRecord } from '@/lib/site-monitor/store';
@@ -63,6 +63,31 @@ describe('creazione task', () => {
         const { p, created } = port();
         await createTasksForFindings('c1', 'X', [err, { ...old, status: 'ignorato' }], ['u1'], p, NOW, { only: new Set([err.fingerprint, old.fingerprint]) });
         expect(created).toHaveLength(1);
+    });
+});
+
+describe('un solo task dalla pagina', () => {
+    it('raccoglie tutti i problemi scelti, anche bassi, in un task', async () => {
+        const { p, created } = port();
+        const r = await createSingleTaskForFindings('c1', 'Auto Esempio', [err, old, low], ['u1', 'u2'], p, NOW);
+        expect(r.created).toBe(1);
+        expect(created).toHaveLength(1);
+        expect(created[0]).toMatchObject({ assignedUserId: 'u1', priority: 'Alta', title: 'Sito Auto Esempio: 3 problemi da sistemare' });
+        expect((created[0] as any).description).toContain('immagini senza testo alternativo (1)');
+        expect(r.updated.map((f) => f.taskId)).toEqual(['t1', 't1', 't1']);
+    });
+    it('salta i problemi già in un task e non crea nulla se non resta niente', async () => {
+        const { p, created } = port();
+        const done = { ...old, status: 'task_creato' as const };
+        const r = await createSingleTaskForFindings('c1', 'X', [err, done], ['u1'], p, NOW, { only: new Set([err.fingerprint, done.fingerprint]) });
+        expect(r).toMatchObject({ created: 1, skipped: 1 });
+        const r2 = await createSingleTaskForFindings('c1', 'X', [done], ['u1'], p, NOW);
+        expect(r2).toMatchObject({ created: 0, skipped: 1 });
+        expect(created).toHaveLength(1);
+    });
+    it('senza utenti designati non crea nulla', async () => {
+        const { p } = port();
+        expect(await createSingleTaskForFindings('c1', 'X', [err], [], p, NOW)).toMatchObject({ created: 0, reason: 'nessun_utente_designato' });
     });
 });
 

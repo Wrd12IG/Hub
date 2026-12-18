@@ -6,8 +6,9 @@
  *  - un task per pagina e tipo (gruppo), mai due task per lo stesso gruppo: se ce n'è uno aperto, o chiuso da meno di 30 giorni, non se ne crea un altro;
  *  - senza utenti designati non si crea nulla e i problemi restano «nuovi» (si vedono nella pagina del monitor);
  *  - i task si assegnano a turno agli utenti designati.
+ * Dalla pagina del monitor, invece, i problemi scelti a mano diventano un solo task (`createSingleTaskForFindings`).
  */
-import { buildTaskDraft, groupFindings, selectForTasks, type TaskDraft } from './group';
+import { buildCombinedTaskDraft, buildTaskDraft, groupFindings, selectForTasks, type TaskDraft } from './group';
 import { fingerprint } from './fingerprint';
 import type { FindingRecord } from './store';
 
@@ -56,6 +57,24 @@ export async function createTasksForFindings(
         }
     }
     return { created, skipped, updated };
+}
+
+/**
+ * I problemi scelti a mano dalla pagina diventano UN solo task, qualunque sia la gravità (la scelta è di chi li ha spuntati).
+ * Contano solo quelli ancora «nuovi»: quelli già in un task non si ripetono. Va al primo utente designato.
+ */
+export async function createSingleTaskForFindings(
+    clientId: string, clientName: string, records: FindingRecord[], assigneeIds: string[], port: TaskPort, now: Date,
+    opts: { only?: Set<string> } = {},
+): Promise<CreateTasksResult> {
+    if (assigneeIds.length === 0) return { created: 0, skipped: 0, reason: 'nessun_utente_designato', updated: [] };
+    const picked = records.filter((r) => !opts.only || opts.only.has(r.fingerprint));
+    const eligible = picked.filter((r) => r.status === 'nuovo');
+    const skipped = picked.length - eligible.length;
+    if (eligible.length === 0) return { created: 0, skipped, updated: [] };
+    const draft = buildCombinedTaskDraft(eligible, { clientName, now });
+    const taskId = await port.create({ ...draft, clientId, assignedUserId: assigneeIds[0], siteMonitorKey: `manuale|${now.toISOString()}` });
+    return { created: 1, skipped, updated: eligible.map((r) => ({ ...r, status: 'task_creato' as const, taskId })) };
 }
 
 export function firestoreTaskPort(): TaskPort {
