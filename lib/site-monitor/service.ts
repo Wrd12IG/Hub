@@ -9,7 +9,7 @@ import { createFirecrawlClient } from './firecrawl';
 import { checkUrl, fetchText } from './net';
 import { scanSite, type ScanResult } from './scan';
 import { firestoreStore, type FindingRecord, type MonitorState } from './store';
-import { createTasksForFindings, firestoreTaskPort, type CreateTasksResult } from './tasks';
+import { createSingleTaskForFindings, createTasksForFindings, firestoreTaskPort, type CreateTasksResult } from './tasks';
 
 export const SCAN_INTERVAL_DAYS = 30;
 
@@ -50,14 +50,14 @@ export async function runClientScan(clientId: string, opts: { dryRun?: boolean; 
     return { scan: result.scan, tasks };
 }
 
-/** Crea i task per i problemi scelti a mano dalla pagina (stesse regole anti-doppione). */
+/** I problemi scelti a mano dalla pagina diventano un solo task. */
 export async function createTasksNow(clientId: string, fingerprints: string[] | undefined, now = new Date()): Promise<CreateTasksResult> {
     const client = await loadClient(clientId);
     if (!client) throw new MonitorConfigError('cliente non trovato');
     const store = await firestoreStore();
     const state = await store.getState(clientId);
     const records: FindingRecord[] = await store.getFindings(clientId);
-    const res = await createTasksForFindings(clientId, client.name, records, state?.assigneeIds ?? [], firestoreTaskPort(), now, { only: fingerprints ? new Set(fingerprints) : undefined });
+    const res = await createSingleTaskForFindings(clientId, client.name, records, state?.assigneeIds ?? [], firestoreTaskPort(), now, { only: fingerprints ? new Set(fingerprints) : undefined });
     if (res.updated.length) await store.saveFindings(clientId, res.updated);
     return res;
 }
