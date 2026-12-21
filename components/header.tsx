@@ -1,7 +1,6 @@
 'use client';
 
-import { sendPasswordResetEmail } from 'firebase/auth';
-import { auth } from '@/lib/firebase';
+import { requestPasswordReset } from '@/lib/request-password-reset';
 import React, { useEffect, useState, useCallback } from 'react';
 import {
     Breadcrumb,
@@ -300,7 +299,7 @@ export function Header() {
                                         // richiede un accesso recente per farlo, e una
                                         // sessione aperta da ore fallirebbe con un errore
                                         // incomprensibile. Il link via email funziona sempre.
-                                        await sendPasswordResetEmail(auth, indirizzo);
+                                        await requestPasswordReset(indirizzo);
                                         toast.success(`Ti abbiamo inviato il link a ${indirizzo}`);
                                     } catch {
                                         toast.error('Invio non riuscito. Riprova fra qualche minuto.');

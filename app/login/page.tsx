@@ -1,7 +1,6 @@
 'use client';
 
-import { sendPasswordResetEmail } from 'firebase/auth';
-import { auth } from '@/lib/firebase';
+import { requestPasswordReset } from '@/lib/request-password-reset';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -27,7 +26,7 @@ export default function LoginPage() {
         }
         setResetInCorso(true);
         try {
-            await sendPasswordResetEmail(auth, indirizzo);
+            await requestPasswordReset(indirizzo);
             // Nessuna distinzione fra email esistente e inesistente: dire "questo
             // indirizzo non esiste" permetterebbe a chiunque di scoprire chi ha
             // un account. Il messaggio e' lo stesso in entrambi i casi.
