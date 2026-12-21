@@ -640,6 +640,19 @@ function AdminPageContent() {
         }
     };
 
+    /** Il link per scegliere una nuova password, da mandare alla persona su WhatsApp: la pagina del Hub non lo brucia all'apertura. */
+    const handleCopyResetLink = async (user: User) => {
+        try {
+            const res = await authFetch(`/api/users/${user.id}/reset-link`, { method: 'POST' });
+            const j = await res.json().catch(() => ({}));
+            if (!res.ok || !j?.link) throw new Error(j?.error || `Errore ${res.status}`);
+            await navigator.clipboard.writeText(j.link);
+            toast({ title: 'Link copiato', description: `Mandalo a ${user.name} (per esempio su WhatsApp): vale un'ora e si usa una volta sola. La password la sceglie ${user.name}.` });
+        } catch (error: any) {
+            toast({ title: 'Errore', description: error.message || 'Link non generato.', variant: 'destructive' });
+        }
+    };
+
     const handleDeleteUser = async () => {
         if (!userToDelete) return;
         try {
@@ -904,6 +917,7 @@ function AdminPageContent() {
                                                         <DropdownMenuContent>
                                                             <DropdownMenuItem onClick={() => openEditUserModal(user)}>Modifica</DropdownMenuItem>
                                                             <DropdownMenuItem onClick={() => handleToggleUserStatus(user)}>{user.status === 'Inattivo' ? 'Riattiva accesso' : 'Blocca accesso'}</DropdownMenuItem>
+                                                            {currentUser?.role === 'Amministratore' && <DropdownMenuItem onClick={() => handleCopyResetLink(user)}>Copia link per nuova password</DropdownMenuItem>}
                                                             <DropdownMenuSeparator />
                                                             <DropdownMenuItem className="text-red-500" onClick={() => setUserToDelete(user)}>
                                                                 Elimina
@@ -1054,6 +1068,7 @@ function AdminPageContent() {
                                                                         <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Accesso di {pu.name}</DropdownMenuLabel>
                                                                         <DropdownMenuItem onClick={() => openEditUserModal(pu)}>Modifica accesso</DropdownMenuItem>
                                                                         <DropdownMenuItem onClick={() => handleToggleUserStatus(pu)}>{pu.status === 'Inattivo' ? 'Riattiva accesso' : 'Blocca accesso'}</DropdownMenuItem>
+                                                                        {currentUser?.role === 'Amministratore' && <DropdownMenuItem onClick={() => handleCopyResetLink(pu)}>Copia link per nuova password</DropdownMenuItem>}
                                                                         <DropdownMenuItem className="text-red-500" onClick={() => setUserToDelete(pu)}>Elimina accesso</DropdownMenuItem>
                                                                     </React.Fragment>
                                                                 ))}
