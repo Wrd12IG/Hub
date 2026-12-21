@@ -11,6 +11,7 @@ import { isAdminUser } from '@/lib/roles';
 import { monthKey } from '@/lib/site-monitor/budget';
 import type { MonitorState } from '@/lib/site-monitor/store';
 import { leggiGestione } from '@/lib/siti';
+import { syncClientFindings } from '@/lib/site-monitor/service';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,8 +26,9 @@ export async function GET(request: NextRequest) {
         if (!websiteUrl) return null;
         const [s, open] = await Promise.all([
             d.ref.collection('private').doc('siteMonitor').get(),
-            // Problemi ancora aperti (nuovi o con un task): quelli ignorati o risolti non contano
-            d.ref.collection('siteFindings').where('status', 'in', ['nuovo', 'task_creato']).count().get().catch(() => null),
+            // Problemi ancora aperti (nuovi o con un task aperto): prima si allineano con i task chiusi o eliminati e con le
+            // esclusioni, così il numero è giusto appena un task viene approvato. Ignorati e risolti non contano.
+            syncClientFindings(d.id, { onlyOpen: true }).then((r) => r.open).catch((e) => { console.error('[site-monitor] sync', d.id, e?.message); return null; }),
         ]);
         const state = s.exists ? (s.data() as MonitorState) : null;
         return {
@@ -38,7 +40,7 @@ export async function GET(request: NextRequest) {
             lastScanAt: state?.lastScanAt ?? null,
             assignees: state?.assigneeIds?.length ?? 0,
             creditsMonth: state && state.month === monthKey(new Date()) ? state.creditsUsed : 0,
-            openFindings: open ? open.data().count : null,
+            openFindings: open,
         };
     }));
     const month = monthKey(new Date());
