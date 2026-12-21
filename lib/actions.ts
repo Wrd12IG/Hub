@@ -333,6 +333,11 @@ export async function updateTask(
     // delle mail per vedere il task cambiare colonna (lo stato è già scritto; i listener aggiornano la pagina).
     void notifyAfterTaskUpdate(updatedTask, currentTask, data, userId);
 
+    // Task del Monitor sito: i problemi collegati seguono lo stato (approvato → risolti, riaperto → di nuovo aperti). In sottofondo.
+    if (data.status && data.status !== currentTask?.status && isSiteMonitorTask(currentTask)) {
+        void syncSiteMonitorTask(taskId, currentTask?.clientId);
+    }
+
     // Il flusso del brief: post → PED, non post → consegna al cliente, e lo stato del brief segue i task. In sottofondo.
     if (updatedTask.briefId && data.status && data.status !== currentTask?.status) {
         void syncBriefFlow(updatedTask, briefRoute);
@@ -491,7 +496,27 @@ export async function autoCompleteAllProjects(): Promise<{ updated: string[], co
 }
 
 export async function deleteTask(taskId: string, userId: string): Promise<void> {
-    await deleteDoc(doc(db, 'tasks', taskId));
+    const ref = doc(db, 'tasks', taskId);
+    const before = await getDocFromCache(ref).catch(() => getDoc(ref)).catch(() => null);
+    const task = before?.exists() ? (before.data() as Partial<Task>) : null;
+    await deleteDoc(ref);
+    // Task del Monitor sito eliminato: i suoi problemi tornano «da gestire»
+    if (isSiteMonitorTask(task)) void syncSiteMonitorTask(taskId, task?.clientId);
+}
+
+/** Un task creato dal Monitor sito (lib/site-monitor/tasks.ts). */
+function isSiteMonitorTask(t: Partial<Task> | null | undefined): boolean {
+    return !!t && ((t as any).createdBy === 'site-monitor' || !!(t as any).siteMonitorKey);
+}
+
+async function syncSiteMonitorTask(taskId: string, clientId?: string): Promise<void> {
+    try {
+        const token = await auth.currentUser?.getIdToken();
+        if (!token) return;
+        await fetch('/api/site-monitor/sync-task', { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ taskId, clientId }) });
+    } catch (e) {
+        console.warn('[site-monitor] allineamento problemi non riuscito', e);
+    }
 }
 
 // Activity Types

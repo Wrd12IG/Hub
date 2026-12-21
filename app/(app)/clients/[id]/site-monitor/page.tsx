@@ -9,8 +9,9 @@ import { useLayoutData } from '@/app/(app)/layout-context'
 import { btn } from '@/app/(app)/outreach/shared'
 import { TYPE_LABEL } from '@/lib/site-monitor/group'
 import type { FindingRecord, MonitorState, ScanRecord } from '@/lib/site-monitor/store'
+import { suggestPattern } from '@/lib/site-monitor/reconcile'
 
-type Payload = { state: MonitorState | null; findings: FindingRecord[]; scans: ScanRecord[] }
+type Payload = { state: MonitorState | null; findings: FindingRecord[]; scans: ScanRecord[]; globalExclusions?: string[] }
 
 const SEV: Record<string, { label: string; cls: string; order: number }> = {
   alta: { label: 'Alta', cls: 'bg-red-500/15 text-red-600 dark:text-red-400', order: 3 },
@@ -22,6 +23,17 @@ const SCAN_NOTE: Record<string, string> = {
   tetto_mensile: 'Tetto mensile di crediti raggiunto.',
   riserva: 'I crediti rimasti sono sotto la riserva: scansione non fatta.',
   crediti_non_leggibili: 'Non riesco a leggere i crediti Firecrawl: scansione non fatta.',
+}
+const day = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) : '')
+/** Lo stato con il perché: chi l'ha chiuso e quando, o perché è ignorato. */
+function statusText(f: FindingRecord, nameOf: (uid?: string | null) => string | null): string {
+  if (f.status === 'risolto' && f.resolvedVia === 'task') {
+    const who = nameOf(f.resolvedBy)
+    return `Risolto: task chiuso${f.resolvedAt ? ` il ${day(f.resolvedAt)}` : ''}${who ? ` da ${who}` : ''}`
+  }
+  if (f.status === 'risolto' && f.resolvedVia === 'scansione') return `Risolto: non più trovato${f.resolvedAt ? ` il ${day(f.resolvedAt)}` : ''}`
+  if (f.status === 'ignorato' && f.ignoredVia === 'esclusione') return 'Ignorato: risorsa esclusa'
+  return STATUS_LABEL[f.status] ?? f.status
 }
 const fmt = (iso?: string) => (iso ? new Date(iso).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }) : '—')
 
@@ -35,6 +47,9 @@ export default function SiteMonitorPage() {
   const [busy, setBusy] = useState<string | null>(null)
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [show, setShow] = useState<'nuovo' | 'tutti'>('nuovo')
+  const [excluding, setExcluding] = useState<{ fp: string; pattern: string } | null>(null)
+  const [siteExcl, setSiteExcl] = useState('')
+  const [globalExcl, setGlobalExcl] = useState('')
 
   const load = useCallback(async () => {
     try {
@@ -49,6 +64,10 @@ export default function SiteMonitorPage() {
     }
   }, [authFetch, id])
   useEffect(() => { if (isAdmin) load(); else setLoading(false) }, [isAdmin, load])
+  useEffect(() => {
+    setSiteExcl((data?.state?.exclusions ?? []).join('\n'))
+    setGlobalExcl((data?.globalExclusions ?? []).join('\n'))
+  }, [data])
 
   const post = async (body: Record<string, unknown>, label: string) => {
     setBusy(label)
@@ -85,6 +104,15 @@ export default function SiteMonitorPage() {
     const r = await post({ action: 'ignore', fingerprints: Array.from(picked) }, 'ignore')
     if (r) { setPicked(new Set()); toast.success(`Ignorati: ${r.ignored}.`) }
   }
+  const saveExclusions = async () => {
+    const r = await post({ action: 'settings', exclusions: siteExcl, globalExclusions: globalExcl.split('\n') }, 'excl')
+    if (r) toast.success(r.changed ? `Esclusioni salvate: ${r.changed} problemi passati a «Ignorato».` : 'Esclusioni salvate.')
+  }
+  const excludeAlways = async () => {
+    if (!excluding) return
+    const r = await post({ action: 'exclude', pattern: excluding.pattern }, 'exclude')
+    if (r) { setExcluding(null); toast.success(`Escluso «${excluding.pattern}» su questo sito: ${r.changed} problemi ignorati.`) }
+  }
   const toggleAssignee = (uid: string) => {
     const cur = new Set(data?.state?.assigneeIds ?? [])
     if (cur.has(uid)) cur.delete(uid); else cur.add(uid)
@@ -97,6 +125,7 @@ export default function SiteMonitorPage() {
       .sort((a, b) => (SEV[b.severity]?.order ?? 0) - (SEV[a.severity]?.order ?? 0) || a.url.localeCompare(b.url)),
     [data, show],
   )
+  const nameOf = (uid?: string | null) => (uid ? users.find((u) => u.id === uid)?.name ?? null : null)
   const staff = useMemo(() => users.filter((u) => u.role !== 'Cliente' && u.status !== 'Inattivo'), [users])
   const assignees = new Set(data?.state?.assigneeIds ?? [])
   const selectable = rows.filter((r) => r.status === 'nuovo')
@@ -139,6 +168,22 @@ export default function SiteMonitorPage() {
         </div>
       </section>
 
+      <details className="rounded-lg border border-border p-3 text-sm">
+        <summary className="cursor-pointer font-medium">Esclusioni ({(data?.state?.exclusions?.length ?? 0) + (data?.globalExclusions?.length ?? 0)})</summary>
+        <p className="mt-2 text-xs text-muted-foreground">Indirizzi di immagini, link o pagine da non controllare, uno per riga: basta un pezzo dell&apos;indirizzo (per esempio <code>{'//cars/seals/'}</code>), <code>*</code> vale «qualunque cosa». Le risorse escluse non creano problemi né task.</p>
+        <div className="mt-3 grid gap-3 md:grid-cols-2">
+          <label className="space-y-1">
+            <span className="text-xs font-medium">Solo questo sito</span>
+            <textarea className="h-28 w-full rounded-md border border-border bg-background p-2 font-mono text-xs" value={siteExcl} onChange={(e) => setSiteExcl(e.target.value)} />
+          </label>
+          <label className="space-y-1">
+            <span className="text-xs font-medium">Tutti i siti</span>
+            <textarea className="h-28 w-full rounded-md border border-border bg-background p-2 font-mono text-xs" value={globalExcl} onChange={(e) => setGlobalExcl(e.target.value)} />
+          </label>
+        </div>
+        <button className={`${btn} mt-2`} disabled={busy !== null} onClick={saveExclusions}>{busy === 'excl' && <Loader2 className="h-4 w-4 animate-spin" />} Salva esclusioni</button>
+      </details>
+
       <section className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-medium">Problemi trovati ({rows.length})</h2>
@@ -164,10 +209,21 @@ export default function SiteMonitorPage() {
                 <span className="flex flex-wrap items-center gap-2">
                   <span className={`rounded px-1.5 py-0.5 text-xs ${sev.cls}`}>{sev.label}</span>
                   <span className="font-medium">{TYPE_LABEL[f.type]}</span>
-                  <span className="text-xs text-muted-foreground">{STATUS_LABEL[f.status]}</span>
+                  <span className="text-xs text-muted-foreground">{statusText(f, nameOf)}</span>
+                  {(f.status === 'nuovo' || f.status === 'task_creato') && excluding?.fp !== f.fingerprint && (
+                    <button type="button" className="ml-auto text-xs text-muted-foreground underline" onClick={(e) => { e.preventDefault(); setExcluding({ fp: f.fingerprint, pattern: suggestPattern(f) }) }}>Ignora sempre questo tipo</button>
+                  )}
                 </span>
                 <a href={f.url} target="_blank" rel="noopener noreferrer" className="block truncate text-xs text-muted-foreground underline">{f.url}</a>
                 <span className="block">{f.evidence}</span>
+                {excluding?.fp === f.fingerprint && (
+                  <span className="flex flex-wrap items-center gap-2 pt-1" onClick={(e) => e.preventDefault()}>
+                    <span className="text-xs">Escludi su questo sito gli indirizzi che contengono</span>
+                    <input aria-label="Pezzo di indirizzo da escludere" className="min-w-[14rem] flex-1 rounded-md border border-border bg-background px-2 py-1 font-mono text-xs" value={excluding.pattern} onChange={(e) => setExcluding({ fp: f.fingerprint, pattern: e.target.value })} />
+                    <button type="button" className={btn} disabled={busy !== null || excluding.pattern.trim().length < 3} onClick={excludeAlways}>Escludi</button>
+                    <button type="button" className={btn} onClick={() => setExcluding(null)}>Annulla</button>
+                  </span>
+                )}
               </span>
             </label>
           )

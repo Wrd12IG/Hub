@@ -6,6 +6,7 @@
  * Si scrive solo dal server (admin SDK): il browser non tocca queste raccolte.
  */
 import type { Finding } from './types';
+import { cleanExclusions, DEFAULT_GLOBAL_EXCLUSIONS } from './reconcile';
 
 export type FindingStatus = 'nuovo' | 'task_creato' | 'ignorato' | 'risolto';
 
@@ -15,7 +16,16 @@ export interface FindingRecord extends Finding {
     firstSeen: string;
     lastSeen: string;
     scanId: string;
-    taskId?: string;
+    /** null = il task è stato eliminato e il legame tolto. */
+    taskId?: string | null;
+    /** Come è stato risolto: chiudendo il task o perché una scansione non l'ha più trovato. */
+    resolvedVia?: 'task' | 'scansione' | null;
+    resolvedAt?: string | null;
+    /** Chi ha approvato il task (uid), quando si sa. */
+    resolvedBy?: string | null;
+    /** Ignorato a mano o perché la risorsa è esclusa. */
+    ignoredVia?: 'manuale' | 'esclusione' | null;
+    ignoredAt?: string | null;
 }
 
 export interface ScanRecord {
@@ -39,6 +49,8 @@ export interface MonitorState {
     enabled?: boolean;
     /** Utenti a cui assegnare i task (a turno). Vuoto = nessun task. */
     assigneeIds?: string[];
+    /** Pattern sull'indirizzo delle risorse da non controllare su questo sito (vedi reconcile.ts). */
+    exclusions?: string[];
 }
 
 export interface SiteMonitorStore {
@@ -47,6 +59,8 @@ export interface SiteMonitorStore {
     getFindings(clientId: string): Promise<FindingRecord[]>;
     saveFindings(clientId: string, findings: FindingRecord[]): Promise<void>;
     saveScan(clientId: string, scan: ScanRecord): Promise<void>;
+    /** Le esclusioni valide per tutti i siti. */
+    getGlobalExclusions(): Promise<string[]>;
 }
 
 export function memoryStore(): SiteMonitorStore & { scans: Map<string, ScanRecord[]>; findings: Map<string, Map<string, FindingRecord>>; states: Map<string, MonitorState> } {
@@ -64,6 +78,7 @@ export function memoryStore(): SiteMonitorStore & { scans: Map<string, ScanRecor
             findings.set(c, m);
         },
         async saveScan(c, s) { scans.set(c, [...(scans.get(c) ?? []), s]); },
+        async getGlobalExclusions() { return [...DEFAULT_GLOBAL_EXCLUSIONS]; },
     };
 }
 
@@ -84,5 +99,19 @@ export async function firestoreStore(): Promise<SiteMonitorStore> {
             }
         },
         async saveScan(c, s) { await col(c, 'siteScans').doc(s.id).set(s); },
+        async getGlobalExclusions() { return readGlobalExclusions(); },
     };
+}
+
+/** settings/siteMonitor.exclusions; se il documento non c'è valgono quelle di default. */
+export async function readGlobalExclusions(): Promise<string[]> {
+    const { adminDb } = await import('@/lib/firebase-admin');
+    const s = await adminDb.collection('settings').doc('siteMonitor').get();
+    const raw = s.exists ? s.get('exclusions') : undefined;
+    return Array.isArray(raw) ? cleanExclusions(raw) : [...DEFAULT_GLOBAL_EXCLUSIONS];
+}
+
+export async function saveGlobalExclusions(list: string[]): Promise<void> {
+    const { adminDb } = await import('@/lib/firebase-admin');
+    await adminDb.collection('settings').doc('siteMonitor').set({ exclusions: cleanExclusions(list) }, { merge: true });
 }
