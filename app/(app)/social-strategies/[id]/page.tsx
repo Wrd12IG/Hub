@@ -4,9 +4,8 @@ import { useState, useEffect } from 'react';
 import { useLayoutData } from '@/app/(app)/layout-context';
 import { SocialStrategy } from '@/lib/data';
 import { getSocialStrategy, updateSocialStrategy, deleteSocialStrategy } from '@/lib/social-strategy-actions';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import { PaperHeader, PaperPage, PaperSection, paperBtn } from '@/components/paper';
+import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { notFound, useParams, useRouter } from 'next/navigation';
 import {
@@ -107,69 +106,40 @@ export default function SocialStrategyDetailPage() {
         }
     };
 
+    const STATUS: Record<string, { label: string; cls: string }> = {
+        bozza: { label: 'Bozza', cls: 'border border-[#DEDAD0] text-[#5A5850]' },
+        inviata: { label: 'Inviata', cls: 'bg-[#0F0F0D] text-white' },
+        archiviata: { label: 'Archiviata', cls: 'bg-[#F3F1EA] text-[#77746B]' },
+    };
+    const st = STATUS[strategy.status] ?? { label: strategy.status, cls: 'border border-[#DEDAD0] text-[#5A5850]' };
+    const approval = (strategy as any).clientApprovalStatus as string | undefined;
+    const pill = 'rounded-full px-2.5 py-0.5 text-[12px] font-semibold';
+
     return (
-        <div className="space-y-6 animate-in fade-in duration-500 pb-20">
-            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-                <div className="flex items-center gap-4">
-                    <Button variant="ghost" size="icon" asChild>
-                        <Link href="/social-strategies">
-                            <ArrowLeft className="h-4 w-4" />
-                        </Link>
-                    </Button>
-                    <div>
-                        <div className="flex items-center gap-2 flex-wrap">
-                            <h1 className="text-3xl font-bold font-headline">{strategy.periodLabel}</h1>
-                            <Badge variant={strategy.status === 'inviata' ? 'default' : strategy.status === 'archiviata' ? 'secondary' : 'outline'}>
-                                {strategy.status}
-                            </Badge>
-                            {/* Badge approvazione cliente */}
-                            {(strategy as any).clientApprovalStatus === 'approved' && (
-                                <Badge className="bg-green-500 hover:bg-green-600 text-white">
-                                    Cliente ha Approvato
-                                </Badge>
-                            )}
-                            {(strategy as any).clientApprovalStatus === 'feedback' && (
-                                <Badge className="bg-yellow-500 hover:bg-yellow-600 text-white">
-                                    Feedback Cliente Ricevuto
-                                </Badge>
-                            )}
-                            {(strategy as any).clientApprovalStatus === 'pending' && strategy.status === 'inviata' && (
-                                <Badge variant="outline" className="text-muted-foreground">
-                                    In attesa di risposta
-                                </Badge>
-                            )}
-                        </div>
-                        {(strategy as any).clientComments && (
-                            <div className="mt-2 p-3 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg text-sm text-yellow-900 dark:text-yellow-200">
-                                <span className="font-semibold">Nota cliente: </span>{(strategy as any).clientComments}
-                            </div>
-                        )}
-                        <p className="text-muted-foreground flex items-center gap-2 mt-1">
-                            <Bot className="h-4 w-4" /> {client?.name || 'Cliente eliminato'} • <span className="capitalize">{strategy.frequency}</span>
-                        </p>
-                    </div>
-                </div>
-                <div className="flex gap-2 flex-wrap">
-                    <Button variant="outline" size="sm" asChild>
-                        <Link href={`/social-strategies/new?duplicateId=${strategy.id}`}>
-                            <RefreshCcw className="mr-2 h-4 w-4" /> Rigenera / Clona
-                        </Link>
-                    </Button>
-                    {strategy.status === 'bozza' && (
-                        <Button size="sm" onClick={() => handleUpdateStatus('inviata')}>
-                            <Send className="mr-2 h-4 w-4" /> Segna come Inviata
-                        </Button>
-                    )}
-                    {strategy.status !== 'archiviata' && (
-                        <Button variant="outline" size="sm" onClick={() => handleUpdateStatus('archiviata')}>
-                            <Archive className="mr-2 h-4 w-4" /> Archivia
-                        </Button>
-                    )}
-                    <Button variant="outline" size="icon" className="text-destructive hover:bg-destructive/10" onClick={handleDelete}>
-                        <Trash2 className="h-4 w-4" />
-                    </Button>
-                </div>
-            </div>
+        <PaperPage>
+            <PaperHeader
+                eyebrow={<Link href="/social-strategies" className="hover:text-[#0F0F0D]">Strategie social</Link>}
+                title={strategy.periodLabel}
+                description={<span className="inline-flex flex-wrap items-center gap-2">
+                    <span>{client?.name || 'Cliente eliminato'} · <span className="capitalize">{strategy.frequency}</span></span>
+                    <span className={cn(pill, st.cls)}>{st.label}</span>
+                    {approval === 'approved' && <span className={cn(pill, 'bg-[#E3F3EA] text-[#1F8A5B]')}>Approvata dal cliente</span>}
+                    {approval === 'feedback' && <span className={cn(pill, 'bg-[#FFF6D1] text-[#8A6A00]')}>Il cliente ha lasciato un commento</span>}
+                    {approval === 'pending' && strategy.status === 'inviata' && <span className={cn(pill, 'border border-[#DEDAD0] text-[#77746B]')}>In attesa del cliente</span>}
+                </span>}
+                actions={<>
+                    <Link href={`/social-strategies/new?duplicateId=${strategy.id}`} className={paperBtn.secondary}><RefreshCcw className="h-4 w-4" /> Rigenera o duplica</Link>
+                    {strategy.status === 'bozza' && <button type="button" className={paperBtn.primary} onClick={() => handleUpdateStatus('inviata')}><Send className="h-4 w-4" /> Segna come inviata</button>}
+                    {strategy.status !== 'archiviata' && <button type="button" className={paperBtn.secondary} onClick={() => handleUpdateStatus('archiviata')}><Archive className="h-4 w-4" /> Archivia</button>}
+                    <button type="button" className={cn(paperBtn.icon, 'hover:text-[#C4442A]')} onClick={handleDelete} aria-label="Elimina la strategia"><Trash2 className="h-4 w-4" /></button>
+                </>}
+            />
+
+            {(strategy as any).clientComments && (
+                <p className="rounded-[14px] border border-[#DEDAD0] bg-[#FFF6D1] px-4 py-3 text-sm text-[#0F0F0D]">
+                    <span className="font-semibold">Nota del cliente: </span>{(strategy as any).clientComments}
+                </p>
+            )}
 
             <div className="grid gap-6 md:grid-cols-4">
                 <div className="md:col-span-3 space-y-6">
@@ -185,87 +155,61 @@ export default function SocialStrategyDetailPage() {
                 </div>
 
                 <div className="space-y-6">
-                    <Card className="glass-card">
-                        <CardHeader>
-                            <CardTitle className="text-sm font-bold uppercase tracking-wider flex items-center gap-2">
-                                <History className="h-4 w-4 text-primary" /> Info Strategia
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent className="space-y-4 text-sm">
-                            <div className="space-y-1">
-                                <p className="text-muted-foreground">Generata il:</p>
-                                <p className="font-medium">{format(new Date(strategy.generationDate), 'dd MMM yyyy HH:mm', { locale: it })}</p>
+                    <PaperSection title="Informazioni">
+                        <dl className="space-y-3 text-sm">
+                            <div>
+                                <dt className="text-[12px] text-[#77746B]">Generata il</dt>
+                                <dd className="font-semibold text-[#0F0F0D]">{format(new Date(strategy.generationDate), 'dd MMM yyyy HH:mm', { locale: it })}</dd>
                             </div>
-                            <div className="space-y-1">
-                                <p className="text-muted-foreground">Creata da:</p>
-                                <div className="flex items-center gap-2">
-                                    <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold" style={{ backgroundColor: creator?.color + '20', color: creator?.color }}>
-                                        {creator?.name.charAt(0) || 'U'}
-                                    </div>
-                                    <p className="font-medium">{creator?.name || 'Sistema'}</p>
-                                </div>
+                            <div>
+                                <dt className="text-[12px] text-[#77746B]">Creata da</dt>
+                                <dd className="font-semibold text-[#0F0F0D]">{creator?.name || 'Sistema'}</dd>
                             </div>
                             {strategy.sendDate && (
-                                <div className="space-y-1">
-                                    <p className="text-muted-foreground">Inviata il:</p>
-                                    <p className="font-medium text-green-600 dark:text-green-400">
-                                        {format(new Date(strategy.sendDate), 'dd MMM yyyy', { locale: it })}
-                                    </p>
+                                <div>
+                                    <dt className="text-[12px] text-[#77746B]">Inviata il</dt>
+                                    <dd className="font-semibold text-[#1F8A5B]">{format(new Date(strategy.sendDate), 'dd MMM yyyy', { locale: it })}</dd>
                                 </div>
                             )}
-                        </CardContent>
-                    </Card>
+                        </dl>
+                    </PaperSection>
 
-                    <Card className="glass-card">
-                        <CardHeader>
-                            <CardTitle className="text-sm font-bold uppercase tracking-wider flex items-center gap-2">
-                                <NotebookPen className="h-4 w-4 text-primary" /> Note Manuali
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
+                    <PaperSection title="Note">
+                        <div className="space-y-3">
                             <Textarea
-                                placeholder="Aggiungi annotazioni post-generazione..."
+                                placeholder="Annotazioni dopo la generazione…"
                                 className="min-h-[150px] text-sm"
                                 value={note}
                                 onChange={(e) => setNote(e.target.value)}
                             />
-                            <Button
-                                className="w-full"
-                                size="sm"
-                                onClick={handleSaveNote}
-                                disabled={isSavingNote || note === (strategy.manualNotes || '')}
-                            >
-                                {isSavingNote ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}
-                                Salva Note
-                            </Button>
-                        </CardContent>
-                    </Card>
+                            <button type="button" className={cn(paperBtn.secondary, 'w-full justify-center')} onClick={handleSaveNote} disabled={isSavingNote || note === (strategy.manualNotes || '')}>
+                                {isSavingNote ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Salva le note
+                            </button>
+                        </div>
+                    </PaperSection>
 
-                    <Card className="glass-card border-l-4 border-l-primary">
-                        <CardHeader>
-                            <CardTitle className="text-sm font-bold uppercase tracking-wider">Input Originale</CardTitle>
-                        </CardHeader>
-                        <CardContent className="space-y-3 text-xs text-muted-foreground">
+                    <PaperSection title="Dati di partenza">
+                        <dl className="space-y-3 text-[13px] text-[#5A5850]">
                             <div>
-                                <p className="font-bold text-foreground">Obiettivo:</p>
-                                <p className="italic">{strategy.periodObjective}</p>
+                                <dt className="font-semibold text-[#0F0F0D]">Obiettivo</dt>
+                                <dd>{strategy.periodObjective}</dd>
                             </div>
                             {strategy.periodEvents && (
                                 <div>
-                                    <p className="font-bold text-foreground">Eventi:</p>
-                                    <p>{strategy.periodEvents}</p>
+                                    <dt className="font-semibold text-[#0F0F0D]">Eventi</dt>
+                                    <dd>{strategy.periodEvents}</dd>
                                 </div>
                             )}
                             {strategy.periodNotes && (
                                 <div>
-                                    <p className="font-bold text-foreground">Note:</p>
-                                    <p>{strategy.periodNotes}</p>
+                                    <dt className="font-semibold text-[#0F0F0D]">Note</dt>
+                                    <dd>{strategy.periodNotes}</dd>
                                 </div>
                             )}
-                        </CardContent>
-                    </Card>
+                        </dl>
+                    </PaperSection>
                 </div>
             </div>
-        </div>
+        </PaperPage>
     );
 }

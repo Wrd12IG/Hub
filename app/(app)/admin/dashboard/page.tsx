@@ -116,6 +116,8 @@ import { Switch } from '@/components/ui/switch';
 import { Settings2, Trophy, Flame } from 'lucide-react';
 import { Leaderboard, LevelBadge, StreakDisplay } from '@/components/gamification';
 import { getLevelFromXp } from '@/lib/gamification';
+import { PaperPage, PaperHeader, StatTile, paperBtn } from '@/components/paper';
+import { Segmented } from '@/components/filter-bar';
 import { DeadlineCountdownWidget } from '@/components/dashboard/deadline-countdown';
 import { WeatherWidget } from '@/components/dashboard/weather-widget';
 import { ApprovalQueueWidget } from '@/components/dashboard/approval-queue-widget';
@@ -1633,7 +1635,7 @@ export default function Dashboard() {
     };
 
     return (
-        <div className="space-y-6">
+        <PaperPage>
             {/* Protezione accesso */}
             {isAccessDenied ? (
                 <div className="flex items-center justify-center min-h-screen">
@@ -1648,71 +1650,32 @@ export default function Dashboard() {
                     </Card>
                 </div>
             ) : (<>
-            <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
-                <div className="flex flex-col gap-2">
-                    <h1 className="text-2xl font-bold">Dashboard Admin</h1>
-                    <p className="text-sm text-muted-foreground">
-                        {view === 'operativa'
-                            ? 'Quello che serve oggi: scadenze, task in corso, team.'
-                            : 'Performance del team, costi, redditività e qualità dei dati.'}
-                    </p>
-                    <div role="tablist" aria-label="Vista della dashboard" className="inline-flex w-fit rounded-full border border-border/60 p-1 mt-1">
-                        {([['operativa', 'Operativa'], ['analisi', 'Analisi e Costi']] as const).map(([id, label]) => (
-                            <button
-                                key={id}
-                                role="tab"
-                                aria-selected={view === id}
-                                onClick={() => changeView(id)}
-                                className={cn(
-                                    'px-4 py-1.5 rounded-full text-sm font-medium transition-colors',
-                                    view === id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
-                                )}
-                            >
-                                {label}
-                            </button>
-                        ))}
-                    </div>
-                </div>
+            <PaperHeader
+                title="Dashboard Admin"
+                description={view === 'operativa'
+                    ? 'Quello che serve oggi: scadenze, task in corso, team.'
+                    : 'Performance del team, costi, redditività e qualità dei dati.'}
+                actions={<>
+                    <Segmented options={[{ value: 'operativa', label: 'Operativa' }, { value: 'analisi', label: 'Analisi e costi' }]} value={view} onChange={(v) => changeView(v as 'operativa' | 'analisi')} />
+                    <button type="button" className={cn(paperBtn.secondary, 'hidden sm:inline-flex')} onClick={handleExportCSV}><Download className="h-4 w-4" /> Esporta CSV</button>
+                    <button type="button" className={paperBtn.icon} onClick={() => window.location.reload()} aria-label="Aggiorna"><RefreshCw className="h-4 w-4" /></button>
+                </>}
+            />
 
-                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-                    {isLoadingWorkData ? (
-                    // Contatori in caricamento: niente «0», che sembra un dato vero
-                    <div className="flex flex-wrap items-center gap-2" aria-busy="true" aria-label="Caricamento contatori">
-                        {[112, 80, 72, 96, 64].map((w, i) => (
-                            <div key={i} className="h-[22px] rounded-full bg-muted animate-pulse" style={{ width: w }} />
-                        ))}
-                    </div>
-                    ) : (
-                    <div className="flex flex-wrap items-center gap-2">
-                        <Badge className="bg-primary/20 text-primary border-primary/30">
-                             In corso: <AnimatedCounter value={globalKpis.activeProjects} duration={800} />/{globalKpis.totalProjects} progetti
-                        </Badge>
-                        <Badge className="bg-destructive/20 text-destructive border-destructive/30">
-                             Scaduti: <AnimatedCounter value={globalKpis.atRiskProjects} duration={800} />
-                        </Badge>
-                        <Badge className="bg-primary/20 text-primary border-primary/30">
-                             Attivi: <AnimatedCounter value={globalKpis.inProgressTasks} duration={800} />
-                        </Badge>
-                        <Badge className="bg-amber-500/20 text-amber-600 dark:text-amber-400 border-amber-500/30">
-                            ⏰ Scadenze: <AnimatedCounter value={globalKpis.upcomingDeadlines} duration={800} />
-                        </Badge>
-                        {/* Trend indicators */}
-                        <Badge className={`${globalKpis.trends.completedTasks >= 0 ? 'bg-emerald-500/20 text-emerald-600' : 'bg-red-500/20 text-red-600'} border-transparent`}>
-                            {globalKpis.trends.completedTasks >= 0 ? '↑' : '↓'} {Math.abs(globalKpis.trends.completedTasks).toFixed(0)}% task
-                        </Badge>
-                    </div>
-                    )}
-                    <div className="flex items-center gap-2">
-                        <Button variant="outline" size="sm" className="hidden sm:flex gap-2" onClick={handleExportCSV}>
-                            <Download className="h-4 w-4" />
-                            Esporta CSV
-                        </Button>
-                        <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => window.location.reload()}>
-                            <RefreshCw className="h-4 w-4" />
-                        </Button>
-                    </div>
+            {isLoadingWorkData ? (
+                // Contatori in caricamento: niente «0», che sembra un dato vero
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-5" aria-busy="true" aria-label="Caricamento contatori">
+                    {[0, 1, 2, 3, 4].map((i) => <div key={i} className="h-[92px] animate-pulse rounded-[14px] bg-white" />)}
                 </div>
-            </div>
+            ) : (
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+                    <StatTile label="Progetti in corso" value={<><AnimatedCounter value={globalKpis.activeProjects} duration={800} /><span className="text-base text-[#77746B]">/{globalKpis.totalProjects}</span></>} />
+                    <StatTile label="Progetti scaduti" value={<AnimatedCounter value={globalKpis.atRiskProjects} duration={800} />} tone={globalKpis.atRiskProjects > 0 ? 'bad' : undefined} />
+                    <StatTile label="Task attivi" value={<AnimatedCounter value={globalKpis.inProgressTasks} duration={800} />} />
+                    <StatTile label="Scadenze vicine" value={<AnimatedCounter value={globalKpis.upcomingDeadlines} duration={800} />} />
+                    <StatTile label="Task chiusi" value={`${globalKpis.trends.completedTasks >= 0 ? '+' : '−'}${Math.abs(globalKpis.trends.completedTasks).toFixed(0)}%`} sub="rispetto al periodo prima" tone={globalKpis.trends.completedTasks >= 0 ? 'good' : 'bad'} />
+                </div>
+            )}
 
             {/* Nuovi Widget Dashboard */}
             {isWidgetVisible('widgets_top') && (
@@ -1747,42 +1710,23 @@ export default function Dashboard() {
 
             {/* Smart Alerts Section */}
             {isWidgetVisible('alerts_smart') && smartAlerts.length > 0 && (
-                <AnimatedGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     {smartAlerts.map((alert, index) => (
-                        <AnimatedGridItem key={index}>
-                            <Card className={`glass-card border-l-4 ${alert.type === 'critical' ? 'border-l-red-500 bg-red-500/5' :
-                                alert.type === 'warning' ? 'border-l-amber-500 bg-amber-500/5' :
-                                    'border-l-primary bg-primary/5'
-                                }`}>
-                                <CardContent className="p-3 flex items-center gap-3">
-                                    <div className={`p-2 rounded-full ${alert.type === 'critical' ? 'bg-red-500/20' :
-                                        alert.type === 'warning' ? 'bg-amber-500/20' :
-                                            'bg-primary/20'
-                                        }`}>
-                                        {alert.type === 'critical' ? <AlertTriangle className="h-4 w-4 text-red-500" /> :
-                                            alert.type === 'warning' ? <Clock className="h-4 w-4 text-amber-500" /> :
-                                                <Bell className="h-4 w-4 text-primary" />}
-                                    </div>
-                                    <div className="flex-1 min-w-0">
-                                        <p className="text-sm font-medium truncate">{alert.message}</p>
-                                        <p className="text-xs text-muted-foreground">Richiede attenzione</p>
-                                    </div>
-                                    <Badge variant={alert.type === 'critical' ? 'destructive' : 'secondary'} className="shrink-0">
-                                        {alert.count}
-                                    </Badge>
-                                </CardContent>
-                            </Card>
-                        </AnimatedGridItem>
+                        <div key={index} className="flex items-center gap-3 rounded-[14px] border border-[#DEDAD0] bg-white px-4 py-3">
+                            <span className={cn('h-2 w-2 shrink-0 rounded-full', alert.type === 'critical' ? 'bg-[#C4442A]' : alert.type === 'warning' ? 'bg-[#F5C800]' : 'bg-[#B8B5AC]')} aria-hidden="true" />
+                            <p className="min-w-0 flex-1 truncate text-sm font-semibold text-[#0F0F0D]">{alert.message}</p>
+                            <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-[12px] font-semibold', alert.type === 'critical' ? 'bg-[#FBEFEC] text-[#C4442A]' : 'bg-[#F3F1EA] text-[#5A5850]')}>{alert.count}</span>
+                        </div>
                     ))}
-                </AnimatedGrid>
+                </div>
             )}
 
             {/* Active Tasks - Chi sta lavorando su cosa */}
             {isWidgetVisible('active_timers') && (
-                <Card className="glass-card bg-transparent">
+                <Card className="rounded-[14px] border-[#DEDAD0] bg-white shadow-none">
                     <CardHeader className="pb-3">
                         <CardTitle className="flex items-center gap-2">
-                            <Clock className="h-5 w-5 text-emerald-500" />
+                            <Clock className="h-5 w-5 text-[#77746B]" />
                             Task in Lavorazione
                         </CardTitle>
                         <CardDescription>Task attualmente in corso con registrazione tempo</CardDescription>
@@ -1840,7 +1784,7 @@ export default function Dashboard() {
             {isWidgetVisible('quick_feed') && (
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                     {/* Quick Actions */}
-                    <Card className="lg:col-span-1 glass-card bg-transparent">
+                    <Card className="lg:col-span-1 rounded-[14px] border-[#DEDAD0] bg-white shadow-none">
                         <CardHeader className="pb-3">
                             <CardTitle className="flex items-center gap-2 text-base">
                                 <Target className="h-4 w-4" /> Azioni Rapide
@@ -1863,7 +1807,7 @@ export default function Dashboard() {
                     </Card>
 
                     {/* Team Availability */}
-                    <Card className="lg:col-span-1 glass-card bg-transparent">
+                    <Card className="lg:col-span-1 rounded-[14px] border-[#DEDAD0] bg-white shadow-none">
                         <CardHeader className="pb-3">
                             <CardTitle className="flex items-center gap-2 text-base">
                                 <Users className="h-4 w-4" /> Team Oggi
@@ -1917,7 +1861,7 @@ export default function Dashboard() {
                     </Card>
 
                     {/* Recent Activity Feed */}
-                    <Card className="lg:col-span-1 glass-card">
+                    <Card className="lg:col-span-1 rounded-[14px] border-[#DEDAD0] bg-white shadow-none">
                         <CardHeader className="pb-3">
                             <CardTitle className="flex items-center gap-2 text-base">
                                 <Activity className="h-4 w-4" /> Attività Recenti
@@ -1955,7 +1899,7 @@ export default function Dashboard() {
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <Collapsible open={isFiltersOpen} onOpenChange={setIsFiltersOpen}>
-                    <Card className="rounded-xl glass-card bg-transparent h-full">
+                    <Card className="rounded-[14px] border-[#DEDAD0] bg-white shadow-none h-full">
                         <CollapsibleTrigger asChild>
                             <CardHeader className="cursor-pointer hover:bg-muted/50 transition-colors rounded-t-xl">
                                 <CardTitle className="flex items-center gap-2 text-lg justify-between">
@@ -2026,7 +1970,7 @@ export default function Dashboard() {
                 </Collapsible>
 
                 <Collapsible open={isWidgetsPanelOpen} onOpenChange={setIsWidgetsPanelOpen}>
-                    <Card className="rounded-xl glass-card bg-transparent h-full">
+                    <Card className="rounded-[14px] border-[#DEDAD0] bg-white shadow-none h-full">
                         <CollapsibleTrigger asChild>
                             <CardHeader className="cursor-pointer hover:bg-muted/50 transition-colors rounded-t-xl">
                                 <CardTitle className="flex items-center gap-2 text-lg justify-between">
@@ -2116,7 +2060,7 @@ export default function Dashboard() {
             <div className="grid grid-cols-1 gap-8">
                 {/* Performance Utenti - Layout a Card */}
                 {isWidgetVisible('chart_performance') && (
-                    <Card className="glass-card bg-transparent">
+                    <Card className="rounded-[14px] border-[#DEDAD0] bg-white shadow-none">
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2"><Users className="h-5 w-5" /> Performance Utenti</CardTitle>
                             <CardDescription>Riepilogo delle attività e delle performance per utente nel periodo selezionato.</CardDescription>
@@ -2341,7 +2285,7 @@ export default function Dashboard() {
 
                 {/* Nuova Tabella/Card Riepilogativa dei Tempi per Utente */}
                 {isWidgetVisible('table_time_summary') && (
-                    <Card className="glass-card bg-transparent">
+                    <Card className="rounded-[14px] border-[#DEDAD0] bg-white shadow-none">
                         <CardHeader>
                             <Clock className="h-5 w-5 text-primary" />
                             <CardTitle className="flex items-center gap-2">
@@ -2490,7 +2434,7 @@ export default function Dashboard() {
 
                 {/* Progetti Principali - Layout a Card */}
                 {isWidgetVisible('list_main_projects') && (
-                    <Card className="glass-card">
+                    <Card className="rounded-[14px] border-[#DEDAD0] bg-white shadow-none">
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2"><Briefcase className="h-5 w-5" /> Progetti Principali</CardTitle>
                             <CardDescription>Una visione d'insieme dei progetti attivi e più importanti, in base ai filtri applicati.</CardDescription>
@@ -2631,7 +2575,7 @@ export default function Dashboard() {
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 {isWidgetVisible('chart_monthly_costs') && (
-                    <Card className="lg:col-span-2 glass-card">
+                    <Card className="lg:col-span-2 rounded-[14px] border-[#DEDAD0] bg-white shadow-none">
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2"><LineChartIcon /> Trend Costi Mensili</CardTitle>
                             <CardDescription>Andamento dei costi totali nel tempo.</CardDescription>
@@ -2655,7 +2599,7 @@ export default function Dashboard() {
                     in quel caso occupano tutta la riga, affiancate. */}
                 <div className={isWidgetVisible('chart_monthly_costs') ? 'space-y-8' : 'grid grid-cols-1 items-start gap-8 lg:col-span-3 lg:grid-cols-2'}>
                     {isWidgetVisible('table_absences') && (
-                        <Card className="glass-card">
+                        <Card className="rounded-[14px] border-[#DEDAD0] bg-white shadow-none">
                             <CardHeader>
                                 <CardTitle className="flex items-center gap-2">
                                     <UserX className="h-5 w-5" />
@@ -2698,7 +2642,7 @@ export default function Dashboard() {
                     )}
 
                     {isWidgetVisible('list_upcoming_activities') && (
-                        <Card className="glass-card bg-transparent">
+                        <Card className="rounded-[14px] border-[#DEDAD0] bg-white shadow-none">
                             <CardHeader>
                                 <CardTitle className="flex items-center gap-2">
                                     <CalendarClock className="h-5 w-5" />
@@ -2736,7 +2680,7 @@ export default function Dashboard() {
 
             {/* Report Costi per Cliente - Layout a Card */}
             {isWidgetVisible('chart_client_costs') && (
-                <Card className="glass-card">
+                <Card className="rounded-[14px] border-[#DEDAD0] bg-white shadow-none">
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2"><Users className="h-5 w-5" /> Costi per Cliente</CardTitle>
                         <CardDescription>Costi totali stimati per cliente in base al tempo registrato. Totale: {formatCurrency(clientData.totalCost)}</CardDescription>
@@ -2788,7 +2732,7 @@ export default function Dashboard() {
 
             {/* Report Costi per Attività - Layout a Card */}
             {isWidgetVisible('chart_activity_costs') && (
-                <Card className="glass-card">
+                <Card className="rounded-[14px] border-[#DEDAD0] bg-white shadow-none">
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2"><Euro className="h-5 w-5" /> Costi per Attività</CardTitle>
                         <CardDescription>Costi totali stimati per tipo di attività in base al tempo registrato. Totale: {formatCurrency(activityData.reduce((sum, a) => sum + a.cost, 0))}</CardDescription>
@@ -2843,7 +2787,7 @@ export default function Dashboard() {
 
             {/* Report Conteggio Attività */}
             {isWidgetVisible('chart_workload') && (
-                <Card className="glass-card">
+                <Card className="rounded-[14px] border-[#DEDAD0] bg-white shadow-none">
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2"><ClipboardList className="h-5 w-5" /> Conteggio Attività</CardTitle>
                         <CardDescription>
@@ -2909,7 +2853,7 @@ export default function Dashboard() {
             {(isWidgetVisible('chart_status_distribution') || isWidgetVisible('chart_priority_distribution')) && (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                     {isWidgetVisible('chart_status_distribution') && (
-                        <Card className={cn("glass-card", !isWidgetVisible('chart_priority_distribution') && "lg:col-span-2")}>
+                        <Card className={cn("rounded-[14px] border-[#DEDAD0] bg-white shadow-none", !isWidgetVisible('chart_priority_distribution') && "lg:col-span-2")}>
                             <CardHeader>
                                 <CardTitle className="flex items-center gap-2"><FilePieChart /> Task per Stato</CardTitle>
                                 <CardDescription>Distribuzione di tutti i task per stato.</CardDescription>
@@ -2932,7 +2876,7 @@ export default function Dashboard() {
                         </Card>
                     )}
                     {isWidgetVisible('chart_priority_distribution') && (
-                        <Card className={cn("glass-card", !isWidgetVisible('chart_status_distribution') && "lg:col-span-2")}>
+                        <Card className={cn("rounded-[14px] border-[#DEDAD0] bg-white shadow-none", !isWidgetVisible('chart_status_distribution') && "lg:col-span-2")}>
                             <CardHeader>
                                 <CardTitle className="flex items-center gap-2"><Target /> Task Attivi per Priorità</CardTitle>
                                 <CardDescription>Conteggio dei task non conclusi per priorità.</CardDescription>
@@ -2955,7 +2899,7 @@ export default function Dashboard() {
             {(isWidgetVisible('list_overdue_tasks') || isWidgetVisible('chart_calendar_user') || isWidgetVisible('chart_calendar_client')) && (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                     {isWidgetVisible('list_overdue_tasks') && (
-                        <Card className={cn("glass-card", (!isWidgetVisible('chart_calendar_user') && !isWidgetVisible('chart_calendar_client')) && "lg:col-span-2")}>
+                        <Card className={cn("rounded-[14px] border-[#DEDAD0] bg-white shadow-none", (!isWidgetVisible('chart_calendar_user') && !isWidgetVisible('chart_calendar_client')) && "lg:col-span-2")}>
                             <CardHeader>
                                 <CardTitle className="flex items-center gap-2"><AlertTriangle className="text-red-500" /> Task Scaduti</CardTitle>
                                 <CardDescription>Task non ancora completati con scadenza superata.</CardDescription>
@@ -3000,7 +2944,7 @@ export default function Dashboard() {
                         </Card>
                     )}
                     {isWidgetVisible('chart_calendar_user') && (
-                        <Card className={cn("glass-card", (!isWidgetVisible('list_overdue_tasks') && !isWidgetVisible('chart_calendar_client')) && "lg:col-span-2")}>
+                        <Card className={cn("rounded-[14px] border-[#DEDAD0] bg-white shadow-none", (!isWidgetVisible('list_overdue_tasks') && !isWidgetVisible('chart_calendar_client')) && "lg:col-span-2")}>
                             <CardHeader>
                                 <CardTitle className="flex items-center gap-2"><Activity className="text-primary" /> Attività Calendario per Utente</CardTitle>
                                 <CardDescription>Tempo registrato nelle attività del calendario diviso per utente.</CardDescription>
@@ -3038,7 +2982,7 @@ export default function Dashboard() {
                         </Card>
                     )}
                     {isWidgetVisible('chart_calendar_client') && (
-                        <Card className={cn("glass-card", ((!isWidgetVisible('list_overdue_tasks') && !isWidgetVisible('chart_calendar_user')) || (isWidgetVisible('list_overdue_tasks') && isWidgetVisible('chart_calendar_user'))) && "lg:col-span-2")}>
+                        <Card className={cn("rounded-[14px] border-[#DEDAD0] bg-white shadow-none", ((!isWidgetVisible('list_overdue_tasks') && !isWidgetVisible('chart_calendar_user')) || (isWidgetVisible('list_overdue_tasks') && isWidgetVisible('chart_calendar_user'))) && "lg:col-span-2")}>
                             <CardHeader>
                                 <CardTitle className="flex items-center gap-2"><Building2 className="text-primary" /> Attività Calendario per Cliente</CardTitle>
                                 <CardDescription>Tempo registrato nelle attività del calendario diviso per cliente.</CardDescription>
@@ -3080,7 +3024,7 @@ export default function Dashboard() {
             {(isWidgetVisible('table_future_workload') || isWidgetVisible('chart_predictive_delivery')) && (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                     {isWidgetVisible('table_future_workload') && (
-                        <Card className={cn("glass-card", !isWidgetVisible('chart_predictive_delivery') && "lg:col-span-2")}>
+                        <Card className={cn("rounded-[14px] border-[#DEDAD0] bg-white shadow-none", !isWidgetVisible('chart_predictive_delivery') && "lg:col-span-2")}>
                             <CardHeader>
                                 <CardTitle className="flex items-center gap-2"><GanttChart /> Ore Stimate vs. Ore Effettive per Utente</CardTitle>
                                 <CardDescription>Confronto tra le ore pianificate e quelle effettivamente lavorate per utente.</CardDescription>
@@ -3131,7 +3075,7 @@ export default function Dashboard() {
                         </Card>
                     )}
                     {isWidgetVisible('chart_predictive_delivery') && (
-                        <Card className={cn("glass-card", !isWidgetVisible('table_future_workload') && "lg:col-span-2")}>
+                        <Card className={cn("rounded-[14px] border-[#DEDAD0] bg-white shadow-none", !isWidgetVisible('table_future_workload') && "lg:col-span-2")}>
                             <CardHeader>
                                 <CardTitle className="flex items-center gap-2"><CalendarClock className="text-primary" /> Previsione Carico di Lavoro</CardTitle>
                                 <CardDescription>Ore stimate per i prossimi 7 giorni per utente.</CardDescription>
@@ -3193,7 +3137,7 @@ export default function Dashboard() {
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                     {/* Weekly Activity Heatmap */}
                     {isWidgetVisible('weekly_activity') && (
-                        <Card className={cn("glass-card", !isWidgetVisible('radar_performance') && "lg:col-span-2")}>
+                        <Card className={cn("rounded-[14px] border-[#DEDAD0] bg-white shadow-none", !isWidgetVisible('radar_performance') && "lg:col-span-2")}>
                             <CardHeader>
                                 <CardTitle className="flex items-center gap-2">
                                     <Activity className="h-5 w-5" /> Attività Settimanale
@@ -3239,7 +3183,7 @@ export default function Dashboard() {
 
                     {/* User Performance Radar Chart */}
                     {isWidgetVisible('radar_performance') && (
-                        <Card className={cn("glass-card", !isWidgetVisible('weekly_activity') && "lg:col-span-2")}>
+                        <Card className={cn("rounded-[14px] border-[#DEDAD0] bg-white shadow-none", !isWidgetVisible('weekly_activity') && "lg:col-span-2")}>
                             <CardHeader>
                                 <CardTitle className="flex items-center gap-2">
                                     <Target className="h-5 w-5" /> Confronto Performance
@@ -3290,10 +3234,10 @@ export default function Dashboard() {
 
             {/* ===== Client Profitability Dashboard ===== */}
             {isWidgetVisible('chart_client_profitability') && canViewFinancials && (
-                <Card className="glass-card">
+                <Card className="rounded-[14px] border-[#DEDAD0] bg-white shadow-none">
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2">
-                            <Euro className="h-5 w-5 text-emerald-500" />
+                            <Euro className="h-5 w-5 text-[#77746B]" />
                             <span>Redditività Clienti</span>
                         </CardTitle>
                         <CardDescription>
@@ -3363,10 +3307,10 @@ export default function Dashboard() {
             {/* ===== Predictive Delivery Analytics ===== */}
             {visibleWidgets.includes('chart_predictive_delivery') && (
                 <div className="grid gap-6 lg:grid-cols-2">
-                    <Card className="glass-card">
+                    <Card className="rounded-[14px] border-[#DEDAD0] bg-white shadow-none">
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2">
-                                <GanttChart className="h-5 w-5 text-purple-500" />
+                                <GanttChart className="h-5 w-5 text-[#77746B]" />
                                 <span>Previsioni Consegne</span>
                             </CardTitle>
                             <CardDescription>
@@ -3445,7 +3389,7 @@ export default function Dashboard() {
                 <Card className="border-blue-200 dark:border-blue-800">
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2">
-                            <TrendingUp className="h-5 w-5 text-blue-600" />
+                            <TrendingUp className="h-5 w-5 text-[#77746B]" />
                              Trend Efficienza Mensile
                         </CardTitle>
                         <CardDescription>Rapporto tempo stimato vs tempo effettivo negli ultimi mesi</CardDescription>
@@ -3517,7 +3461,7 @@ export default function Dashboard() {
                 <Card className="border-amber-200 dark:border-amber-800 bg-gradient-to-br from-amber-50/50 to-orange-50/30 dark:from-amber-950/20 dark:to-orange-950/10">
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2">
-                            <Trophy className="h-5 w-5 text-amber-500" />
+                            <Trophy className="h-5 w-5 text-[#77746B]" />
                              Classifica Team
                         </CardTitle>
                         <CardDescription>
@@ -3557,7 +3501,7 @@ export default function Dashboard() {
             )}
             </>)}
 
-        </div>
+        </PaperPage>
     );
 }
 

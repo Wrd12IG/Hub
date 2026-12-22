@@ -5,8 +5,8 @@ import { useState, useEffect, Suspense } from 'react';
 import { useLayoutData } from '@/app/(app)/layout-context';
 import { SocialProfile, SocialStrategy } from '@/lib/data';
 import { addSocialStrategy, getSocialStrategy } from '@/lib/social-strategy-actions';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { PaperEmpty, PaperHeader, PaperPage, PaperSection, paperBtn } from '@/components/paper';
+import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -14,10 +14,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Bot, Sparkles, ArrowLeft, Loader2, AlertTriangle, Save, Send, Target, Rocket, Megaphone, Briefcase, RefreshCw, CheckCircle2, ShieldAlert } from 'lucide-react';
+import { Bot, Sparkles, Loader2, AlertTriangle, Save, Send, Target, Rocket, Megaphone, Briefcase, RefreshCw, CheckCircle2, ShieldAlert } from 'lucide-react';
 import Link from 'next/link';
 import nextDynamic from 'next/dynamic';
-import { Badge } from '@/components/ui/badge';
 import { getAuthHeaders } from '@/lib/client-api-auth';
 
 const SocialStrategyResults = nextDynamic(
@@ -339,44 +338,28 @@ Genera il JSON con questa struttura esatta:
     if (isLoadingLayout) {
         return (
             <div className="p-12 flex justify-center items-center">
-                <Loader2 className="animate-spin h-8 w-8 text-primary" />
+                <Loader2 className="animate-spin h-6 w-6 text-[#77746B]" />
             </div>
         );
     }
 
     return (
-        <div className="space-y-6 pb-20 animate-in fade-in duration-300">
-            {/* Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-4">
-                <div className="flex items-center gap-3">
-                    <Button variant="ghost" size="icon" asChild className="rounded-xl">
-                        <Link href="/social-strategies"><ArrowLeft className="h-5 w-5" /></Link>
-                    </Button>
-                    <div>
-                        <h1 className="text-2xl sm:text-3xl font-bold font-headline flex items-center gap-2.5">
-                            <Sparkles className="h-7 w-7 text-primary animate-pulse" /> Generatore Strategie Social AI
-                        </h1>
-                        <p className="text-sm text-muted-foreground">Crea piani editoriali e strategie social ottimizzate per i clienti dell'agenzia</p>
-                    </div>
-                </div>
+        <PaperPage>
+            <PaperHeader
+                eyebrow={<Link href="/social-strategies" className="hover:text-[#0F0F0D]">Strategie social</Link>}
+                title="Nuova strategia social"
+                description="Piano editoriale e strategia social per un cliente, scritti dall'AI a partire dal suo profilo e dall'obiettivo del periodo."
+                actions={isRestoredDraft ? (
+                    <span className="inline-flex items-center gap-2 rounded-full border border-[#DEDAD0] bg-white py-1 pl-3 pr-1 text-[13px] text-[#5A5850]">
+                        <CheckCircle2 className="h-4 w-4 text-[#1F8A5B]" /> Bozza ripristinata
+                        <button type="button" onClick={clearDraft} className="rounded-full px-2 py-1 text-[12px] font-semibold text-[#0F0F0D] hover:bg-[#F3F1EA]">Cancella bozza</button>
+                    </span>
+                ) : undefined}
+            />
 
-                {isRestoredDraft && (
-                    <div className="flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/30 px-3 py-1.5 rounded-xl text-xs text-emerald-600 dark:text-emerald-400">
-                        <CheckCircle2 className="h-4 w-4 shrink-0" />
-                        <span>Bozza Salvata Ripristinata</span>
-                        <Button variant="ghost" size="sm" onClick={clearDraft} className="h-6 px-2 text-xs hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 rounded-lg">
-                            Cancella Bozza
-                        </Button>
-                    </div>
-                )}
-            </div>
-
-            {/* Template Presets */}
-            <div className="space-y-2">
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                    <Rocket className="h-3.5 w-3.5 text-primary" /> Modelli Strategici Rapidi:
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {/* Modelli rapidi */}
+            <PaperSection title="Parti da un modello" description="Compila obiettivo ed eventi con un modello, poi adattali.">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     {STRATEGY_PRESETS.map(preset => {
                         const Icon = preset.icon;
                         return (
@@ -384,38 +367,25 @@ Genera il JSON con questa struttura esatta:
                                 key={preset.id}
                                 type="button"
                                 onClick={() => applyPreset(preset)}
-                                className={`flex items-start gap-3 p-3 rounded-xl border border-border bg-card/60 transition-all duration-200 text-left shadow-sm hover:shadow ${preset.color}`}
+                                className="flex items-start gap-3 rounded-[12px] border border-[#DEDAD0] bg-white p-3 text-left transition-colors hover:border-[#0F0F0D] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#FFD21F]"
                             >
-                                <div className="p-2 rounded-lg bg-primary/10 text-primary shrink-0 mt-0.5">
-                                    <Icon className="h-4 w-4" />
-                                </div>
-                                <div className="min-w-0">
-                                    <p className="text-xs font-bold text-foreground truncate">{preset.title}</p>
-                                    <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">{preset.objective}</p>
-                                </div>
+                                <Icon className="mt-0.5 h-4 w-4 shrink-0 text-[#77746B]" />
+                                <span className="min-w-0">
+                                    <span className="block truncate text-[13px] font-semibold text-[#0F0F0D]">{preset.title}</span>
+                                    <span className="mt-0.5 line-clamp-2 block text-[12px] text-[#5A5850]">{preset.objective}</span>
+                                </span>
                             </button>
                         );
                     })}
                 </div>
-            </div>
+            </PaperSection>
 
             {/* Main Form + Results Container */}
             <div className="grid gap-6 lg:grid-cols-12">
                 {/* Left Column: Input Form */}
                 <div className="lg:col-span-5 space-y-6">
-                    <Card className="border-border/60 shadow-xl bg-card/80 backdrop-blur-xl">
-                        <CardHeader className="pb-4 border-b border-border/40">
-                            <CardTitle className="text-lg font-bold flex items-center justify-between">
-                                <span>Input Strategia</span>
-                                {selectedClient && (
-                                    <Badge variant="outline" className="text-xs bg-primary/5 text-primary border-primary/20">
-                                        {selectedClient.name}
-                                    </Badge>
-                                )}
-                            </CardTitle>
-                            <CardDescription className="text-xs">Compila i parametri del periodo da pianificare</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4 pt-4">
+                    <PaperSection title="Dati della strategia" description={selectedClient ? `Per ${selectedClient.name}: compila il periodo da pianificare.` : 'Compila i dati del periodo da pianificare.'}>
+                        <div className="space-y-4">
 
                             {/* Client Selection */}
                             <div className="space-y-1.5">
@@ -436,45 +406,41 @@ Genera il JSON con questa struttura esatta:
 
                             {/* Client Social Profile Preview Card */}
                             {selectedClient && selectedClient.socialProfile && (
-                                <div className="p-3 rounded-xl bg-muted/40 border border-border/50 text-xs space-y-1.5 animate-in fade-in-50">
-                                    <div className="flex items-center justify-between text-muted-foreground">
-                                        <span className="font-semibold text-foreground">Profilo Social Memorizzato</span>
+                                <div className="space-y-1.5 rounded-[12px] border border-[#ECE9E1] bg-[#FAF9F5] p-3 text-xs">
+                                    <div className="flex items-center justify-between text-[#77746B]">
+                                        <span className="font-semibold text-[#0F0F0D]">Profilo social salvato</span>
                                         <span>{selectedClient.socialProfile.sector || 'Settore N/D'}</span>
                                     </div>
                                     <div className="flex flex-wrap gap-1.5 pt-1">
                                         {selectedClient.socialProfile.toneOfVoice && (
-                                            <Badge variant="secondary" className="text-xs py-0 px-2">
-                                                 {selectedClient.socialProfile.toneOfVoice}
-                                            </Badge>
+                                            <span className="rounded-full bg-[#F3F1EA] px-2 py-0.5 text-[12px] text-[#0F0F0D]">{selectedClient.socialProfile.toneOfVoice}</span>
                                         )}
                                         {selectedClient.socialProfile.platforms?.map(p => (
-                                            <Badge key={p} variant="outline" className="text-xs py-0 px-2">
-                                                 {p}
-                                            </Badge>
+                                            <span key={p} className="rounded-full border border-[#DEDAD0] px-2 py-0.5 text-[12px] text-[#5A5850]">{p}</span>
                                         ))}
                                     </div>
                                 </div>
                             )}
 
                             {/* Frequency Toggle */}
-                            <div className="flex items-center justify-between p-3 rounded-xl border border-border/60 bg-muted/30">
+                            <div className="flex items-center justify-between rounded-[12px] border border-[#ECE9E1] p-3">
                                 <div>
-                                    <p className="text-xs font-semibold text-foreground">Frequenza Piano</p>
-                                    <p className="text-xs text-muted-foreground capitalize">{frequency} ({frequency === 'mensile' ? '12-15 post' : '4-5 post'})</p>
+                                    <p className="text-xs font-semibold text-[#0F0F0D]">Frequenza del piano</p>
+                                    <p className="text-xs capitalize text-[#77746B]">{frequency} ({frequency === 'mensile' ? '12-15 post' : '4-5 post'})</p>
                                 </div>
                                 <div className="flex items-center gap-2">
-                                    <span className="text-xs font-medium text-muted-foreground">Settimanale</span>
+                                    <span className="text-xs text-[#5A5850]">Settimanale</span>
                                     <Switch
                                         checked={frequency === 'mensile'}
                                         onCheckedChange={(v) => setFrequency(v ? 'mensile' : 'settimanale')}
                                     />
-                                    <span className="text-xs font-medium text-foreground">Mensile</span>
+                                    <span className="text-xs text-[#5A5850]">Mensile</span>
                                 </div>
                             </div>
 
                             {/* Period Label */}
                             <div className="space-y-1.5">
-                                <Label className="text-xs font-semibold">Periodo di Riferimento *</Label>
+                                <Label className="text-xs font-semibold">Periodo *</Label>
                                 <Input
                                     placeholder="es. Aprile 2026 · Settimana 14"
                                     value={periodLabel}
@@ -485,7 +451,7 @@ Genera il JSON con questa struttura esatta:
 
                             {/* Main Objective */}
                             <div className="space-y-1.5">
-                                <Label className="text-xs font-semibold">Obiettivo Principale del Periodo *</Label>
+                                <Label className="text-xs font-semibold">Obiettivo del periodo *</Label>
                                 <Textarea
                                     placeholder="Qual è il focus o risultato chiave di questo periodo?"
                                     className="min-h-[80px] rounded-xl text-xs"
@@ -496,23 +462,22 @@ Genera il JSON con questa struttura esatta:
 
                             {/* Social Holidays / Events */}
                             <div className="space-y-2">
-                                <Label className="text-xs font-semibold">Eventi / Ricorrenze Rilevanti</Label>
+                                <Label className="text-xs font-semibold">Eventi e ricorrenze</Label>
 
                                 {detectedMonth && SOCIAL_HOLIDAYS[detectedMonth] && (
-                                    <div className="p-3 bg-primary/5 border border-primary/15 rounded-xl space-y-2 animate-in fade-in duration-200">
-                                        <p className="text-xs font-bold text-primary flex items-center gap-1.5">
-                                            <Sparkles className="h-3.5 w-3.5" /> Giornate Nazionali per {detectedMonth.toUpperCase()}:
-                                        </p>
+                                    <div className="space-y-2 rounded-[12px] border border-[#ECE9E1] bg-[#FAF9F5] p-3">
+                                        <p className="text-xs font-semibold text-[#5A5850]">Giornate da ricordare a {detectedMonth}: tocca per aggiungerle</p>
                                         <div className="flex flex-wrap gap-1.5">
                                             {SOCIAL_HOLIDAYS[detectedMonth].map(holiday => (
-                                                <Badge
+                                                <button
+                                                    type="button"
                                                     key={holiday}
-                                                    variant={selectedHolidays.includes(holiday) ? 'default' : 'outline'}
-                                                    className="cursor-pointer text-xs py-0.5 px-2 hover:scale-105 transition-all"
+                                                    aria-pressed={selectedHolidays.includes(holiday)}
+                                                    className={cn('rounded-full border px-2 py-0.5 text-[12px] transition-colors', selectedHolidays.includes(holiday) ? 'border-[#0F0F0D] bg-[#0F0F0D] text-white' : 'border-[#DEDAD0] bg-white text-[#0F0F0D] hover:border-[#0F0F0D]')}
                                                     onClick={() => toggleHoliday(holiday)}
                                                 >
                                                     {holiday}
-                                                </Badge>
+                                                </button>
                                             ))}
                                         </div>
                                     </div>
@@ -538,75 +503,45 @@ Genera il JSON con questa struttura esatta:
                             </div>
 
                             {/* Generate Button */}
-                            <Button
-                                onClick={handleGenerate}
-                                className="w-full py-6 rounded-xl font-bold text-base bg-gradient-to-r from-primary to-amber-500 hover:from-primary/90 hover:to-amber-500/90 text-white shadow-lg shadow-primary/20 transition-all duration-200 hover:scale-[1.01] active:scale-[0.99]"
-                                disabled={isGenerating}
-                            >
-                                {isGenerating ? (
-                                    <>
-                                        <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Generazione AI in corso...
-                                    </>
-                                ) : (
-                                    <>
-                                        Genera Strategia AI <Sparkles className="ml-2 h-5 w-5" />
-                                    </>
-                                )}
-                            </Button>
-                        </CardContent>
-                    </Card>
+                            <button type="button" onClick={handleGenerate} disabled={isGenerating} className={cn(paperBtn.primary, 'h-11 w-full justify-center text-sm')}>
+                                {isGenerating ? <><Loader2 className="h-4 w-4 animate-spin" /> Generazione in corso…</> : <><Sparkles className="h-4 w-4" /> Genera la strategia</>}
+                            </button>
+                        </div>
+                    </PaperSection>
                 </div>
 
                 {/* Right Column: Output / Live Generation Stepper */}
                 <div className="lg:col-span-7">
                     {isGenerating ? (
-                        <Card className="h-full border-primary/30 shadow-2xl bg-card/90 backdrop-blur-xl flex flex-col items-center justify-center p-8 text-center min-h-[480px]">
-                            <div className="relative mb-6">
-                                <div className="absolute inset-0 rounded-full bg-primary/20 animate-ping" />
-                                <div className="p-4 rounded-full bg-primary/10 border border-primary/30 text-primary relative">
-                                    <Bot className="h-12 w-12 animate-bounce" />
+                        <PaperSection className="flex min-h-[440px] flex-col justify-center">
+                            <div className="mx-auto flex max-w-md flex-col items-center gap-4 py-8 text-center">
+                                <Bot className="h-10 w-10 text-[#77746B]" />
+                                <div>
+                                    <h3 className="text-base font-semibold text-[#0F0F0D]">Sto scrivendo la strategia</h3>
+                                    <p className="mt-1 text-[13px] text-[#5A5850]">Parto dal profilo del cliente e dall&apos;obiettivo che hai indicato.</p>
+                                </div>
+                                <div className="w-full space-y-2">
+                                    <div className="flex items-center justify-between text-[12px] font-semibold text-[#5A5850]">
+                                        <span>Passo {GENERATION_STEPS[generationStepIdx].step} di {GENERATION_STEPS.length}</span>
+                                        <span>{GENERATION_STEPS[generationStepIdx].progress}%</span>
+                                    </div>
+                                    <div className="h-2 w-full overflow-hidden rounded-full bg-[#F3F1EA]">
+                                        <div className="h-full rounded-full bg-[#FFD21F] transition-all duration-700 ease-out" style={{ width: `${GENERATION_STEPS[generationStepIdx].progress}%` }} />
+                                    </div>
+                                    <p className="text-[13px] text-[#0F0F0D]">{GENERATION_STEPS[generationStepIdx].text}</p>
                                 </div>
                             </div>
-
-                            <h3 className="text-xl font-bold font-headline text-foreground">
-                                L'Intelligenza Artificiale sta creando la tua strategia
-                            </h3>
-                            <p className="text-xs text-muted-foreground mt-1 max-w-md">
-                                Elaborazione in tempo reale basata sul profilo cliente e gli obiettivi impostati
-                            </p>
-
-                            {/* Live Stepper Indicator */}
-                            <div className="w-full max-w-md mt-6 space-y-3">
-                                <div className="flex items-center justify-between text-xs font-semibold text-primary">
-                                    <span>Passo {GENERATION_STEPS[generationStepIdx].step} di {GENERATION_STEPS.length}</span>
-                                    <span>{GENERATION_STEPS[generationStepIdx].progress}%</span>
-                                </div>
-                                <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
-                                    <div
-                                        className="h-full bg-gradient-to-r from-primary to-amber-500 transition-all duration-700 ease-out rounded-full"
-                                        style={{ width: `${GENERATION_STEPS[generationStepIdx].progress}%` }}
-                                    />
-                                </div>
-                                <p className="text-xs font-medium text-foreground/80 animate-pulse transition-all">
-                                    {GENERATION_STEPS[generationStepIdx].text}
-                                </p>
-                            </div>
-                        </Card>
+                        </PaperSection>
                     ) : generatedResult ? (
                         <div className="space-y-6">
                             {/* Action Bar */}
-                            <div className="flex items-center justify-between sticky top-[80px] z-10 bg-background/95 backdrop-blur-xl p-3 rounded-2xl border shadow-lg border-border/80">
+                            <div className="sticky top-4 z-10 flex items-center justify-between gap-3 rounded-[14px] border border-[#DEDAD0] bg-white px-4 py-3">
+                                <span className="flex items-center gap-2 text-[13px] font-semibold text-[#0F0F0D]">
+                                    <CheckCircle2 className="h-4 w-4 text-[#1F8A5B]" /> Strategia pronta
+                                </span>
                                 <div className="flex items-center gap-2">
-                                    <CheckCircle2 className="h-5 w-5 text-emerald-500" />
-                                    <span className="text-xs font-bold text-foreground">Strategia Pronta</span>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                    <Button variant="outline" size="sm" onClick={() => handleSave('bozza')} className="rounded-xl text-xs">
-                                        <Save className="mr-1.5 h-3.5 w-3.5" /> Salva Bozza
-                                    </Button>
-                                    <Button size="sm" onClick={() => handleSave('inviata')} className="rounded-xl text-xs bg-emerald-600 hover:bg-emerald-500 text-white">
-                                        <Send className="mr-1.5 h-3.5 w-3.5" /> Segna Inviata
-                                    </Button>
+                                    <button type="button" onClick={() => handleSave('bozza')} className={paperBtn.secondary}><Save className="h-4 w-4" /> Salva bozza</button>
+                                    <button type="button" onClick={() => handleSave('inviata')} className={paperBtn.primary}><Send className="h-4 w-4" /> Segna come inviata</button>
                                 </div>
                             </div>
 
@@ -620,37 +555,29 @@ Genera il JSON con questa struttura esatta:
                             />
                         </div>
                     ) : error ? (
-                        <Card className="h-full border-destructive/30 bg-destructive/5 flex flex-col items-center justify-center p-8 text-center min-h-[440px]">
-                            <ShieldAlert className="h-14 w-14 text-destructive mb-3" />
-                            <h3 className="text-lg font-bold text-foreground">Generazione AI non riuscita</h3>
-                            <p className="text-xs text-muted-foreground max-w-md mt-1 mb-2">{error}</p>
-                            {errorDetails && (
-                                <p className="text-xs font-mono bg-muted/60 p-2 rounded-lg text-muted-foreground max-w-md overflow-x-auto">
-                                    {errorDetails}
-                                </p>
-                            )}
-                            <Button onClick={handleGenerate} className="mt-4 rounded-xl" variant="outline">
-                                <RefreshCw className="mr-2 h-4 w-4" /> Riprova Ora
-                            </Button>
-                        </Card>
+                        <PaperSection className="flex min-h-[440px] flex-col justify-center">
+                            <div className="mx-auto flex max-w-md flex-col items-center gap-3 py-8 text-center">
+                                <ShieldAlert className="h-10 w-10 text-[#C4442A]" />
+                                <h3 className="text-base font-semibold text-[#0F0F0D]">La strategia non è stata generata</h3>
+                                <p className="text-[13px] text-[#5A5850]">{error}</p>
+                                {errorDetails && <p className="max-w-md overflow-x-auto rounded-lg bg-[#F3F1EA] p-2 font-mono text-[12px] text-[#5A5850]">{errorDetails}</p>}
+                                <button type="button" onClick={handleGenerate} className={paperBtn.secondary}><RefreshCw className="h-4 w-4" /> Riprova</button>
+                            </div>
+                        </PaperSection>
                     ) : (
-                        <Card className="h-full border-dashed border-2 flex flex-col items-center justify-center p-8 text-center min-h-[440px] bg-card/40">
-                            <Bot className="h-16 w-16 text-muted-foreground/30 mb-3" />
-                            <h3 className="text-lg font-semibold text-foreground">La strategia AI apparirà qui</h3>
-                            <p className="text-xs text-muted-foreground max-w-sm mt-1">
-                                Seleziona un cliente o scegli un modello rapido in alto per iniziare subito la generazione.
-                            </p>
-                        </Card>
+                        <PaperSection className="flex min-h-[440px] flex-col justify-center">
+                            <PaperEmpty>La strategia comparirà qui. Scegli un cliente, oppure parti da un modello qui sopra, e premi «Genera la strategia».</PaperEmpty>
+                        </PaperSection>
                     )}
                 </div>
             </div>
-        </div>
+        </PaperPage>
     );
 }
 
 export default function NewSocialStrategyPage() {
     return (
-        <Suspense fallback={<div className="p-8 flex justify-center"><Loader2 className="animate-spin h-8 w-8 text-primary" /></div>}>
+        <Suspense fallback={<div className="p-8 flex justify-center"><Loader2 className="animate-spin h-6 w-6 text-[#77746B]" /></div>}>
             <NewSocialStrategyForm />
         </Suspense>
     );

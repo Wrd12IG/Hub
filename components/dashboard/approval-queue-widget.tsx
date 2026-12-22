@@ -4,7 +4,6 @@
 // con chi deve muoversi. Risponde a «cosa sta bloccando il lavoro?».
 
 import Link from 'next/link';
-import { Timer } from 'lucide-react';
 import type { Task, Client } from '@/lib/data';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { approvalWaitTone, approvalWaitLabel, approverName } from '@/lib/approval-wait';
@@ -40,10 +39,10 @@ export function ApprovalQueueWidget({ tasks, clientsById, usersById, max = 5 }: 
     const late = waiting.filter(w => approvalWaitTone(w.days) === 'late').length;
 
     return (
-        <Card className="glass-card h-full">
+        <Card className="h-full rounded-[14px] border-[#DEDAD0] bg-white shadow-none">
             <CardHeader className="pb-2">
-                <CardTitle className="text-base flex items-center gap-2">
-                    <Timer className="h-4 w-4" /> Approvazioni in attesa
+                <CardTitle className="text-base font-semibold text-[#0F0F0D]">
+                    Approvazioni in attesa
                 </CardTitle>
                 <CardDescription>
                     {waiting.length} in attesa{late > 0 ? ` · ${late} da 3 giorni o più` : ''}
@@ -58,13 +57,13 @@ export function ApprovalQueueWidget({ tasks, clientsById, usersById, max = 5 }: 
                         <Link
                             key={task.id}
                             href={`/tasks?taskId=${task.id}`}
-                            className="flex items-center gap-3 rounded-md px-2 py-1.5 hover:bg-secondary/60 transition-colors"
+                            className="flex items-center gap-3 rounded-md px-2 py-1.5 hover:bg-[#FAF9F5] transition-colors"
                         >
                             <span className={cn(
                                 'shrink-0 w-14 text-right text-sm font-bold tabular-nums',
-                                tone === 'late' && 'text-red-600',
-                                tone === 'warning' && 'text-amber-600',
-                                tone === 'fresh' && 'text-muted-foreground'
+                                tone === 'late' && 'text-[#C4442A]',
+                                tone === 'warning' && 'text-[#8A6A00]',
+                                tone === 'fresh' && 'text-[#77746B]'
                             )}>
                                 {approvalWaitLabel(days)}
                             </span>
