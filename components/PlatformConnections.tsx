@@ -175,6 +175,14 @@ function ConnectedBadge() {
   );
 }
 
+function OffBadge() {
+  return (
+    <span className="inline-flex items-center rounded-full border border-[#DEDAD0] bg-white px-2 py-0.5 text-[12px] font-semibold text-[#77746B]">
+      Non collegato
+    </span>
+  );
+}
+
 function AccountChip({
   name,
   sub,
@@ -1211,15 +1219,23 @@ export default function PlatformConnections({
     client.windsorAccounts?.searchconsole,
     client.windsorAccounts?.linkedin_organic,
     (client.windsorAccounts?.gbp?.length ?? 0) > 0,
+    client.windsorAccounts?.facebook_page,
+    client.awinAdvertiserId,
+    client.hasKlaviyoToken,
   ].filter(Boolean).length;
+  const totalPlatforms = 13;
 
   function refreshClient() {
     onClientUpdated?.();
   }
 
-  // Stile carta: tutte le card uguali (bianche col bordo carta); lo stato lo dice il badge «Attivo», non il colore della card
-  function cardStyle(_active: boolean, _color: string) {
-    return {};
+  // Collegata: card bianca col bordo verde e «Attivo». Non collegata: card spenta (fondo carta, bordo tratteggiato),
+  // icona grigia, «Non collegato» e il bottone giallo per collegarla. null = card neutra (es. Competitor).
+  function cardProps(active: boolean | null, _color?: string) {
+    if (active === null) return { "data-state": "neutral" };
+    return active
+      ? { "data-state": "on", style: { borderColor: "#9FD3B5" } as React.CSSProperties }
+      : { "data-state": "off", style: { background: "#FAF9F5", borderStyle: "dashed" } as React.CSSProperties };
   }
 
   function iconStyle(_color: string) {
@@ -1239,54 +1255,54 @@ export default function PlatformConnections({
         </div>
         <div className="flex items-center gap-2.5 rounded-full border border-[#DEDAD0] bg-white px-4 py-2 shrink-0">
           <div className="flex gap-1">
-            {Array.from({ length: 12 }).map((_, i) => (
+            {Array.from({ length: totalPlatforms }).map((_, i) => (
               <div key={i} className={cn("w-2 h-2 rounded-full", i < configuredCount ? "bg-[#1F8A5B]" : "bg-[#DEDAD0]")} />
             ))}
           </div>
-          <span className="text-xs font-semibold text-[#5A5850]">{configuredCount} di 12 collegate</span>
+          <span className="text-xs font-semibold text-[#5A5850]">{configuredCount} di {totalPlatforms} collegate</span>
         </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        <div className="rounded-[14px] border border-[#DEDAD0] bg-white p-5 flex flex-col gap-3" style={cardStyle(!!client.hasMetaToken || !!client.metaAdAccountId, "#1877F2")}>
+        <div className="group relative order-3 rounded-[14px] border border-[#DEDAD0] bg-white p-5 flex flex-col gap-3 data-[state=on]:order-1 data-[state=neutral]:order-2" {...cardProps(!!client.hasMetaToken || !!client.metaAdAccountId, "#1877F2")}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={iconStyle("#60a5fa")}>
+              <div className="w-8 h-8 rounded-lg flex items-center justify-center group-data-[state=off]:opacity-50 group-data-[state=off]:grayscale" style={iconStyle("#60a5fa")}>
                 <MetaIcon />
               </div>
               <span className="text-sm font-bold text-foreground">Meta Ads</span>
             </div>
-            {(client.hasMetaToken || !!client.metaAdAccountId) && <ConnectedBadge />}
+            {(client.hasMetaToken || !!client.metaAdAccountId) ? <ConnectedBadge /> : <OffBadge />}
           </div>
           {client.metaAdAccountId && (
             <p className="text-xs text-muted-foreground">Account {client.metaAdAccountId} · dati da Windsor{client.metaCampaignFilter ? ` · solo campagne "${client.metaCampaignFilter}…"` : ""}</p>
           )}
           <button type="button" onClick={() => setActiveModal("meta")}
-            className="w-full mt-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DEDAD0] bg-white px-3 py-2 text-xs font-semibold text-[#0F0F0D] transition-colors hover:border-[#0F0F0D] cursor-pointer">
+            className="w-full mt-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DEDAD0] bg-white px-3 py-2 text-xs font-semibold text-[#0F0F0D] transition-colors hover:border-[#0F0F0D] cursor-pointer group-data-[state=off]:border-[#FFD21F] group-data-[state=off]:bg-[#FFD21F] group-data-[state=off]:hover:bg-[#F5C400]">
             {(client.hasMetaToken || client.metaAdAccountId) ? <><ExternalLink size={11} /> Modifica configurazione</> : <><Link2 size={11} /> Collega Meta Ads</>}
           </button>
         </div>
 
-        <div className="rounded-[14px] border border-[#DEDAD0] bg-white p-5 flex flex-col gap-3" style={cardStyle(!!client.googleAdAccountId, "#4285F4")}>
+        <div className="group relative order-3 rounded-[14px] border border-[#DEDAD0] bg-white p-5 flex flex-col gap-3 data-[state=on]:order-1 data-[state=neutral]:order-2" {...cardProps(!!client.googleAdAccountId, "#4285F4")}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-muted">
+              <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-muted group-data-[state=off]:opacity-50 group-data-[state=off]:grayscale">
                 <GoogleIcon />
               </div>
               <span className="text-sm font-bold text-foreground">Google Ads</span>
             </div>
-            {client.googleAdAccountId && <ConnectedBadge />}
+            {client.googleAdAccountId ? <ConnectedBadge /> : <OffBadge />}
           </div>
           <button type="button" onClick={() => setActiveModal("google-ads")}
-            className="w-full mt-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DEDAD0] bg-white px-3 py-2 text-xs font-semibold text-[#0F0F0D] transition-colors hover:border-[#0F0F0D] cursor-pointer">
+            className="w-full mt-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DEDAD0] bg-white px-3 py-2 text-xs font-semibold text-[#0F0F0D] transition-colors hover:border-[#0F0F0D] cursor-pointer group-data-[state=off]:border-[#FFD21F] group-data-[state=off]:bg-[#FFD21F] group-data-[state=off]:hover:bg-[#F5C400]">
             {client.googleAdAccountId ? <><ExternalLink size={11} /> Modifica</> : <><Link2 size={11} /> Collega Google Ads</>}
           </button>
         </div>
 
-        <div className="rounded-[14px] border border-[#DEDAD0] bg-white p-5 flex flex-col gap-3" style={cardStyle(!!client.ga4PropertyId, "#F9AB00")}>
+        <div className="group relative order-3 rounded-[14px] border border-[#DEDAD0] bg-white p-5 flex flex-col gap-3 data-[state=on]:order-1 data-[state=neutral]:order-2" {...cardProps(!!client.ga4PropertyId, "#F9AB00")}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-muted">
+              <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-muted group-data-[state=off]:opacity-50 group-data-[state=off]:grayscale">
                 <GoogleIcon />
               </div>
               <div>
@@ -1294,42 +1310,42 @@ export default function PlatformConnections({
                 <span className="ml-1.5 rounded-full bg-[#F3F1EA] px-1.5 py-0.5 text-[11px] font-semibold text-[#5A5850]">GA4</span>
               </div>
             </div>
-            {client.ga4PropertyId && <ConnectedBadge />}
+            {client.ga4PropertyId ? <ConnectedBadge /> : <OffBadge />}
           </div>
           <button type="button" onClick={() => setActiveModal("ga4")}
-            className="w-full mt-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DEDAD0] bg-white px-3 py-2 text-xs font-semibold text-[#0F0F0D] transition-colors hover:border-[#0F0F0D] cursor-pointer">
+            className="w-full mt-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DEDAD0] bg-white px-3 py-2 text-xs font-semibold text-[#0F0F0D] transition-colors hover:border-[#0F0F0D] cursor-pointer group-data-[state=off]:border-[#FFD21F] group-data-[state=off]:bg-[#FFD21F] group-data-[state=off]:hover:bg-[#F5C400]">
             {client.ga4PropertyId ? <><ExternalLink size={11} /> Modifica</> : <><Link2 size={11} /> Collega Analytics</>}
           </button>
         </div>
 
         {/* ── MICROSOFT CLARITY ── */}
-        <div className="rounded-[14px] border border-[#DEDAD0] bg-white p-5 flex flex-col gap-3" style={cardStyle(!!client.clarityProjectId, "#7719AA")}>
+        <div className="group relative order-3 rounded-[14px] border border-[#DEDAD0] bg-white p-5 flex flex-col gap-3 data-[state=on]:order-1 data-[state=neutral]:order-2" {...cardProps(!!client.clarityProjectId, "#7719AA")}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={iconStyle("#c084fc")}>
+              <div className="w-8 h-8 rounded-lg flex items-center justify-center group-data-[state=off]:opacity-50 group-data-[state=off]:grayscale" style={iconStyle("#c084fc")}>
                 <ClarityIcon />
               </div>
               <span className="text-sm font-bold text-foreground">Clarity</span>
             </div>
-            {client.clarityProjectId && <ConnectedBadge />}
+            {client.clarityProjectId ? <ConnectedBadge /> : <OffBadge />}
           </div>
           {client.clarityProjectId && <AccountChip name={client.clarityProjectId} sub="Heatmaps attive" />}
           <button type="button" onClick={() => setActiveModal("clarity")}
-            className="w-full mt-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DEDAD0] bg-white px-3 py-2 text-xs font-semibold text-[#0F0F0D] transition-colors hover:border-[#0F0F0D] cursor-pointer">
+            className="w-full mt-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DEDAD0] bg-white px-3 py-2 text-xs font-semibold text-[#0F0F0D] transition-colors hover:border-[#0F0F0D] cursor-pointer group-data-[state=off]:border-[#FFD21F] group-data-[state=off]:bg-[#FFD21F] group-data-[state=off]:hover:bg-[#F5C400]">
             {client.clarityProjectId ? <><ExternalLink size={11} /> Modifica</> : <><Link2 size={11} /> Collega Clarity</>}
           </button>
         </div>
 
         {/* ── YOUTUBE ── */}
-        <div className="rounded-[14px] border border-[#DEDAD0] bg-white p-5 flex flex-col gap-3" style={cardStyle(!!client.hasYoutubeToken || !!client.youtubePublicChannelId, "#FF0000")}>
+        <div className="group relative order-3 rounded-[14px] border border-[#DEDAD0] bg-white p-5 flex flex-col gap-3 data-[state=on]:order-1 data-[state=neutral]:order-2" {...cardProps(!!client.hasYoutubeToken || !!client.youtubePublicChannelId, "#FF0000")}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={iconStyle("#f87171")}>
+              <div className="w-8 h-8 rounded-lg flex items-center justify-center group-data-[state=off]:opacity-50 group-data-[state=off]:grayscale" style={iconStyle("#f87171")}>
                 <YoutubeIcon />
               </div>
               <span className="text-sm font-bold text-foreground">YouTube</span>
             </div>
-            {(client.hasYoutubeToken || client.youtubePublicChannelId) && <ConnectedBadge />}
+            {(client.hasYoutubeToken || client.youtubePublicChannelId) ? <ConnectedBadge /> : <OffBadge />}
           </div>
           {client.youtubeChannelName && <AccountChip name={client.youtubeChannelName} sub="Canale connesso" />}
           {!client.hasYoutubeToken && client.youtubePublicChannelId && (
@@ -1339,26 +1355,26 @@ export default function PlatformConnections({
             <a href={`/clients/${clientId}/youtube`} className="text-xs font-semibold text-[#0F0F0D] underline underline-offset-2 hover:text-[#5A5850]">Apri report YouTube</a>
           )}
           <button type="button" onClick={() => setActiveModal("youtube")}
-            className="w-full mt-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DEDAD0] bg-white px-3 py-2 text-xs font-semibold text-[#0F0F0D] transition-colors hover:border-[#0F0F0D] cursor-pointer">
+            className="w-full mt-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DEDAD0] bg-white px-3 py-2 text-xs font-semibold text-[#0F0F0D] transition-colors hover:border-[#0F0F0D] cursor-pointer group-data-[state=off]:border-[#FFD21F] group-data-[state=off]:bg-[#FFD21F] group-data-[state=off]:hover:bg-[#F5C400]">
             {client.hasYoutubeToken || client.youtubePublicChannelId ? <><ExternalLink size={11} /> Modifica / Verifica</> : <><Link2 size={11} /> Collega YouTube</>}
           </button>
         </div>
 
         {/* ── TIKTOK ── */}
-        <div className="rounded-[14px] border border-[#DEDAD0] bg-white p-5 flex flex-col gap-3" style={cardStyle(!!(client.hasTiktokToken || client.windsorAccounts?.tiktok), "#fe2c55")}>
+        <div className="group relative order-3 rounded-[14px] border border-[#DEDAD0] bg-white p-5 flex flex-col gap-3 data-[state=on]:order-1 data-[state=neutral]:order-2" {...cardProps(!!(client.hasTiktokToken || client.windsorAccounts?.tiktok), "#fe2c55")}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: "#F3F1EA", color: "#0F0F0D" }}>
+              <div className="w-8 h-8 rounded-lg flex items-center justify-center group-data-[state=off]:opacity-50 group-data-[state=off]:grayscale" style={{ background: "#F3F1EA", color: "#0F0F0D" }}>
                 <TikTokIcon />
               </div>
               <span className="text-sm font-bold text-foreground">TikTok</span>
             </div>
-            {(client.hasTiktokToken || client.windsorAccounts?.tiktok) && <ConnectedBadge />}
+            {(client.hasTiktokToken || client.windsorAccounts?.tiktok) ? <ConnectedBadge /> : <OffBadge />}
           </div>
           <p className="text-xs text-muted-foreground -mt-1">Report video e follower, tramite Windsor. Solo lettura: la pubblicazione non è supportata.</p>
           {client.tiktokDisplayName && !client.windsorAccounts?.tiktok && <AccountChip name={`@${client.tiktokDisplayName}`} sub="Account connesso (token)" />}
           <button type="button" onClick={() => setActiveModal("windsor-tiktok")}
-            className="w-full mt-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DEDAD0] bg-white px-3 py-2 text-xs font-semibold text-[#0F0F0D] transition-colors hover:border-[#0F0F0D] cursor-pointer">
+            className="w-full mt-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DEDAD0] bg-white px-3 py-2 text-xs font-semibold text-[#0F0F0D] transition-colors hover:border-[#0F0F0D] cursor-pointer group-data-[state=off]:border-[#FFD21F] group-data-[state=off]:bg-[#FFD21F] group-data-[state=off]:hover:bg-[#F5C400]">
             {client.windsorAccounts?.tiktok ? <><ExternalLink size={11} /> Modifica</> : <><Link2 size={11} /> Collega account</>}
           </button>
           <button type="button" onClick={() => setActiveModal("tiktok")}
@@ -1368,44 +1384,44 @@ export default function PlatformConnections({
         </div>
 
         {/* ── WINDSOR.AI — INSTAGRAM (per Report Marketing) ── */}
-        <div className="rounded-[14px] border border-[#DEDAD0] bg-white p-5 flex flex-col gap-3" style={cardStyle(!!client.windsorAccounts?.instagram, "#E1306C")}>
+        <div className="group relative order-3 rounded-[14px] border border-[#DEDAD0] bg-white p-5 flex flex-col gap-3 data-[state=on]:order-1 data-[state=neutral]:order-2" {...cardProps(!!client.windsorAccounts?.instagram, "#E1306C")}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={iconStyle("#f472b6")}>
+              <div className="w-8 h-8 rounded-lg flex items-center justify-center group-data-[state=off]:opacity-50 group-data-[state=off]:grayscale" style={iconStyle("#f472b6")}>
                 <Instagram size={16} />
               </div>
               <span className="text-sm font-bold text-foreground">Instagram</span>
             </div>
-            {client.windsorAccounts?.instagram && <ConnectedBadge />}
+            {client.windsorAccounts?.instagram ? <ConnectedBadge /> : <OffBadge />}
           </div>
           <button type="button" onClick={() => setActiveModal("windsor-instagram")}
-            className="w-full mt-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DEDAD0] bg-white px-3 py-2 text-xs font-semibold text-[#0F0F0D] transition-colors hover:border-[#0F0F0D] cursor-pointer">
+            className="w-full mt-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DEDAD0] bg-white px-3 py-2 text-xs font-semibold text-[#0F0F0D] transition-colors hover:border-[#0F0F0D] cursor-pointer group-data-[state=off]:border-[#FFD21F] group-data-[state=off]:bg-[#FFD21F] group-data-[state=off]:hover:bg-[#F5C400]">
             {client.windsorAccounts?.instagram ? <><ExternalLink size={11} /> Modifica</> : <><Link2 size={11} /> Collega Instagram</>}
           </button>
         </div>
 
         {/* ── FACEBOOK — PAGINA (per Report Marketing) ── */}
-        <div className="rounded-[14px] border border-[#DEDAD0] bg-white p-5 flex flex-col gap-3" style={cardStyle(!!client.windsorAccounts?.facebook_page, "#1877F2")}>
+        <div className="group relative order-3 rounded-[14px] border border-[#DEDAD0] bg-white p-5 flex flex-col gap-3 data-[state=on]:order-1 data-[state=neutral]:order-2" {...cardProps(!!client.windsorAccounts?.facebook_page, "#1877F2")}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={iconStyle("#60a5fa")}>
+              <div className="w-8 h-8 rounded-lg flex items-center justify-center group-data-[state=off]:opacity-50 group-data-[state=off]:grayscale" style={iconStyle("#60a5fa")}>
                 <Facebook size={16} />
               </div>
               <span className="text-sm font-bold text-foreground">Facebook (pagina)</span>
             </div>
-            {client.windsorAccounts?.facebook_page && <ConnectedBadge />}
+            {client.windsorAccounts?.facebook_page ? <ConnectedBadge /> : <OffBadge />}
           </div>
           <button type="button" onClick={() => setActiveModal("windsor-facebook")}
-            className="w-full mt-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DEDAD0] bg-white px-3 py-2 text-xs font-semibold text-[#0F0F0D] transition-colors hover:border-[#0F0F0D] cursor-pointer">
+            className="w-full mt-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DEDAD0] bg-white px-3 py-2 text-xs font-semibold text-[#0F0F0D] transition-colors hover:border-[#0F0F0D] cursor-pointer group-data-[state=off]:border-[#FFD21F] group-data-[state=off]:bg-[#FFD21F] group-data-[state=off]:hover:bg-[#F5C400]">
             {client.windsorAccounts?.facebook_page ? <><ExternalLink size={11} /> Modifica</> : <><Link2 size={11} /> Collega la pagina</>}
           </button>
         </div>
 
         {/* ── COMPETITOR TERRITORIALI ── */}
-        <div className="rounded-[14px] border border-[#DEDAD0] bg-white p-5 flex flex-col gap-3" style={cardStyle(false, "#64748B")}>
+        <div className="group relative order-3 rounded-[14px] border border-[#DEDAD0] bg-white p-5 flex flex-col gap-3 data-[state=on]:order-1 data-[state=neutral]:order-2" {...cardProps(null)}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={iconStyle("#94a3b8")}>
+              <div className="w-8 h-8 rounded-lg flex items-center justify-center group-data-[state=off]:opacity-50 group-data-[state=off]:grayscale" style={iconStyle("#94a3b8")}>
                 <Users size={16} />
               </div>
               <span className="text-sm font-bold text-foreground">Competitor</span>
@@ -1415,100 +1431,100 @@ export default function PlatformConnections({
             Fino a 5 concorrenti: il Hub ne legge il sito ogni notte e segnala cosa cambia.
           </p>
           <button type="button" onClick={() => setActiveModal("competitors")}
-            className="w-full mt-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DEDAD0] bg-white px-3 py-2 text-xs font-semibold text-[#0F0F0D] transition-colors hover:border-[#0F0F0D] cursor-pointer">
+            className="w-full mt-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DEDAD0] bg-white px-3 py-2 text-xs font-semibold text-[#0F0F0D] transition-colors hover:border-[#0F0F0D] cursor-pointer group-data-[state=off]:border-[#FFD21F] group-data-[state=off]:bg-[#FFD21F] group-data-[state=off]:hover:bg-[#F5C400]">
             <Link2 size={11} /> Gestisci competitor
           </button>
         </div>
 
         {/* ── AWIN — API diretta, token di agenzia ── */}
-        <div className="rounded-[14px] border border-[#DEDAD0] bg-white p-5 flex flex-col gap-3" style={cardStyle(!!client.awinAdvertiserId, "#8B5CF6")}>
+        <div className="group relative order-3 rounded-[14px] border border-[#DEDAD0] bg-white p-5 flex flex-col gap-3 data-[state=on]:order-1 data-[state=neutral]:order-2" {...cardProps(!!client.awinAdvertiserId, "#8B5CF6")}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={iconStyle("#a78bfa")}>
+              <div className="w-8 h-8 rounded-lg flex items-center justify-center group-data-[state=off]:opacity-50 group-data-[state=off]:grayscale" style={iconStyle("#a78bfa")}>
                 <Handshake size={16} />
               </div>
               <span className="text-sm font-bold text-foreground">Awin</span>
             </div>
-            {client.awinAdvertiserId && <ConnectedBadge />}
+            {client.awinAdvertiserId ? <ConnectedBadge /> : <OffBadge />}
           </div>
           {client.awinAdvertiserId && <AccountChip name={client.awinAdvertiserId} sub="Advertiser ID" />}
           <button type="button" onClick={() => setActiveModal("awin")}
-            className="w-full mt-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DEDAD0] bg-white px-3 py-2 text-xs font-semibold text-[#0F0F0D] transition-colors hover:border-[#0F0F0D] cursor-pointer">
+            className="w-full mt-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DEDAD0] bg-white px-3 py-2 text-xs font-semibold text-[#0F0F0D] transition-colors hover:border-[#0F0F0D] cursor-pointer group-data-[state=off]:border-[#FFD21F] group-data-[state=off]:bg-[#FFD21F] group-data-[state=off]:hover:bg-[#F5C400]">
             {client.awinAdvertiserId ? <><ExternalLink size={11} /> Modifica</> : <><Link2 size={11} /> Collega Awin</>}
           </button>
         </div>
 
         {/* ── KLAVIYO — API diretta, non Windsor ── */}
-        <div className="rounded-[14px] border border-[#DEDAD0] bg-white p-5 flex flex-col gap-3" style={cardStyle(!!client.hasKlaviyoToken, "#F59E0B")}>
+        <div className="group relative order-3 rounded-[14px] border border-[#DEDAD0] bg-white p-5 flex flex-col gap-3 data-[state=on]:order-1 data-[state=neutral]:order-2" {...cardProps(!!client.hasKlaviyoToken, "#F59E0B")}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={iconStyle("#fbbf24")}>
+              <div className="w-8 h-8 rounded-lg flex items-center justify-center group-data-[state=off]:opacity-50 group-data-[state=off]:grayscale" style={iconStyle("#fbbf24")}>
                 <Mail size={16} />
               </div>
               <span className="text-sm font-bold text-foreground">Klaviyo (Email)</span>
             </div>
-            {client.hasKlaviyoToken && <ConnectedBadge />}
+            {client.hasKlaviyoToken ? <ConnectedBadge /> : <OffBadge />}
           </div>
           {client.klaviyoAccountName && (
             <p className="text-xs text-muted-foreground">Account: {client.klaviyoAccountName}</p>
           )}
           <button type="button" onClick={() => setActiveModal("klaviyo")}
-            className="w-full mt-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DEDAD0] bg-white px-3 py-2 text-xs font-semibold text-[#0F0F0D] transition-colors hover:border-[#0F0F0D] cursor-pointer">
+            className="w-full mt-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DEDAD0] bg-white px-3 py-2 text-xs font-semibold text-[#0F0F0D] transition-colors hover:border-[#0F0F0D] cursor-pointer group-data-[state=off]:border-[#FFD21F] group-data-[state=off]:bg-[#FFD21F] group-data-[state=off]:hover:bg-[#F5C400]">
             {client.hasKlaviyoToken ? <><ExternalLink size={11} /> Modifica chiave</> : <><Link2 size={11} /> Collega Klaviyo</>}
           </button>
         </div>
 
         {/* ── WINDSOR.AI — SEARCH CONSOLE (per Report Marketing) ── */}
-        <div className="rounded-[14px] border border-[#DEDAD0] bg-white p-5 flex flex-col gap-3" style={cardStyle(!!client.windsorAccounts?.searchconsole, "#4285F4")}>
+        <div className="group relative order-3 rounded-[14px] border border-[#DEDAD0] bg-white p-5 flex flex-col gap-3 data-[state=on]:order-1 data-[state=neutral]:order-2" {...cardProps(!!client.windsorAccounts?.searchconsole, "#4285F4")}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={iconStyle("#60a5fa")}>
+              <div className="w-8 h-8 rounded-lg flex items-center justify-center group-data-[state=off]:opacity-50 group-data-[state=off]:grayscale" style={iconStyle("#60a5fa")}>
                 <Search size={16} />
               </div>
               <span className="text-sm font-bold text-foreground">Search Console</span>
             </div>
-            {client.windsorAccounts?.searchconsole && <ConnectedBadge />}
+            {client.windsorAccounts?.searchconsole ? <ConnectedBadge /> : <OffBadge />}
           </div>
           <button type="button" onClick={() => setActiveModal("windsor-searchconsole")}
-            className="w-full mt-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DEDAD0] bg-white px-3 py-2 text-xs font-semibold text-[#0F0F0D] transition-colors hover:border-[#0F0F0D] cursor-pointer">
+            className="w-full mt-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DEDAD0] bg-white px-3 py-2 text-xs font-semibold text-[#0F0F0D] transition-colors hover:border-[#0F0F0D] cursor-pointer group-data-[state=off]:border-[#FFD21F] group-data-[state=off]:bg-[#FFD21F] group-data-[state=off]:hover:bg-[#F5C400]">
             {client.windsorAccounts?.searchconsole ? <><ExternalLink size={11} /> Modifica</> : <><Link2 size={11} /> Collega Search Console</>}
           </button>
         </div>
 
         {/* ── WINDSOR.AI — LINKEDIN ORGANIC (per Report Marketing) ── */}
-        <div className="rounded-[14px] border border-[#DEDAD0] bg-white p-5 flex flex-col gap-3" style={cardStyle(!!client.windsorAccounts?.linkedin_organic, "#34A853")}>
+        <div className="group relative order-3 rounded-[14px] border border-[#DEDAD0] bg-white p-5 flex flex-col gap-3 data-[state=on]:order-1 data-[state=neutral]:order-2" {...cardProps(!!client.windsorAccounts?.linkedin_organic, "#34A853")}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={iconStyle("#4ade80")}>
+              <div className="w-8 h-8 rounded-lg flex items-center justify-center group-data-[state=off]:opacity-50 group-data-[state=off]:grayscale" style={iconStyle("#4ade80")}>
                 <LinkedinOrgIcon />
               </div>
               <span className="text-sm font-bold text-foreground">LinkedIn</span>
             </div>
-            {client.windsorAccounts?.linkedin_organic && <ConnectedBadge />}
+            {client.windsorAccounts?.linkedin_organic ? <ConnectedBadge /> : <OffBadge />}
           </div>
           <p className="text-xs text-muted-foreground -mt-1">Pagina aziendale: report e pubblicazione programmata, tramite Windsor.</p>
           <button type="button" onClick={() => setActiveModal("windsor-linkedin")}
-            className="w-full mt-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DEDAD0] bg-white px-3 py-2 text-xs font-semibold text-[#0F0F0D] transition-colors hover:border-[#0F0F0D] cursor-pointer">
+            className="w-full mt-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DEDAD0] bg-white px-3 py-2 text-xs font-semibold text-[#0F0F0D] transition-colors hover:border-[#0F0F0D] cursor-pointer group-data-[state=off]:border-[#FFD21F] group-data-[state=off]:bg-[#FFD21F] group-data-[state=off]:hover:bg-[#F5C400]">
             {client.windsorAccounts?.linkedin_organic ? <><ExternalLink size={11} /> Modifica</> : <><Link2 size={11} /> Collega pagina</>}
           </button>
         </div>
 
         {/* ── WINDSOR.AI — GBP MULTI-SEDE (per Report Marketing) ── */}
-        <div className="rounded-[14px] border border-[#DEDAD0] bg-white p-5 flex flex-col gap-3" style={cardStyle((client.windsorAccounts?.gbp?.length ?? 0) > 0, "#34A853")}>
+        <div className="group relative order-3 rounded-[14px] border border-[#DEDAD0] bg-white p-5 flex flex-col gap-3 data-[state=on]:order-1 data-[state=neutral]:order-2" {...cardProps((client.windsorAccounts?.gbp?.length ?? 0) > 0, "#34A853")}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={iconStyle("#4ade80")}>
+              <div className="w-8 h-8 rounded-lg flex items-center justify-center group-data-[state=off]:opacity-50 group-data-[state=off]:grayscale" style={iconStyle("#4ade80")}>
                 <MapPin size={16} />
               </div>
               <span className="text-sm font-bold text-foreground">Google Business Profile</span>
             </div>
-            {(client.windsorAccounts?.gbp?.length ?? 0) > 0 && <ConnectedBadge />}
+            {(client.windsorAccounts?.gbp?.length ?? 0) > 0 ? <ConnectedBadge /> : <OffBadge />}
           </div>
           {(client.windsorAccounts?.gbp?.length ?? 0) > 0 && (
             <AccountChip name={`${client.windsorAccounts!.gbp!.length} sede/i`} sub="Report e pubblicazione" />
           )}
           <button type="button" onClick={() => setActiveModal("windsor-gbp")}
-            className="w-full mt-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DEDAD0] bg-white px-3 py-2 text-xs font-semibold text-[#0F0F0D] transition-colors hover:border-[#0F0F0D] cursor-pointer">
+            className="w-full mt-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DEDAD0] bg-white px-3 py-2 text-xs font-semibold text-[#0F0F0D] transition-colors hover:border-[#0F0F0D] cursor-pointer group-data-[state=off]:border-[#FFD21F] group-data-[state=off]:bg-[#FFD21F] group-data-[state=off]:hover:bg-[#F5C400]">
             {(client.windsorAccounts?.gbp?.length ?? 0) > 0 ? <><ExternalLink size={11} /> Modifica sedi</> : <><Link2 size={11} /> Collega sedi GBP</>}
           </button>
         </div>
