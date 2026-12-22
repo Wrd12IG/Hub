@@ -300,18 +300,18 @@ function MetaModal({
         <div className="space-y-1.5">
           <label htmlFor="meta-ad-account-id" className="text-xs font-bold text-muted-foreground">Ad Account ID</label>
           <input autoComplete="off" id="meta-ad-account-id" value={adAccountId} onChange={(e) => setAdAccountId(e.target.value)} placeholder="es. 1083559196248959 (anche act_…)"
-            className="w-full text-sm bg-background border border-border text-foreground px-3 py-2.5 rounded-lg outline-none focus:border-blue-500/50 transition-all placeholder:text-muted-foreground" />
+            className="w-full text-sm bg-background border border-border text-foreground px-3 py-2.5 rounded-lg outline-none focus:border-[#0F0F0D] transition-all placeholder:text-muted-foreground" />
           <p className="text-xs text-muted-foreground">I dati arrivano da Windsor: l&apos;account deve essere tra quelli collegati su Windsor (Facebook Ads). Il prefisso act_ viene tolto da solo.</p>
         </div>
         <div className="space-y-1.5">
           <label htmlFor="meta-page-id" className="text-xs font-bold text-muted-foreground">Page ID (Facebook)</label>
           <input autoComplete="off" id="meta-page-id" value={pageId} onChange={(e) => setPageId(e.target.value)} placeholder="es. 104345345345"
-            className="w-full text-sm bg-background border border-border text-foreground px-3 py-2.5 rounded-lg outline-none focus:border-blue-500/50 transition-all placeholder:text-muted-foreground" />
+            className="w-full text-sm bg-background border border-border text-foreground px-3 py-2.5 rounded-lg outline-none focus:border-[#0F0F0D] transition-all placeholder:text-muted-foreground" />
         </div>
         <div className="space-y-1.5">
           <label htmlFor="meta-campaign-filter" className="text-xs font-bold text-muted-foreground">Solo campagne che iniziano con <span className="font-normal normal-case">(facoltativo)</span></label>
           <input autoComplete="off" id="meta-campaign-filter" value={campaignFilter} onChange={(e) => setCampaignFilter(e.target.value)} placeholder="es. Parafarmacia -"
-            className="w-full text-sm bg-background border border-border text-foreground px-3 py-2.5 rounded-lg outline-none focus:border-blue-500/50 transition-all placeholder:text-muted-foreground" />
+            className="w-full text-sm bg-background border border-border text-foreground px-3 py-2.5 rounded-lg outline-none focus:border-[#0F0F0D] transition-all placeholder:text-muted-foreground" />
           <p className="text-xs text-muted-foreground">Per i clienti senza account proprio, le cui campagne girano nell&apos;account dell&apos;agenzia con il nome del cliente davanti. Vuoto = tutte le campagne dell&apos;account.</p>
         </div>
         <div className="space-y-1.5">
@@ -321,10 +321,10 @@ function MetaModal({
           </label>
           <input autoComplete="new-password" id="meta-system-user-token" type="password" value={token} onChange={(e) => setToken(e.target.value)}
             placeholder={hasToken ? "Lascia vuoto per mantenere quello attuale" : "Non serve per i dati (letti da Windsor): solo per le azioni dirette su Meta"}
-            className="w-full text-sm bg-background border border-border text-foreground px-3 py-2.5 rounded-lg outline-none focus:border-blue-500/50 transition-all placeholder:text-muted-foreground" />
+            className="w-full text-sm bg-background border border-border text-foreground px-3 py-2.5 rounded-lg outline-none focus:border-[#0F0F0D] transition-all placeholder:text-muted-foreground" />
         </div>
         <button onClick={save} disabled={saving}
-          className="w-full py-2.5 text-sm font-bold bg-blue-600 hover:bg-blue-500 text-white rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer">
+          className="w-full py-2.5 text-sm font-semibold bg-[#FFD21F] hover:bg-[#F5C400] text-[#0F0F0D] rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer">
           {saving && <Loader2 size={14} className="animate-spin" />}
           Salva configurazione Meta
         </button>
@@ -380,7 +380,7 @@ function GA4Modal({
         <div className="space-y-1.5">
           <label htmlFor="ga4-property-id" className="text-xs font-bold text-muted-foreground">GA4 Property ID</label>
           <input autoComplete="off" id="ga4-property-id" list="ga4-properties" value={ga4Id} onChange={(e) => setGa4Id(e.target.value)} placeholder="Scrivi il nome del sito o l'ID (es. 345678901)"
-            className="w-full text-sm bg-background border border-border text-foreground px-3 py-2.5 rounded-lg outline-none focus:border-yellow-500/50 transition-all placeholder:text-muted-foreground" />
+            className="w-full text-sm bg-background border border-border text-foreground px-3 py-2.5 rounded-lg outline-none focus:border-[#0F0F0D] transition-all placeholder:text-muted-foreground" />
           <datalist id="ga4-properties">{ga4List.items.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</datalist>
           <p className="text-xs text-muted-foreground">{ga4List.items.length ? `${ga4List.items.length} proprietà disponibili: inizia a scrivere il nome del sito e scegli.` : ga4List.note ?? 'Carico le proprietà…'}</p>
         </div>
@@ -391,11 +391,11 @@ function GA4Modal({
           </label>
           <input autoComplete="new-password" id="ga4-refresh-token" type="password" value={refreshToken} onChange={(e) => setRefreshToken(e.target.value)}
             placeholder={hasGoogleToken ? "Lascia vuoto per mantenere" : "1//04ABCD..."}
-            className="w-full text-sm bg-background border border-border text-foreground px-3 py-2.5 rounded-lg outline-none focus:border-yellow-500/50 transition-all placeholder:text-muted-foreground" />
+            className="w-full text-sm bg-background border border-border text-foreground px-3 py-2.5 rounded-lg outline-none focus:border-[#0F0F0D] transition-all placeholder:text-muted-foreground" />
           <p className="text-xs text-muted-foreground">Il token è condiviso tra Google Ads, GA4 e GBP.</p>
         </div>
         <button onClick={save} disabled={saving}
-          className="w-full py-2.5 text-sm font-bold bg-yellow-500 hover:bg-yellow-400 text-black rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer">
+          className="w-full py-2.5 text-sm font-semibold bg-[#FFD21F] hover:bg-[#F5C400] text-[#0F0F0D] rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer">
           {saving && <Loader2 size={14} className="animate-spin" />}
           Salva Google Analytics
         </button>
@@ -456,11 +456,11 @@ function GoogleAdsModal({
         <div className="space-y-1.5">
           <label htmlFor="google-ads-customer-id" className="text-xs font-bold text-muted-foreground">Customer ID</label>
           <input autoComplete="off" id="google-ads-customer-id" value={customerId} onChange={(e) => setCustomerId(e.target.value)} placeholder="es. 123-456-7890"
-            className="w-full text-sm bg-background border border-border text-foreground px-3 py-2.5 rounded-lg outline-none focus:border-blue-500/50 transition-all placeholder:text-muted-foreground" />
+            className="w-full text-sm bg-background border border-border text-foreground px-3 py-2.5 rounded-lg outline-none focus:border-[#0F0F0D] transition-all placeholder:text-muted-foreground" />
           <p className="text-xs text-muted-foreground">Trovalo su ads.google.com in alto a destra.</p>
         </div>
         <button onClick={save} disabled={saving || !customerId.trim()}
-          className="w-full py-2.5 text-sm font-bold bg-blue-600 hover:bg-blue-500 text-white rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer">
+          className="w-full py-2.5 text-sm font-semibold bg-[#FFD21F] hover:bg-[#F5C400] text-[#0F0F0D] rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer">
           {saving && <Loader2 size={14} className="animate-spin" />}
           Salva Google Ads
         </button>
@@ -500,15 +500,15 @@ function ClarityModal({
         <div className="space-y-1.5">
           <label htmlFor="clarity-project-id" className="text-xs font-bold text-muted-foreground">Project ID</label>
           <input autoComplete="off" id="clarity-project-id" value={projectId} onChange={(e) => setProjectId(e.target.value)} placeholder="es. 8abc123def"
-            className="w-full text-sm bg-background border border-border text-foreground px-3 py-2.5 rounded-lg outline-none focus:border-violet-500/50 transition-all placeholder:text-muted-foreground" />
+            className="w-full text-sm bg-background border border-border text-foreground px-3 py-2.5 rounded-lg outline-none focus:border-[#0F0F0D] transition-all placeholder:text-muted-foreground" />
           <p className="text-xs text-muted-foreground">
             Trovalo su{" "}
-            <a href="https://clarity.microsoft.com" target="_blank" rel="noopener noreferrer" className="text-violet-700 dark:text-violet-400 hover:underline">clarity.microsoft.com</a>
+            <a href="https://clarity.microsoft.com" target="_blank" rel="noopener noreferrer" className="text-[#0F0F0D] underline hover:text-[#5A5850]">clarity.microsoft.com</a>
             {" "}→ Impostazioni progetto.
           </p>
         </div>
         <button onClick={save} disabled={saving || !projectId.trim()}
-          className="w-full py-2.5 text-sm font-bold bg-violet-600 hover:bg-violet-500 text-white rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer">
+          className="w-full py-2.5 text-sm font-semibold bg-[#FFD21F] hover:bg-[#F5C400] text-[#0F0F0D] rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer">
           {saving && <Loader2 size={14} className="animate-spin" />}
           Salva Clarity
         </button>
@@ -583,8 +583,7 @@ function WindsorGbpModal({
           </p>
         </div>
         <button onClick={save} disabled={saving}
-          className="w-full py-2.5 text-sm font-bold text-white rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
-          style={{ backgroundColor: "#34A853" }}>
+          className="w-full py-2.5 text-sm font-semibold bg-[#FFD21F] hover:bg-[#F5C400] text-[#0F0F0D] rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer">
           {saving && <Loader2 size={14} className="animate-spin" />}
           Salva sedi
         </button>
@@ -704,7 +703,7 @@ function CompetitorsModal({ clientId, onClose, onSaved }: {
         )}
 
         <button onClick={save} disabled={saving || loading}
-          className="w-full text-sm font-semibold py-2.5 rounded-lg bg-slate-500/10 border border-slate-500/20 text-slate-600 dark:text-slate-300 hover:bg-slate-500/20 transition-all disabled:opacity-40 cursor-pointer">
+          className="w-full text-sm font-semibold py-2.5 bg-[#FFD21F] hover:bg-[#F5C400] text-[#0F0F0D] rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer">
           {saving ? "Salvataggio…" : "Salva competitor"}
         </button>
       </div>
@@ -862,8 +861,7 @@ function WindsorFieldModal({
           <p className="text-xs text-muted-foreground">{hint}</p>
         </div>
         <button onClick={save} disabled={saving || !value.trim()}
-          className="w-full py-2.5 text-sm font-bold text-white rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
-          style={{ backgroundColor: accentColor }}>
+          className="w-full py-2.5 text-sm font-semibold bg-[#FFD21F] hover:bg-[#F5C400] text-[#0F0F0D] rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer">
           {saving && <Loader2 size={14} className="animate-spin" />}
           Salva
         </button>
@@ -1010,9 +1008,9 @@ function YoutubeModal({
           <div className="flex gap-2">
             <input autoComplete="off" id="youtube-public-channel" aria-label="ID canale YouTube" value={publicInput} onChange={(e) => setPublicInput(e.target.value)}
               placeholder="UC... oppure @handle"
-              className="flex-1 min-w-0 text-sm bg-background border border-border text-foreground px-3 py-2 rounded-lg outline-none focus:border-red-500/50 transition-all placeholder:text-muted-foreground" />
+              className="flex-1 min-w-0 text-sm bg-background border border-border text-foreground px-3 py-2 rounded-lg outline-none focus:border-[#0F0F0D] transition-all placeholder:text-muted-foreground" />
             <button type="button" onClick={savePublicChannel} disabled={savingPublic || !publicInput.trim()}
-              className="flex-none px-3 py-2 text-xs font-bold bg-red-600 hover:bg-red-500 text-white rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5 cursor-pointer">
+              className="flex-none px-3 py-2 text-xs font-semibold bg-[#FFD21F] hover:bg-[#F5C400] text-[#0F0F0D] rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5 cursor-pointer">
               {savingPublic && <Loader2 size={12} className="animate-spin" />} Usa dati pubblici
             </button>
           </div>
@@ -1030,13 +1028,13 @@ function YoutubeModal({
           <label htmlFor="youtube-access-token" className="text-xs font-bold text-muted-foreground">Access Token *</label>
           <input autoComplete="off" id="youtube-access-token" value={accessToken} onChange={(e) => setAccessToken(e.target.value)}
             placeholder={hasToken ? "Lascia vuoto per mantenere quello attuale" : "ya29.a0..."}
-            className="w-full text-sm bg-background border border-border text-foreground px-3 py-2.5 rounded-lg outline-none focus:border-red-500/50 transition-all placeholder:text-muted-foreground" />
+            className="w-full text-sm bg-background border border-border text-foreground px-3 py-2.5 rounded-lg outline-none focus:border-[#0F0F0D] transition-all placeholder:text-muted-foreground" />
         </div>
         <div className="space-y-1.5">
           <label htmlFor="youtube-refresh-token" className="text-xs font-bold text-muted-foreground">Refresh Token (consigliato per rinnovo automatico)</label>
           <input autoComplete="off" id="youtube-refresh-token" value={refreshToken} onChange={(e) => setRefreshToken(e.target.value)}
             placeholder="1//0e..."
-            className="w-full text-sm bg-background border border-border text-foreground px-3 py-2.5 rounded-lg outline-none focus:border-red-500/50 transition-all placeholder:text-muted-foreground" />
+            className="w-full text-sm bg-background border border-border text-foreground px-3 py-2.5 rounded-lg outline-none focus:border-[#0F0F0D] transition-all placeholder:text-muted-foreground" />
         </div>
         <div className="flex gap-2">
           {hasToken && (
@@ -1046,7 +1044,7 @@ function YoutubeModal({
             </button>
           )}
           <button onClick={save} disabled={saving || !accessToken.trim()}
-            className="flex-1 py-2.5 text-sm font-bold bg-red-600 hover:bg-red-500 text-white rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer">
+            className="flex-1 py-2.5 text-sm font-semibold bg-[#FFD21F] hover:bg-[#F5C400] text-[#0F0F0D] rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer">
             {saving && <Loader2 size={14} className="animate-spin" />}
             {hasToken ? "Aggiorna token" : "Connetti YouTube"}
           </button>
@@ -1150,13 +1148,13 @@ function TikTokModal({
           <label htmlFor="tiktok-access-token" className="text-xs font-bold text-muted-foreground">Access Token *</label>
           <input autoComplete="off" id="tiktok-access-token" value={accessToken} onChange={(e) => setAccessToken(e.target.value)}
             placeholder={hasToken ? "Lascia vuoto per mantenere quello attuale" : "act.xxx..."}
-            className="w-full text-sm bg-background border border-border text-foreground px-3 py-2.5 rounded-lg outline-none focus:border-pink-500/50 transition-all placeholder:text-muted-foreground" />
+            className="w-full text-sm bg-background border border-border text-foreground px-3 py-2.5 rounded-lg outline-none focus:border-[#0F0F0D] transition-all placeholder:text-muted-foreground" />
         </div>
         <div className="space-y-1.5">
           <label htmlFor="tiktok-refresh-token" className="text-xs font-bold text-muted-foreground">Refresh Token (consigliato)</label>
           <input autoComplete="off" id="tiktok-refresh-token" value={refreshToken} onChange={(e) => setRefreshToken(e.target.value)}
             placeholder="rft.xxx..."
-            className="w-full text-sm bg-background border border-border text-foreground px-3 py-2.5 rounded-lg outline-none focus:border-pink-500/50 transition-all placeholder:text-muted-foreground" />
+            className="w-full text-sm bg-background border border-border text-foreground px-3 py-2.5 rounded-lg outline-none focus:border-[#0F0F0D] transition-all placeholder:text-muted-foreground" />
         </div>
         <div className="flex gap-2">
           {hasToken && (
@@ -1166,7 +1164,7 @@ function TikTokModal({
             </button>
           )}
           <button onClick={save} disabled={saving || !accessToken.trim()}
-            className="flex-1 py-2.5 text-sm font-bold bg-gradient-to-r from-pink-600 to-fuchsia-600 hover:from-pink-500 hover:to-fuchsia-500 text-white rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer">
+            className="flex-1 py-2.5 text-sm font-semibold bg-[#FFD21F] hover:bg-[#F5C400] text-[#0F0F0D] rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer">
             {saving && <Loader2 size={14} className="animate-spin" />}
             {hasToken ? "Aggiorna token" : "Connetti TikTok"}
           </button>
