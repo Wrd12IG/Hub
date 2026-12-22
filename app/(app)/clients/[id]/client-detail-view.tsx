@@ -1276,17 +1276,12 @@ export function ClientDetailView({ embed }: { embed?: ClassicSection[] } = {}) {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 flex flex-col gap-6">
             {!client.intelligence ? (
-              <div className="p-10 text-center rounded-2xl border border-[#DEDAD0] bg-white">
-                <Brain
-                  size={48}
-                  className="opacity-20 mx-auto mb-4 text-[#2E63E8]"
-                />
-                <h3 className="text-lg font-bold mb-2">
-                  Nessuna Analisi AI Disponibile
+              <div className="flex flex-col items-center gap-3 rounded-[14px] border border-[#DEDAD0] bg-white px-6 py-12 text-center">
+                <h3 className="text-base font-semibold text-[#0F0F0D]">
+                  Nessuna analisi del sito ancora
                 </h3>
-                <p className="text-sm text-[#5A5850] mb-6 max-w-sm mx-auto">
-                  L'AI non ha ancora analizzato il sito web di questo cliente
-                  per estrarre target, competitor e interessi.
+                <p className="max-w-md text-sm text-[#5A5850]">
+                  L&apos;AI legge il sito del cliente e ne ricava target, competitor e interessi. Ci vuole circa un minuto.
                 </p>
                 <button
                   onClick={async (e) => {
@@ -1308,12 +1303,12 @@ export function ClientDetailView({ embed }: { embed?: ClassicSection[] } = {}) {
                       // Prima l'errore veniva ignorato e la pagina si ricaricava uguale: sembrava che il pulsante non facesse nulla
                       toast.error(err.message);
                       btn.disabled = false;
-                      btn.innerHTML = "Esegui Analisi Sito";
+                      btn.innerHTML = "Analizza il sito";
                     }
                   }}
-                  className="btn-gorgeous px-6 py-2.5 text-sm font-semibold active:scale-95 transition-all"
+                  className="inline-flex h-9 items-center gap-2 rounded-full bg-[#FFD21F] px-4 text-[13px] font-semibold text-[#0F0F0D] transition-colors hover:bg-[#F5C400] disabled:opacity-50"
                 >
-                  Esegui Analisi Sito
+                  Analizza il sito
                 </button>
               </div>
             ) : (
