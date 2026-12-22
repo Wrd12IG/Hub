@@ -33,7 +33,6 @@ import {
     CommandItem,
     CommandList,
     CommandSeparator,
-    CommandShortcut,
 } from "@/components/ui/command"
 import { Badge } from "@/components/ui/badge"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
@@ -43,6 +42,7 @@ import { collection, query, getDocs, where, limit, orderBy } from "firebase/fire
 import { db } from "@/lib/firebase"
 import type { Task, Project, Client, Brief, User as UserType, CalendarActivity } from "@/lib/data"
 import { cn, getInitials } from "@/lib/utils"
+import { NewTaskDialog } from "@/components/new-task-button"
 import { format } from "date-fns"
 import { it } from "date-fns/locale"
 
@@ -98,22 +98,26 @@ interface SearchResults {
 }
 
 // Quick actions
+// Le sezioni della nuova interfaccia. Icone neutre (stile carta); «Nuovo task» apre la finestra senza cambiare pagina.
 const quickActions = [
-    { id: 'new-task', label: 'Crea nuovo Task', icon: Plus, path: '/tasks?action=new', shortcut: '⌘N', color: 'text-amber-500 bg-amber-500/10' },
-    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, path: '/dashboard', shortcut: '⌘D', color: 'text-blue-500 bg-blue-500/10' },
-    { id: 'tasks', label: 'Tutti i Task', icon: CheckSquare, path: '/tasks', shortcut: '⌘T', color: 'text-sky-500 bg-sky-500/10' },
-    { id: 'projects', label: 'Progetti', icon: FolderKanban, path: '/projects', shortcut: '⌘P', color: 'text-purple-500 bg-purple-500/10' },
-    { id: 'calendar', label: 'Calendario Editoriale', icon: Calendar, path: '/calendar', shortcut: '⌘L', color: 'text-emerald-500 bg-emerald-500/10' },
-    { id: 'chat', label: 'Chat', icon: MessageSquare, path: '/chat', shortcut: '⌘M', color: 'text-indigo-500 bg-indigo-500/10' },
-    { id: 'social', label: 'Strategie Social AI', icon: Sparkles, path: '/social-strategies', shortcut: '⌘S', color: 'text-rose-500 bg-rose-500/10' },
+    { id: 'new-task', label: 'Nuovo task', icon: Plus, path: '#nuovo-task' },
+    { id: 'oggi', label: 'Oggi', icon: Clock, path: '/oggi' },
+    { id: 'lavoro', label: 'Lavoro', icon: CheckSquare, path: '/lavoro' },
+    { id: 'contenuti', label: 'Contenuti', icon: Calendar, path: '/contenuti' },
+    { id: 'clienti', label: 'Clienti', icon: Building2, path: '/clienti' },
+    { id: 'calendario', label: 'Calendario', icon: Calendar, path: '/calendario' },
+    { id: 'chat', label: 'Chat', icon: MessageSquare, path: '/chat' },
 ]
 
 const adminActions = [
-    { id: 'admin', label: 'Pannello Admin', icon: Settings, path: '/admin', color: 'text-rose-500 bg-rose-500/10' },
-    { id: 'briefs', label: 'Brief Servizi', icon: FileText, path: '/briefs', color: 'text-amber-600 bg-amber-600/10' },
-    { id: 'absences', label: 'Assenze & Permessi', icon: Timer, path: '/absences', color: 'text-teal-500 bg-teal-500/10' },
-    { id: 'documents', label: 'Documenti', icon: FileStack, path: '/documents', color: 'text-cyan-500 bg-cyan-500/10' },
-    { id: 'editorial', label: 'Piano Editoriale', icon: FileText, path: '/editorial-plan', color: 'text-violet-500 bg-violet-500/10' },
+    { id: 'cruscotto', label: 'Cruscotto', icon: LayoutDashboard, path: '/cruscotto' },
+    { id: 'progetti', label: 'Progetti', icon: FolderKanban, path: '/projects' },
+    { id: 'report', label: 'Report', icon: FileStack, path: '/reports' },
+    { id: 'brief', label: 'Brief', icon: FileText, path: '/briefs' },
+    { id: 'assenze', label: 'Assenze', icon: Timer, path: '/absences' },
+    { id: 'documenti', label: 'Documenti e media', icon: FileStack, path: '/documents' },
+    { id: 'strategie', label: 'Strategie social', icon: Sparkles, path: '/social-strategies' },
+    { id: 'admin', label: 'Admin', icon: Settings, path: '/admin' },
 ]
 
 // Status colors for visual feedback
@@ -146,6 +150,7 @@ export default function CommandMenu() {
         calendarActivities: [],
     })
     const [recentSearches, setRecentSearches] = React.useState<string[]>([])
+    const [newTaskOpen, setNewTaskOpen] = React.useState(false)
 
     const debouncedSearch = useDebounce(searchQuery, 300)
 
@@ -336,6 +341,7 @@ export default function CommandMenu() {
     const isAdmin = currentUser?.role === 'Amministratore'
 
     return (
+        <>
         <CommandDialog open={open} onOpenChange={setOpen}>
             <CommandInput
                 placeholder="Cerca task, progetti, clienti, colleghi... (es. t: p: c:)"
@@ -350,7 +356,7 @@ export default function CommandMenu() {
                         {recentSearches.length > 0 && (
                             <CommandGroup heading={
                                 <div className="flex justify-between items-center">
-                                    <span>Ricerche Recenti</span>
+                                    <span>Ricerche recenti</span>
                                     <button
                                         onClick={clearRecentSearches}
                                         className="text-xs text-muted-foreground hover:text-foreground transition-colors"
@@ -374,21 +380,18 @@ export default function CommandMenu() {
                         )}
 
                         {/* Quick Actions */}
-                        <CommandGroup heading="Azioni Rapide">
+                        <CommandGroup heading="Vai a">
                             {quickActions.map((action) => (
                                 <CommandItem
                                     key={action.id}
                                     value={action.label}
-                                    onSelect={() => handleSelect(action.path, false)}
+                                    onSelect={() => (action.path === '#nuovo-task' ? (setOpen(false), setNewTaskOpen(true)) : handleSelect(action.path, false))}
                                     className="flex items-center gap-3 py-2.5"
                                 >
-                                    <div className={cn("p-1.5 rounded-lg shrink-0 flex items-center justify-center", action.color)}>
+<div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#F3F1EA] text-[#0F0F0D]">
                                         <action.icon className="h-4 w-4" />
                                     </div>
                                     <span className="font-medium text-foreground">{action.label}</span>
-                                    {action.shortcut && (
-                                        <CommandShortcut>{action.shortcut}</CommandShortcut>
-                                    )}
                                 </CommandItem>
                             ))}
                         </CommandGroup>
@@ -396,15 +399,15 @@ export default function CommandMenu() {
                         <CommandSeparator />
 
                         {/* More Actions */}
-                        <CommandGroup heading="Altre Sezioni">
-                            {adminActions.map((action) => (
+                        <CommandGroup heading="Altre sezioni">
+                            {adminActions.filter((a) => a.id !== 'admin' || isAdmin).map((action) => (
                                 <CommandItem
                                     key={action.id}
                                     value={action.label}
                                     onSelect={() => handleSelect(action.path, false)}
                                     className="flex items-center gap-3 py-2.5"
                                 >
-                                    <div className={cn("p-1.5 rounded-lg shrink-0 flex items-center justify-center", action.color)}>
+<div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#F3F1EA] text-[#0F0F0D]">
                                         <action.icon className="h-4 w-4" />
                                     </div>
                                     <span className="font-medium text-foreground">{action.label}</span>
@@ -415,7 +418,7 @@ export default function CommandMenu() {
                         <CommandSeparator />
 
                         {/* Search Tips */}
-                        <CommandGroup heading=" Suggerimenti di Ricerca">
+                        <CommandGroup heading="Suggerimenti di ricerca">
                             <div className="px-2 py-3 text-sm space-y-2 text-muted-foreground">
                                 <p className="flex items-center gap-2">
                                     <Hash className="h-3 w-3" />
@@ -461,7 +464,7 @@ export default function CommandMenu() {
                                     <CommandItem
                                         key={task.id}
                                         value={`task-${task.id}-${task.title}`}
-                                        onSelect={() => handleSelect(`/tasks?taskId=${task.id}`)}
+                                        onSelect={() => handleSelect(`/lavoro?taskId=${task.id}`)}
                                         className="flex items-center gap-3 py-3"
                                     >
                                         <div className={cn("h-2 w-2 rounded-full shrink-0", statusColors[task.status] || 'bg-gray-400')} />
@@ -530,7 +533,7 @@ export default function CommandMenu() {
                                     <CommandItem
                                         key={client.id}
                                         value={`client-${client.id}-${client.name}`}
-                                        onSelect={() => handleSelect(`/tasks?clientId=${client.id}`)}
+                                        onSelect={() => handleSelect(`/clienti/${client.id}`)}
                                         className="flex items-center gap-3 py-3"
                                     >
                                         <Avatar className="h-6 w-6 shrink-0">
@@ -633,5 +636,7 @@ export default function CommandMenu() {
                 </div>
             </div>
         </CommandDialog>
+        <NewTaskDialog open={newTaskOpen} onClose={() => setNewTaskOpen(false)} />
+        </>
     )
 }

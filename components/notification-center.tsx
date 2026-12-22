@@ -23,59 +23,68 @@ const CATEGORY_CONFIG = {
         icon: Clock,
         label: 'Task',
         color: 'bg-blue-500',
-        lightColor: 'bg-blue-100 dark:bg-blue-900/30'
+        lightColor: 'bg-[#F3F1EA] text-[#5A5850]'
     },
     project: {
         icon: Briefcase,
         label: 'Progetti',
         color: 'bg-purple-500',
-        lightColor: 'bg-purple-100 dark:bg-purple-900/30'
+        lightColor: 'bg-[#F3F1EA] text-[#5A5850]'
     },
     chat: {
         icon: MessageSquare,
         label: 'Chat',
         color: 'bg-green-500',
-        lightColor: 'bg-green-100 dark:bg-green-900/30'
+        lightColor: 'bg-[#F3F1EA] text-[#5A5850]'
     },
     absence: {
         icon: Calendar,
         label: 'Assenze',
         color: 'bg-amber-500',
-        lightColor: 'bg-amber-100 dark:bg-amber-900/30'
+        lightColor: 'bg-[#F3F1EA] text-[#5A5850]'
     },
     brief: {
         icon: FileText,
         label: 'Brief',
         color: 'bg-pink-500',
-        lightColor: 'bg-pink-100 dark:bg-pink-900/30'
+        lightColor: 'bg-[#F3F1EA] text-[#5A5850]'
     },
     editorial: {
         icon: FileText,
         label: 'Editoriale',
         color: 'bg-indigo-500',
-        lightColor: 'bg-indigo-100 dark:bg-indigo-900/30'
+        lightColor: 'bg-[#F3F1EA] text-[#5A5850]'
     },
     calendar: {
         icon: Calendar,
         label: 'Calendario',
         color: 'bg-teal-500',
-        lightColor: 'bg-teal-100 dark:bg-teal-900/30'
+        lightColor: 'bg-[#F3F1EA] text-[#5A5850]'
     },
     system: {
         icon: AlertCircle,
         label: 'Sistema',
         color: 'bg-gray-500',
-        lightColor: 'bg-gray-100 dark:bg-gray-900/30'
+        lightColor: 'bg-[#F3F1EA] text-[#5A5850]'
     }
 };
 
 // Priority badge config
 const PRIORITY_CONFIG = {
-    urgent: { label: 'Urgente', className: 'bg-red-500 text-white animate-pulse' },
-    high: { label: 'Alta', className: 'bg-orange-500 text-white' },
-    normal: { label: 'Normale', className: 'bg-blue-500 text-white' },
-    low: { label: 'Bassa', className: 'bg-gray-500 text-white' }
+    urgent: { label: 'Urgente', className: 'bg-[#FBEFEC] text-[#C4442A] hover:bg-[#FBEFEC]' },
+    high: { label: 'Alta', className: 'bg-[#FFF6D1] text-[#8A6A00] hover:bg-[#FFF6D1]' },
+    normal: { label: 'Normale', className: 'bg-[#F3F1EA] text-[#5A5850] hover:bg-[#F3F1EA]' },
+    low: { label: 'Bassa', className: 'bg-[#F3F1EA] text-[#5A5850] hover:bg-[#F3F1EA]' }
 };
+
+/** I titoli salvati hanno spesso un'emoji davanti («✅ Richiesta approvazione»): nello stile carta si mostrano senza. */
+function cleanTitle(title?: string): string {
+    const t = title || '';
+    // niente flag «u» (il progetto compila per ES5): via i caratteri non lettere/cifre in testa (emoji, simboli, spazi)
+    let k = 0;
+    while (k < t.length && !/[A-Za-z0-9À-ÿ"«(]/.test(t[k])) k++;
+    return t.slice(k).trim() || t;
+}
 
 // Group notifications by date
 function groupByDate(notifications: Notification[]) {
@@ -116,30 +125,30 @@ function NotificationItem({ notification, onMarkRead, onDelete }: NotificationIt
     return (
         <div
             className={cn(
-                "group relative flex gap-3 p-3 rounded-lg transition-all duration-200",
-                "hover:bg-muted/50",
-                !notification.isRead && "bg-primary/5 border-l-2 border-primary"
+                "group relative flex gap-3 rounded-[12px] border border-[#ECE9E1] bg-white p-3 transition-colors",
+                "hover:border-[#DEDAD0]",
+                notification.isRead && "bg-transparent border-transparent"
             )}
         >
             {/* Icon */}
             <div className={cn(
-                "flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center",
+                "flex-shrink-0 w-9 h-9 rounded-lg flex items-center justify-center",
                 config.lightColor
             )}>
-                <Icon className={cn("h-5 w-5", !notification.isRead && "text-primary")} />
+                <Icon className="h-4 w-4" />
             </div>
 
             {/* Content */}
             <div className="flex-1 min-w-0 space-y-1">
                 <div className="flex items-start justify-between gap-2">
                     <p className={cn(
-                        "text-sm line-clamp-2",
+                        "text-sm text-[#0F0F0D] line-clamp-2",
                         !notification.isRead && "font-semibold"
                     )}>
-                        {notification.title}
+                        {cleanTitle(notification.title)}
                     </p>
                     {priority && notification.priority !== 'normal' && (
-                        <Badge className={cn("text-xs px-1.5 py-0.5", priority.className)}>
+                        <Badge className={cn("rounded-full border-0 px-2 py-0.5 text-[11px] font-semibold shadow-none", priority.className)}>
                             {priority.label}
                         </Badge>
                     )}
@@ -191,7 +200,7 @@ function NotificationItem({ notification, onMarkRead, onDelete }: NotificationIt
 
             {/* Unread dot */}
             {!notification.isRead && (
-                <div className="absolute right-2 bottom-2 w-2 h-2 rounded-full bg-primary animate-pulse" />
+                <div className="absolute right-3 bottom-3 w-2 h-2 rounded-full bg-[#FFD21F]" aria-label="Non letta" />
             )}
         </div>
     );
@@ -299,9 +308,9 @@ export function NotificationCenter({ trigger }: NotificationCenterProps) {
                             <Bell className="h-5 w-5" />
                             Notifiche
                             {unreadCount > 0 && (
-                                <Badge variant="secondary" className="ml-1">
+                                <span className="ml-1 rounded-full bg-[#F3F1EA] px-2 py-0.5 text-[12px] font-semibold text-[#5A5850]">
                                     {unreadCount} nuove
-                                </Badge>
+                                </span>
                             )}
                         </SheetTitle>
                         {unreadCount > 0 && (
@@ -321,10 +330,10 @@ export function NotificationCenter({ trigger }: NotificationCenterProps) {
 
                 <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col overflow-hidden">
                     <TabsList className="mx-4 mt-4 flex-wrap h-auto gap-1 justify-start bg-transparent p-0">
-                        <TabsTrigger value="all" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                        <TabsTrigger value="all" className="rounded-full px-3 data-[state=active]:bg-[#0F0F0D] data-[state=active]:text-white data-[state=active]:shadow-none">
                             Tutte
                         </TabsTrigger>
-                        <TabsTrigger value="unread" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                        <TabsTrigger value="unread" className="rounded-full px-3 data-[state=active]:bg-[#0F0F0D] data-[state=active]:text-white data-[state=active]:shadow-none">
                             Non lette
                             {unreadCount > 0 && (
                                 <span className="ml-1 text-xs">({unreadCount})</span>
@@ -337,7 +346,7 @@ export function NotificationCenter({ trigger }: NotificationCenterProps) {
                                 <TabsTrigger
                                     key={key}
                                     value={key}
-                                    className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+                                    className="rounded-full px-3 data-[state=active]:bg-[#0F0F0D] data-[state=active]:text-white data-[state=active]:shadow-none"
                                 >
                                     {config.label}
                                     <span className="ml-1 text-xs opacity-70">({count})</span>
