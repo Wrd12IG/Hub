@@ -168,8 +168,8 @@ function LinkedinOrgIcon({ size = 16 }: { size?: number }) {
 
 function ConnectedBadge() {
   return (
-    <span className="inline-flex items-center gap-1 text-xs font-bold tracking-wide uppercase px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-      <CheckCircle2 size={9} />
+    <span className="inline-flex items-center gap-1 rounded-full bg-[#E3F3EA] px-2 py-0.5 text-[12px] font-semibold text-[#1F8A5B]">
+      <CheckCircle2 size={11} />
       Attivo
     </span>
   );
@@ -185,7 +185,7 @@ function AccountChip({
   onRemove?: () => void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-2 bg-muted/40 border border-border rounded-lg px-3 py-2 group">
+    <div className="flex items-center justify-between gap-2 rounded-lg border border-[#ECE9E1] bg-[#FAF9F5] px-3 py-2 group">
       <div className="min-w-0">
         <p className="text-xs font-semibold text-foreground truncate">{name}</p>
         {sub && (
@@ -1219,40 +1219,38 @@ export default function PlatformConnections({
     onClientUpdated?.();
   }
 
-  function cardStyle(active: boolean, color: string) {
-    return {
-      borderColor: active ? `${color}40` : "rgba(255,255,255,0.07)",
-      background: active ? `${color}0a` : "rgba(255,255,255,0.015)",
-    };
+  // Stile carta: tutte le card uguali (bianche col bordo carta); lo stato lo dice il badge «Attivo», non il colore della card
+  function cardStyle(_active: boolean, _color: string) {
+    return {};
   }
 
-  function iconStyle(color: string) {
-    return { background: `${color}22`, color };
+  function iconStyle(_color: string) {
+    return { background: "#F3F1EA", color: "#0F0F0D" };
   }
 
   return (
     <div className="w-full space-y-6">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
-          <h2 className="text-xl font-extrabold text-foreground">
-            Connessioni <span className="text-primary">Piattaforme</span>
+          <h2 className="text-base font-semibold text-[#0F0F0D]">
+            Collegamenti delle piattaforme
           </h2>
-          <p className="text-xs text-muted-foreground mt-1">
+          <p className="text-[13px] text-[#5A5850] mt-0.5">
             Collega i tuoi strumenti di marketing per sincronizzare i dati in automatico.
           </p>
         </div>
-        <div className="flex items-center gap-2.5 bg-muted/40 border border-border rounded-full px-4 py-2 shrink-0">
+        <div className="flex items-center gap-2.5 rounded-full border border-[#DEDAD0] bg-white px-4 py-2 shrink-0">
           <div className="flex gap-1">
             {Array.from({ length: 12 }).map((_, i) => (
-              <div key={i} className={cn("w-2 h-2 rounded-full transition-all duration-300", i < configuredCount ? "bg-emerald-400" : "bg-muted")} />
+              <div key={i} className={cn("w-2 h-2 rounded-full", i < configuredCount ? "bg-[#1F8A5B]" : "bg-[#DEDAD0]")} />
             ))}
           </div>
-          <span className="text-xs font-bold text-muted-foreground">{configuredCount}/12 configurate</span>
+          <span className="text-xs font-semibold text-[#5A5850]">{configuredCount} di 12 collegate</span>
         </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        <div className="rounded-2xl border p-5 flex flex-col gap-3 transition-all duration-200" style={cardStyle(!!client.hasMetaToken || !!client.metaAdAccountId, "#1877F2")}>
+        <div className="rounded-[14px] border border-[#DEDAD0] bg-white p-5 flex flex-col gap-3" style={cardStyle(!!client.hasMetaToken || !!client.metaAdAccountId, "#1877F2")}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={iconStyle("#60a5fa")}>
@@ -1266,12 +1264,12 @@ export default function PlatformConnections({
             <p className="text-xs text-muted-foreground">Account {client.metaAdAccountId} · dati da Windsor{client.metaCampaignFilter ? ` · solo campagne "${client.metaCampaignFilter}…"` : ""}</p>
           )}
           <button type="button" onClick={() => setActiveModal("meta")}
-            className="w-full mt-auto flex items-center justify-center gap-1.5 text-xs font-semibold py-2 px-3 rounded-lg border border-blue-500/20 text-blue-400 bg-blue-500/5 hover:bg-blue-500/10 transition-all cursor-pointer">
+            className="w-full mt-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DEDAD0] bg-white px-3 py-2 text-xs font-semibold text-[#0F0F0D] transition-colors hover:border-[#0F0F0D] cursor-pointer">
             {(client.hasMetaToken || client.metaAdAccountId) ? <><ExternalLink size={11} /> Modifica configurazione</> : <><Link2 size={11} /> Collega Meta Ads</>}
           </button>
         </div>
 
-        <div className="rounded-2xl border p-5 flex flex-col gap-3 transition-all duration-200" style={cardStyle(!!client.googleAdAccountId, "#4285F4")}>
+        <div className="rounded-[14px] border border-[#DEDAD0] bg-white p-5 flex flex-col gap-3" style={cardStyle(!!client.googleAdAccountId, "#4285F4")}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-muted">
@@ -1282,12 +1280,12 @@ export default function PlatformConnections({
             {client.googleAdAccountId && <ConnectedBadge />}
           </div>
           <button type="button" onClick={() => setActiveModal("google-ads")}
-            className="w-full mt-auto flex items-center justify-center gap-1.5 text-xs font-semibold py-2 px-3 rounded-lg border border-blue-400/20 text-blue-300 bg-blue-400/5 hover:bg-blue-400/10 transition-all cursor-pointer">
+            className="w-full mt-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DEDAD0] bg-white px-3 py-2 text-xs font-semibold text-[#0F0F0D] transition-colors hover:border-[#0F0F0D] cursor-pointer">
             {client.googleAdAccountId ? <><ExternalLink size={11} /> Modifica</> : <><Link2 size={11} /> Collega Google Ads</>}
           </button>
         </div>
 
-        <div className="rounded-2xl border p-5 flex flex-col gap-3 transition-all duration-200" style={cardStyle(!!client.ga4PropertyId, "#F9AB00")}>
+        <div className="rounded-[14px] border border-[#DEDAD0] bg-white p-5 flex flex-col gap-3" style={cardStyle(!!client.ga4PropertyId, "#F9AB00")}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-muted">
@@ -1295,19 +1293,19 @@ export default function PlatformConnections({
               </div>
               <div>
                 <span className="text-sm font-bold text-foreground">Analytics</span>
-                <span className="ml-1.5 text-xs font-bold text-yellow-500/70 bg-yellow-500/10 px-1.5 py-0.5 rounded">GA4</span>
+                <span className="ml-1.5 rounded-full bg-[#F3F1EA] px-1.5 py-0.5 text-[11px] font-semibold text-[#5A5850]">GA4</span>
               </div>
             </div>
             {client.ga4PropertyId && <ConnectedBadge />}
           </div>
           <button type="button" onClick={() => setActiveModal("ga4")}
-            className="w-full mt-auto flex items-center justify-center gap-1.5 text-xs font-semibold py-2 px-3 rounded-lg border border-yellow-500/20 text-yellow-400 bg-yellow-500/5 hover:bg-yellow-500/10 transition-all cursor-pointer">
+            className="w-full mt-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DEDAD0] bg-white px-3 py-2 text-xs font-semibold text-[#0F0F0D] transition-colors hover:border-[#0F0F0D] cursor-pointer">
             {client.ga4PropertyId ? <><ExternalLink size={11} /> Modifica</> : <><Link2 size={11} /> Collega Analytics</>}
           </button>
         </div>
 
         {/* ── MICROSOFT CLARITY ── */}
-        <div className="rounded-2xl border p-5 flex flex-col gap-3 transition-all duration-200" style={cardStyle(!!client.clarityProjectId, "#7719AA")}>
+        <div className="rounded-[14px] border border-[#DEDAD0] bg-white p-5 flex flex-col gap-3" style={cardStyle(!!client.clarityProjectId, "#7719AA")}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={iconStyle("#c084fc")}>
@@ -1319,13 +1317,13 @@ export default function PlatformConnections({
           </div>
           {client.clarityProjectId && <AccountChip name={client.clarityProjectId} sub="Heatmaps attive" />}
           <button type="button" onClick={() => setActiveModal("clarity")}
-            className="w-full mt-auto flex items-center justify-center gap-1.5 text-xs font-semibold py-2 px-3 rounded-lg border border-violet-500/20 text-violet-400 bg-violet-500/5 hover:bg-violet-500/10 transition-all cursor-pointer">
+            className="w-full mt-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DEDAD0] bg-white px-3 py-2 text-xs font-semibold text-[#0F0F0D] transition-colors hover:border-[#0F0F0D] cursor-pointer">
             {client.clarityProjectId ? <><ExternalLink size={11} /> Modifica</> : <><Link2 size={11} /> Collega Clarity</>}
           </button>
         </div>
 
         {/* ── YOUTUBE ── */}
-        <div className="rounded-2xl border p-5 flex flex-col gap-3 transition-all duration-200" style={cardStyle(!!client.hasYoutubeToken || !!client.youtubePublicChannelId, "#FF0000")}>
+        <div className="rounded-[14px] border border-[#DEDAD0] bg-white p-5 flex flex-col gap-3" style={cardStyle(!!client.hasYoutubeToken || !!client.youtubePublicChannelId, "#FF0000")}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={iconStyle("#f87171")}>
@@ -1340,19 +1338,19 @@ export default function PlatformConnections({
             <AccountChip name={client.youtubePublicChannelName || client.youtubePublicChannelId} sub="Solo dati pubblici" />
           )}
           {(client.hasYoutubeToken || client.youtubePublicChannelId) && (
-            <a href={`/clients/${clientId}/youtube`} className="text-xs font-semibold text-red-400 hover:text-red-300 underline underline-offset-2">Apri report YouTube</a>
+            <a href={`/clients/${clientId}/youtube`} className="text-xs font-semibold text-[#0F0F0D] underline underline-offset-2 hover:text-[#5A5850]">Apri report YouTube</a>
           )}
           <button type="button" onClick={() => setActiveModal("youtube")}
-            className="w-full mt-auto flex items-center justify-center gap-1.5 text-xs font-semibold py-2 px-3 rounded-lg border border-red-500/20 text-red-400 bg-red-500/5 hover:bg-red-500/10 transition-all cursor-pointer">
+            className="w-full mt-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DEDAD0] bg-white px-3 py-2 text-xs font-semibold text-[#0F0F0D] transition-colors hover:border-[#0F0F0D] cursor-pointer">
             {client.hasYoutubeToken || client.youtubePublicChannelId ? <><ExternalLink size={11} /> Modifica / Verifica</> : <><Link2 size={11} /> Collega YouTube</>}
           </button>
         </div>
 
         {/* ── TIKTOK ── */}
-        <div className="rounded-2xl border p-5 flex flex-col gap-3 transition-all duration-200" style={cardStyle(!!(client.hasTiktokToken || client.windsorAccounts?.tiktok), "#fe2c55")}>
+        <div className="rounded-[14px] border border-[#DEDAD0] bg-white p-5 flex flex-col gap-3" style={cardStyle(!!(client.hasTiktokToken || client.windsorAccounts?.tiktok), "#fe2c55")}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: "rgba(255,255,255,0.06)", color: "#f0f0f0" }}>
+              <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: "#F3F1EA", color: "#0F0F0D" }}>
                 <TikTokIcon />
               </div>
               <span className="text-sm font-bold text-foreground">TikTok</span>
@@ -1362,7 +1360,7 @@ export default function PlatformConnections({
           <p className="text-xs text-muted-foreground -mt-1">Report video e follower, tramite Windsor. Solo lettura: la pubblicazione non è supportata.</p>
           {client.tiktokDisplayName && !client.windsorAccounts?.tiktok && <AccountChip name={`@${client.tiktokDisplayName}`} sub="Account connesso (token)" />}
           <button type="button" onClick={() => setActiveModal("windsor-tiktok")}
-            className="w-full mt-auto flex items-center justify-center gap-1.5 text-xs font-semibold py-2 px-3 rounded-lg border border-pink-500/20 text-pink-400 bg-pink-500/5 hover:bg-pink-500/10 transition-all cursor-pointer">
+            className="w-full mt-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DEDAD0] bg-white px-3 py-2 text-xs font-semibold text-[#0F0F0D] transition-colors hover:border-[#0F0F0D] cursor-pointer">
             {client.windsorAccounts?.tiktok ? <><ExternalLink size={11} /> Modifica</> : <><Link2 size={11} /> Collega account</>}
           </button>
           <button type="button" onClick={() => setActiveModal("tiktok")}
@@ -1372,7 +1370,7 @@ export default function PlatformConnections({
         </div>
 
         {/* ── WINDSOR.AI — INSTAGRAM (per Report Marketing) ── */}
-        <div className="rounded-2xl border p-5 flex flex-col gap-3 transition-all duration-200" style={cardStyle(!!client.windsorAccounts?.instagram, "#E1306C")}>
+        <div className="rounded-[14px] border border-[#DEDAD0] bg-white p-5 flex flex-col gap-3" style={cardStyle(!!client.windsorAccounts?.instagram, "#E1306C")}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={iconStyle("#f472b6")}>
@@ -1383,13 +1381,13 @@ export default function PlatformConnections({
             {client.windsorAccounts?.instagram && <ConnectedBadge />}
           </div>
           <button type="button" onClick={() => setActiveModal("windsor-instagram")}
-            className="w-full mt-auto flex items-center justify-center gap-1.5 text-xs font-semibold py-2 px-3 rounded-lg border border-pink-500/20 text-pink-400 bg-pink-500/5 hover:bg-pink-500/10 transition-all cursor-pointer">
+            className="w-full mt-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DEDAD0] bg-white px-3 py-2 text-xs font-semibold text-[#0F0F0D] transition-colors hover:border-[#0F0F0D] cursor-pointer">
             {client.windsorAccounts?.instagram ? <><ExternalLink size={11} /> Modifica</> : <><Link2 size={11} /> Collega Instagram</>}
           </button>
         </div>
 
         {/* ── FACEBOOK — PAGINA (per Report Marketing) ── */}
-        <div className="rounded-2xl border p-5 flex flex-col gap-3 transition-all duration-200" style={cardStyle(!!client.windsorAccounts?.facebook_page, "#1877F2")}>
+        <div className="rounded-[14px] border border-[#DEDAD0] bg-white p-5 flex flex-col gap-3" style={cardStyle(!!client.windsorAccounts?.facebook_page, "#1877F2")}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={iconStyle("#60a5fa")}>
@@ -1400,13 +1398,13 @@ export default function PlatformConnections({
             {client.windsorAccounts?.facebook_page && <ConnectedBadge />}
           </div>
           <button type="button" onClick={() => setActiveModal("windsor-facebook")}
-            className="w-full mt-auto flex items-center justify-center gap-1.5 text-xs font-semibold py-2 px-3 rounded-lg border border-blue-500/20 text-blue-400 bg-blue-500/5 hover:bg-blue-500/10 transition-all cursor-pointer">
+            className="w-full mt-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DEDAD0] bg-white px-3 py-2 text-xs font-semibold text-[#0F0F0D] transition-colors hover:border-[#0F0F0D] cursor-pointer">
             {client.windsorAccounts?.facebook_page ? <><ExternalLink size={11} /> Modifica</> : <><Link2 size={11} /> Collega la pagina</>}
           </button>
         </div>
 
         {/* ── COMPETITOR TERRITORIALI ── */}
-        <div className="rounded-2xl border p-5 flex flex-col gap-3 transition-all duration-200" style={cardStyle(false, "#64748B")}>
+        <div className="rounded-[14px] border border-[#DEDAD0] bg-white p-5 flex flex-col gap-3" style={cardStyle(false, "#64748B")}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={iconStyle("#94a3b8")}>
@@ -1419,13 +1417,13 @@ export default function PlatformConnections({
             Fino a 5 concorrenti: il Hub ne legge il sito ogni notte e segnala cosa cambia.
           </p>
           <button type="button" onClick={() => setActiveModal("competitors")}
-            className="w-full mt-auto flex items-center justify-center gap-1.5 text-xs font-semibold py-2 px-3 rounded-lg border border-slate-500/20 text-slate-400 bg-slate-500/5 hover:bg-slate-500/10 transition-all cursor-pointer">
+            className="w-full mt-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DEDAD0] bg-white px-3 py-2 text-xs font-semibold text-[#0F0F0D] transition-colors hover:border-[#0F0F0D] cursor-pointer">
             <Link2 size={11} /> Gestisci competitor
           </button>
         </div>
 
         {/* ── AWIN — API diretta, token di agenzia ── */}
-        <div className="rounded-2xl border p-5 flex flex-col gap-3 transition-all duration-200" style={cardStyle(!!client.awinAdvertiserId, "#8B5CF6")}>
+        <div className="rounded-[14px] border border-[#DEDAD0] bg-white p-5 flex flex-col gap-3" style={cardStyle(!!client.awinAdvertiserId, "#8B5CF6")}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={iconStyle("#a78bfa")}>
@@ -1437,13 +1435,13 @@ export default function PlatformConnections({
           </div>
           {client.awinAdvertiserId && <AccountChip name={client.awinAdvertiserId} sub="Advertiser ID" />}
           <button type="button" onClick={() => setActiveModal("awin")}
-            className="w-full mt-auto flex items-center justify-center gap-1.5 text-xs font-semibold py-2 px-3 rounded-lg border border-violet-500/20 text-violet-400 bg-violet-500/5 hover:bg-violet-500/10 transition-all cursor-pointer">
+            className="w-full mt-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DEDAD0] bg-white px-3 py-2 text-xs font-semibold text-[#0F0F0D] transition-colors hover:border-[#0F0F0D] cursor-pointer">
             {client.awinAdvertiserId ? <><ExternalLink size={11} /> Modifica</> : <><Link2 size={11} /> Collega Awin</>}
           </button>
         </div>
 
         {/* ── KLAVIYO — API diretta, non Windsor ── */}
-        <div className="rounded-2xl border p-5 flex flex-col gap-3 transition-all duration-200" style={cardStyle(!!client.hasKlaviyoToken, "#F59E0B")}>
+        <div className="rounded-[14px] border border-[#DEDAD0] bg-white p-5 flex flex-col gap-3" style={cardStyle(!!client.hasKlaviyoToken, "#F59E0B")}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={iconStyle("#fbbf24")}>
@@ -1457,13 +1455,13 @@ export default function PlatformConnections({
             <p className="text-xs text-muted-foreground">Account: {client.klaviyoAccountName}</p>
           )}
           <button type="button" onClick={() => setActiveModal("klaviyo")}
-            className="w-full mt-auto flex items-center justify-center gap-1.5 text-xs font-semibold py-2 px-3 rounded-lg border border-amber-500/20 text-amber-400 bg-amber-500/5 hover:bg-amber-500/10 transition-all cursor-pointer">
+            className="w-full mt-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DEDAD0] bg-white px-3 py-2 text-xs font-semibold text-[#0F0F0D] transition-colors hover:border-[#0F0F0D] cursor-pointer">
             {client.hasKlaviyoToken ? <><ExternalLink size={11} /> Modifica chiave</> : <><Link2 size={11} /> Collega Klaviyo</>}
           </button>
         </div>
 
         {/* ── WINDSOR.AI — SEARCH CONSOLE (per Report Marketing) ── */}
-        <div className="rounded-2xl border p-5 flex flex-col gap-3 transition-all duration-200" style={cardStyle(!!client.windsorAccounts?.searchconsole, "#4285F4")}>
+        <div className="rounded-[14px] border border-[#DEDAD0] bg-white p-5 flex flex-col gap-3" style={cardStyle(!!client.windsorAccounts?.searchconsole, "#4285F4")}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={iconStyle("#60a5fa")}>
@@ -1474,13 +1472,13 @@ export default function PlatformConnections({
             {client.windsorAccounts?.searchconsole && <ConnectedBadge />}
           </div>
           <button type="button" onClick={() => setActiveModal("windsor-searchconsole")}
-            className="w-full mt-auto flex items-center justify-center gap-1.5 text-xs font-semibold py-2 px-3 rounded-lg border border-blue-500/20 text-blue-400 bg-blue-500/5 hover:bg-blue-500/10 transition-all cursor-pointer">
+            className="w-full mt-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DEDAD0] bg-white px-3 py-2 text-xs font-semibold text-[#0F0F0D] transition-colors hover:border-[#0F0F0D] cursor-pointer">
             {client.windsorAccounts?.searchconsole ? <><ExternalLink size={11} /> Modifica</> : <><Link2 size={11} /> Collega Search Console</>}
           </button>
         </div>
 
         {/* ── WINDSOR.AI — LINKEDIN ORGANIC (per Report Marketing) ── */}
-        <div className="rounded-2xl border p-5 flex flex-col gap-3 transition-all duration-200" style={cardStyle(!!client.windsorAccounts?.linkedin_organic, "#34A853")}>
+        <div className="rounded-[14px] border border-[#DEDAD0] bg-white p-5 flex flex-col gap-3" style={cardStyle(!!client.windsorAccounts?.linkedin_organic, "#34A853")}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={iconStyle("#4ade80")}>
@@ -1492,13 +1490,13 @@ export default function PlatformConnections({
           </div>
           <p className="text-xs text-muted-foreground -mt-1">Pagina aziendale: report e pubblicazione programmata, tramite Windsor.</p>
           <button type="button" onClick={() => setActiveModal("windsor-linkedin")}
-            className="w-full mt-auto flex items-center justify-center gap-1.5 text-xs font-semibold py-2 px-3 rounded-lg border border-emerald-500/20 text-emerald-400 bg-emerald-500/5 hover:bg-emerald-500/10 transition-all cursor-pointer">
+            className="w-full mt-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DEDAD0] bg-white px-3 py-2 text-xs font-semibold text-[#0F0F0D] transition-colors hover:border-[#0F0F0D] cursor-pointer">
             {client.windsorAccounts?.linkedin_organic ? <><ExternalLink size={11} /> Modifica</> : <><Link2 size={11} /> Collega pagina</>}
           </button>
         </div>
 
         {/* ── WINDSOR.AI — GBP MULTI-SEDE (per Report Marketing) ── */}
-        <div className="rounded-2xl border p-5 flex flex-col gap-3 transition-all duration-200" style={cardStyle((client.windsorAccounts?.gbp?.length ?? 0) > 0, "#34A853")}>
+        <div className="rounded-[14px] border border-[#DEDAD0] bg-white p-5 flex flex-col gap-3" style={cardStyle((client.windsorAccounts?.gbp?.length ?? 0) > 0, "#34A853")}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={iconStyle("#4ade80")}>
@@ -1512,7 +1510,7 @@ export default function PlatformConnections({
             <AccountChip name={`${client.windsorAccounts!.gbp!.length} sede/i`} sub="Report e pubblicazione" />
           )}
           <button type="button" onClick={() => setActiveModal("windsor-gbp")}
-            className="w-full mt-auto flex items-center justify-center gap-1.5 text-xs font-semibold py-2 px-3 rounded-lg border border-emerald-500/20 text-emerald-400 bg-emerald-500/5 hover:bg-emerald-500/10 transition-all cursor-pointer">
+            className="w-full mt-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-[#DEDAD0] bg-white px-3 py-2 text-xs font-semibold text-[#0F0F0D] transition-colors hover:border-[#0F0F0D] cursor-pointer">
             {(client.windsorAccounts?.gbp?.length ?? 0) > 0 ? <><ExternalLink size={11} /> Modifica sedi</> : <><Link2 size={11} /> Collega sedi GBP</>}
           </button>
         </div>
