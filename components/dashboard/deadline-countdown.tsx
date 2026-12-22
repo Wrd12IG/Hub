@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Task } from '@/lib/data';
-import { Clock, AlertTriangle, Calendar } from 'lucide-react';
+import { Clock } from 'lucide-react';
 import { formatDistanceToNow, parseISO, differenceInHours, differenceInDays } from 'date-fns';
 import { it } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
@@ -56,29 +56,6 @@ export function DeadlineCountdownWidget({ tasks, onTaskClick }: DeadlineCountdow
         return null;
     }
 
-    const getUrgencyColor = (hoursUntil: number) => {
-        if (hoursUntil < 0) return 'text-red-600 dark:text-red-400';
-        if (hoursUntil <= 3) return 'text-red-500 dark:text-red-400';
-        if (hoursUntil <= 24) return 'text-orange-500 dark:text-orange-400';
-        if (hoursUntil <= 48) return 'text-yellow-600 dark:text-yellow-400';
-        return 'text-blue-600 dark:text-blue-400';
-    };
-
-    const getUrgencyBg = (hoursUntil: number) => {
-        if (hoursUntil < 0) return 'bg-red-50 dark:bg-red-950/20 border-red-200 dark:border-red-800';
-        if (hoursUntil <= 3) return 'bg-red-50 dark:bg-red-950/20 border-red-200 dark:border-red-800';
-        if (hoursUntil <= 24) return 'bg-orange-50 dark:bg-orange-950/20 border-orange-200 dark:border-orange-800';
-        if (hoursUntil <= 48) return 'bg-yellow-50 dark:bg-yellow-950/20 border-yellow-200 dark:border-yellow-800';
-        return 'bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800';
-    };
-
-    const getUrgencyIcon = (hoursUntil: number) => {
-        if (hoursUntil < 0 || hoursUntil <= 3) {
-            return <AlertTriangle className="w-5 h-5" />;
-        }
-        return <Clock className="w-5 h-5" />;
-    };
-
     const formatTimeUntil = (hoursUntil: number, daysUntil: number) => {
         if (hoursUntil < 0) {
             const hoursOverdue = Math.abs(hoursUntil);
@@ -103,95 +80,38 @@ export function DeadlineCountdownWidget({ tasks, onTaskClick }: DeadlineCountdow
         return `${daysUntil} giorni`;
     };
 
+    // Stile carta (nuova interfaccia): sezione bianca, righe divise; il colore resta solo sul tempo che manca
+    const timeTone = (h: number) => (h < 0 || h <= 3 ? 'text-[#C4442A]' : h <= 24 ? 'text-[#8A6A00]' : 'text-[#5A5850]');
+    const late = urgentTasks.filter(t => t.hoursUntil < 0).length;
     return (
-        <div className="bg-gradient-to-br from-orange-50 to-red-50 dark:from-orange-950/20 dark:to-red-950/20 p-4 rounded-lg border border-orange-200 dark:border-orange-800">
-            <div className="flex items-center gap-2 mb-3">
-                <Calendar className="w-5 h-5 text-orange-600 dark:text-orange-400" />
-                <h3 className="font-semibold text-orange-900 dark:text-orange-100">
-                    Scadenze Imminenti
-                </h3>
-                {urgentTasks.filter(t => t.hoursUntil < 0).length > 0 && (
-                    <span className="ml-auto text-xs font-semibold text-red-600 dark:text-red-400 bg-red-100 dark:bg-red-900/30 px-2 py-1 rounded-full">
-                        {urgentTasks.filter(t => t.hoursUntil < 0).length} in ritardo
-                    </span>
-                )}
+        <section className="rounded-[14px] border border-[#DEDAD0] bg-white">
+            <div className="flex items-center gap-2 px-5 pb-2 pt-4">
+                <h3 className="text-base font-semibold text-[#0F0F0D]">Scadenze vicine</h3>
+                {late > 0 && <span className="ml-auto rounded-full bg-[#FBEFEC] px-2 py-0.5 text-[12px] font-semibold text-[#C4442A]">{late} in ritardo</span>}
             </div>
-
-            <div className="space-y-2">
+            <ul>
                 {urgentTasks.map((task) => (
-                    <div
-                        key={task.id}
-                        onClick={() => onTaskClick?.(task.id)}
-                        className={cn(
-                            "p-3 rounded-md border transition-all cursor-pointer hover:shadow-md",
-                            getUrgencyBg(task.hoursUntil)
-                        )}
-                    >
-                        <div className="flex items-start justify-between gap-2">
-                            <div className="flex-1 min-w-0">
-                                <div className="flex items-center gap-2 mb-1">
-                                    <div className={cn("flex-shrink-0", getUrgencyColor(task.hoursUntil))}>
-                                        {getUrgencyIcon(task.hoursUntil)}
-                                    </div>
-                                    <h4 className="font-medium text-sm truncate">
-                                        {task.title}
-                                    </h4>
-                                </div>
-
-                                <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                                    <span className="truncate">
-                                        {task.assignedUserId ? 'Assegnato' : 'Non assegnato'}
-                                    </span>
-                                    <span>•</span>
-                                    <span className={cn(
-                                        "font-medium",
-                                        task.priority === 'Critica' && 'text-red-600 dark:text-red-400',
-                                        task.priority === 'Alta' && 'text-orange-600 dark:text-orange-400',
-                                        task.priority === 'Media' && 'text-yellow-600 dark:text-yellow-400',
-                                        task.priority === 'Bassa' && 'text-blue-600 dark:text-blue-400'
-                                    )}>
-                                        {task.priority}
-                                    </span>
-                                </div>
-                            </div>
-
-                            <div className="text-right flex-shrink-0">
-                                <div className={cn(
-                                    "text-sm font-bold",
-                                    getUrgencyColor(task.hoursUntil)
-                                )}>
-                                    {formatTimeUntil(task.hoursUntil, task.daysUntil)}
-                                </div>
-                                <div className="text-xs text-muted-foreground">
-                                    {task.dueDate && formatDistanceToNow(parseISO(task.dueDate), {
-                                        addSuffix: true,
-                                        locale: it
-                                    })}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                    <li key={task.id}>
+                        <button
+                            type="button"
+                            onClick={() => onTaskClick?.(task.id)}
+                            className="flex w-full items-start justify-between gap-3 border-t border-[#ECE9E1] px-5 py-3 text-left transition-colors hover:bg-[#FAF9F5]"
+                        >
+                            <span className="min-w-0 flex-1">
+                                <span className="block truncate text-sm font-semibold text-[#0F0F0D]">{task.title}</span>
+                                <span className="block text-[12px] text-[#77746B]">{task.assignedUserId ? 'Assegnato' : 'Non assegnato'} · {task.priority}</span>
+                            </span>
+                            <span className="shrink-0 text-right">
+                                <span className={cn('block text-[13px] font-semibold', timeTone(task.hoursUntil))}>{formatTimeUntil(task.hoursUntil, task.daysUntil)}</span>
+                                <span className="block text-[12px] text-[#77746B]">
+                                    {task.dueDate && formatDistanceToNow(parseISO(task.dueDate), { addSuffix: true, locale: it })}
+                                </span>
+                            </span>
+                        </button>
+                    </li>
                 ))}
-            </div>
-
-            {/* Legenda */}
-            <div className="mt-3 pt-3 border-t border-orange-200 dark:border-orange-800">
-                <div className="flex items-center justify-between text-xs text-muted-foreground">
-                    <div className="flex items-center gap-1">
-                        <div className="w-2 h-2 rounded-full bg-red-500"></div>
-                        <span>Critico (&lt;3h)</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                        <div className="w-2 h-2 rounded-full bg-orange-500"></div>
-                        <span>Urgente (&lt;24h)</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                        <div className="w-2 h-2 rounded-full bg-yellow-500"></div>
-                        <span>Prossimo (&lt;48h)</span>
-                    </div>
-                </div>
-            </div>
-        </div>
+            </ul>
+        </section>
     );
 }
 
