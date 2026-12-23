@@ -204,26 +204,6 @@ export default function AdminForm({ modalOpen, editingUser, editingClient, editi
                             ))}
                         </div>
                     </div>
-                    <div className="mt-4">
-                        <Label>Attività Autorizzate</Label>
-                        <CardDescription className="mb-2">Seleziona le attività che possono essere svolte per questo cliente. Se nessuna è selezionata, tutte saranno disponibili.</CardDescription>
-                        <div className="space-y-2 max-h-48 overflow-y-auto border p-2 rounded-md">
-                            {[...activityTypes].sort((a, b) => (a.name || "").localeCompare(b.name || "")).map(activity => (
-                                <div key={activity.id} className="flex items-center gap-2">
-                                    <Checkbox
-                                        id={`allowedActivity-${activity.id}`}
-                                        name="allowedActivityTypeIds"
-                                        value={activity.id}
-                                        defaultChecked={editingClient?.allowedActivityTypeIds?.includes(activity.id)}
-                                    />
-                                    <Label htmlFor={`allowedActivity-${activity.id}`} className="font-normal flex items-center gap-2">
-                                        <div className="w-3 h-3 rounded-full" style={{ backgroundColor: activity.color }} />
-                                        {activity.name}
-                                    </Label>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
                 </>
             )}
             {modalOpen === 'department' && (
