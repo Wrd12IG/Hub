@@ -4,7 +4,11 @@ import { SEZIONI, sezioneDa, sezioniPer, vistaDa } from '../scheda-sezioni';
 describe('sezioni della scheda cliente', () => {
     it('grafica e contenuti non vedono le sezioni dei report', () => {
         expect(sezioniPer({ noReports: true }).map((s) => s.id)).toEqual(['risultati', 'contenuti', 'lavoro', 'ai', 'setup']);
-        expect(sezioniPer({ noReports: false })).toHaveLength(SEZIONI.length);
+        expect(sezioniPer({ noReports: false })).toHaveLength(SEZIONI.length - 1);
+        // Il piano marketing solo per i concessionari o per chi ne ha già uno
+        expect(sezioniPer({ noReports: false, client: { kpiProfile: 'auto' } })).toHaveLength(SEZIONI.length);
+        expect(sezioniPer({ noReports: false, client: { kpiProfile: 'ecommerce', marketingPlanYears: [2027] } }).map((s) => s.id)).toContain('piano');
+        expect(sezioniPer({ noReports: true, client: { kpiProfile: 'auto' } }).map((s) => s.id)).not.toContain('piano');
     });
     it('sezione sconosciuta → Risultati', () => {
         expect(sezioneDa('boh', SEZIONI).id).toBe('risultati');

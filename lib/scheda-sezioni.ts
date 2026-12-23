@@ -6,7 +6,7 @@
  */
 import type { PlatformKey } from './report-metrics';
 
-export type SezioneId = 'risultati' | 'andamento' | 'campagne' | 'social' | 'sito' | 'contenuti' | 'lavoro' | 'ai' | 'setup';
+export type SezioneId = 'risultati' | 'andamento' | 'campagne' | 'piano' | 'social' | 'sito' | 'contenuti' | 'lavoro' | 'ai' | 'setup';
 
 /** Le parti della scheda classica mostrate dentro una sezione (components: client-detail-view.tsx). */
 export type ClassicPart = 'overview' | 'intelligence' | 'campaigns' | 'mediaplan' | 'settings' | 'heatmaps';
@@ -72,6 +72,13 @@ export const SEZIONI: Sezione[] = [
         viste: [{ id: 'elenco', label: 'Tutte le campagne' }, { id: 'meta', label: 'Meta Ads', page: 'meta-ads' }, { id: 'google', label: 'Google Ads', page: 'google-ads' }, { id: 'automazioni', label: 'Automazioni', page: 'ads-automation' }],
     },
     {
+        id: 'piano', label: 'Piano marketing', report: true,
+        hint: 'il budget dell\'anno diviso per modello, mese, canale ed evento, con i risultati compilati riga per riga',
+        strumenti: [],
+        classic: [],
+        viste: [{ id: 'riepilogo', label: 'Riepilogo' }, { id: 'piano', label: 'Attività e risultati' }, { id: 'eventi', label: 'Eventi' }, { id: 'parametri', label: 'Parametri' }],
+    },
+    {
         id: 'social', label: 'Social', report: true,
         hint: 'i profili organici e la scheda Google: ultimi 30 giorni contro i 30 prima',
         strumenti: [],
@@ -108,9 +115,14 @@ export const SEZIONI: Sezione[] = [
     { id: 'setup', label: 'Setup', hint: 'collega Meta, Google, GA4, social, Clarity', strumenti: [], classic: ['settings'] },
 ];
 
-/** Le sezioni che questa persona vede: chi non vede i report (grafica, contenuti) non ha Andamento, Campagne, Social e Sito. */
-export function sezioniPer(opts: { noReports: boolean }): Sezione[] {
-    return SEZIONI.filter((s) => !(s.report && opts.noReports));
+/** Il piano marketing c'è per i concessionari (profilo KPI auto) e per chi ne ha già uno. */
+export function haPianoMarketing(c: { kpiProfile?: string | null; marketingPlanYears?: number[] | null } | null | undefined): boolean {
+    return !!c && (c.kpiProfile === 'auto' || (c.marketingPlanYears?.length ?? 0) > 0);
+}
+
+/** Le sezioni che questa persona vede: chi non vede i report (grafica, contenuti) non ha Andamento, Campagne, Piano, Social e Sito. */
+export function sezioniPer(opts: { noReports: boolean; client?: { kpiProfile?: string | null; marketingPlanYears?: number[] | null } | null }): Sezione[] {
+    return SEZIONI.filter((s) => !(s.report && opts.noReports) && (s.id !== 'piano' || haPianoMarketing(opts.client)));
 }
 
 export function sezioneDa(param: string | null | undefined, visibili: Sezione[]): Sezione {

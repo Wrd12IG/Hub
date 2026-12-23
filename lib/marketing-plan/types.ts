@@ -1,0 +1,162 @@
+/**
+ * lib/marketing-plan/types.ts
+ *
+ * Il piano marketing annuale di un concessionario (il primo è Sarco 2027, nato da un foglio Excel): i PARAMETRI che si
+ * scelgono a mano (le «celle gialle» del foglio) e le ATTIVITÀ del piano. Tutti i budget si ricalcolano dai parametri
+ * (lib/marketing-plan/engine.ts); i risultati (lead, appuntamenti, vendite) si compilano a parte, riga per riga.
+ *
+ * Generico: aziende, voci, modelli, periodi, canali ed eventi sono elenchi, non nomi scritti nel codice.
+ */
+
+export type ChannelId = 'meta' | 'google' | 'tiktok' | 'linkedin';
+
+export const CHANNELS: { id: ChannelId; label: string }[] = [
+    { id: 'meta', label: 'Meta' },
+    { id: 'google', label: 'Google (con YouTube)' },
+    { id: 'tiktok', label: 'TikTok' },
+    { id: 'linkedin', label: 'LinkedIn' },
+];
+
+/** Un'azienda del gruppo con il suo budget: fatturato × percentuale, arrotondato alle migliaia. La prima è la principale. */
+export interface PlanCompany {
+    id: string;
+    name: string;
+    revenue: number;
+    /** Quota del fatturato da spendere (0,0015 = 0,15%). */
+    pct: number;
+    /** Solo da mostrare. */
+    profit?: number | null;
+}
+
+/** Una voce di spesa (auto nuove, usato, service): quota del budget non-eventi che va online e offline. */
+export interface PlanVoce {
+    id: string;
+    label: string;
+    online: number;
+    offline: number;
+}
+
+/** Come si divide l'online tra i canali per un gruppo di modelli. */
+export interface ChannelGroup {
+    id: string;
+    label: string;
+    shares: Record<ChannelId, number>;
+}
+
+export interface PersonaField { label: string; text: string }
+
+/** Un modello (o l'usato, o un pubblico del service): prende una percentuale della sua voce. */
+export interface PlanItem {
+    id: string;
+    label: string;
+    voce: string;
+    /** Per raggruppare nella pagina e nei totali (es. «Auto nuove Lexus», «Veicoli commerciali»). */
+    category: string;
+    /** Percentuale scritta a mano; null = si usa la quota di partenza, riproporzionata. */
+    pct: number | null;
+    /** Percentuale di partenza: pesa il resto quando altri modelli hanno una percentuale scritta a mano. */
+    basePct: number;
+    channelGroup: string;
+    /** Aziende che lo vendono (id). Vuoto = tutte. */
+    companies: string[];
+    /** Chi è il cliente tipo: righe «etichetta: testo». */
+    persona: PersonaField[];
+}
+
+export interface PlanPeriod {
+    id: string;
+    label: string;
+    kind: 'month' | 'push';
+    /** 1-12: il mese (anche per i PUSH, il mese in cui cadono). */
+    month: number;
+    /** Solo mesi: peso nell'anno (i pesi dei mesi fanno 1). */
+    weight?: number;
+}
+
+export interface ServiceType {
+    id: string;
+    label: string;
+    /** La voce che prende il resto del mese (1 meno le altre). */
+    rest?: boolean;
+}
+
+export interface PlanEvent {
+    id: string;
+    name: string;
+    from: string | null;
+    to: string | null;
+    /** Azienda che partecipa (id). */
+    company: string;
+    /** Peso dell'evento tra quelli della stessa azienda. */
+    quota: number;
+    /** Budget definitivo dell'evento, quando si sa. */
+    definitivo: number | null;
+    dateStatus: string;
+    attendance: string;
+    source: string;
+}
+
+export type ActivityType = 'mese' | 'push' | 'evento' | 'presentazione' | 'servizio';
+
+export interface PlanActivity {
+    id: string;
+    itemId: string;
+    /** Periodo (mese o PUSH). Per gli eventi: il mese in cui stanno nel piano. null = data da definire (nessun budget). */
+    period: string | null;
+    from: string | null;
+    to: string | null;
+    type: ActivityType;
+    text: string;
+    /** Solo servizio: il tipo (tagliando, gomme…). */
+    serviceType?: string | null;
+    /** Solo evento. */
+    eventId?: string | null;
+    /** Le attività del mese che dividono il budget con una presentazione prendono il resto. */
+    share?: 'presentation' | 'rest' | null;
+}
+
+export interface MarketingPlan {
+    year: number;
+    title: string;
+    companies: PlanCompany[];
+    /** Solo da mostrare: quanto spende in media un concessionario (quota del fatturato). */
+    benchmarkPct: number | null;
+    /** Quota del budget totale per gli eventi sul territorio (tutta offline). */
+    eventsShare: number;
+    voci: PlanVoce[];
+    items: PlanItem[];
+    periods: PlanPeriod[];
+    /** Quota dell'online e dell'offline che va ai PUSH (divisa in parti uguali tra i PUSH). */
+    pushOnline: number;
+    pushOffline: number;
+    channelGroups: ChannelGroup[];
+    serviceTypes: ServiceType[];
+    /** mese (1-12) → tipo → quota del budget service del mese. Il tipo «rest» si calcola. */
+    serviceMix: Record<string, Record<string, number>>;
+    /** Quota del budget del mese per una presentazione di un modello nuovo. */
+    presentationShare: number;
+    events: PlanEvent[];
+    activities: PlanActivity[];
+    note?: string;
+}
+
+/** I risultati di una riga del piano, compilati a mano (staff o concessionario). */
+export interface ActivityResult {
+    definitivo?: number | null;
+    lead?: number | null;
+    appuntamenti?: number | null;
+    daOffline?: number | null;
+    vendite?: number | null;
+    updatedAt?: string;
+    updatedBy?: string;
+}
+
+export const RESULT_FIELDS = ['definitivo', 'lead', 'appuntamenti', 'daOffline', 'vendite'] as const;
+export type ResultField = (typeof RESULT_FIELDS)[number];
+export const RESULT_LABEL: Record<ResultField, string> = {
+    definitivo: 'Budget definitivo',
+    lead: 'Lead ricevuti',
+    appuntamenti: 'Appuntamenti',
+    daOffline: 'di cui da offline',
+    vendite: 'Vendite',
+};

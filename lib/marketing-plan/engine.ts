@@ -1,0 +1,246 @@
+/**
+ * lib/marketing-plan/engine.ts
+ *
+ * Il calcolo del piano marketing: dai parametri (lib/marketing-plan/types.ts) al budget di ogni attività, per canale e
+ * per azienda. Riproduce le formule del foglio Excel da cui è nato il piano di Sarco 2027, così i numeri combaciano.
+ * Puro: niente I/O, si prova con un test.
+ *
+ * Il percorso del budget:
+ *  1. ogni azienda: fatturato × percentuale, arrotondato alle migliaia → budget totale;
+ *  2. una quota va agli eventi sul territorio (offline); il resto alle voci (auto nuove, usato, service), online e offline;
+ *  3. ogni voce si divide tra i suoi modelli (percentuale scritta a mano, o quella di partenza riproporzionata);
+ *  4. il budget di un modello si divide tra i mesi (per peso) e i PUSH (una quota fissa, in parti uguali);
+ *  5. il service del mese si divide per tipo (tagliando, gomme…); una presentazione prende una quota del mese;
+ *  6. l'online di ogni attività si divide tra i canali secondo il gruppo del modello;
+ *  7. ogni evento ha un budget (quota tra gli eventi della sua azienda) diviso tra le attività che lo usano.
+ * Il budget di un mese senza attività per quel modello non finisce in nessuna riga: lo si mostra come «non assegnato».
+ */
+import { CHANNELS, type ActivityResult, type ChannelId, type MarketingPlan, type PlanActivity, type PlanItem } from './types';
+
+export interface ItemBudget {
+    pct: number;
+    online: number;
+    offline: number;
+    total: number;
+    /** Quota del totale per ogni azienda (id → euro). */
+    companies: Record<string, number>;
+}
+
+export interface ActivityBudget {
+    id: string;
+    online: number;
+    offline: number;
+    total: number;
+    channels: Record<ChannelId, number>;
+    companies: Record<string, number>;
+    /** Solo eventi: il budget definitivo che viene dall'evento, se è stato scritto. */
+    definitivoFromEvent: number | null;
+}
+
+export interface PlanComputation {
+    companyBudget: Record<string, number>;
+    total: number;
+    eventsTotal: number;
+    eventsByCompany: Record<string, number>;
+    voci: Record<string, { online: number; offline: number; total: number; companies: Record<string, number> }>;
+    items: Record<string, ItemBudget>;
+    /** Somma delle percentuali dei modelli per voce: deve fare 1. */
+    pctSum: Record<string, number>;
+    periodShare: Record<string, { online: number; offline: number }>;
+    eventBudget: Record<string, number>;
+    activities: Record<string, ActivityBudget>;
+}
+
+const ZERO_CHANNELS = (): Record<ChannelId, number> => ({ meta: 0, google: 0, tiktok: 0, linkedin: 0 });
+
+/** Come ROUND(x; -3) di Excel: alle migliaia, lo 0,5 si allontana da zero. */
+export function roundThousands(x: number): number {
+    return Math.sign(x) * Math.round(Math.abs(x) / 1000) * 1000;
+}
+
+const num = (x: unknown): number => (typeof x === 'number' && Number.isFinite(x) ? x : 0);
+
+/** Le percentuali usate per i modelli di una voce: quelle scritte a mano, il resto diviso secondo le quote di partenza. */
+export function itemPercentages(items: PlanItem[]): Record<string, number> {
+    const fixed = items.filter((i) => typeof i.pct === 'number');
+    const rest = Math.max(0, 1 - fixed.reduce((s, i) => s + num(i.pct), 0));
+    const baseSum = items.filter((i) => typeof i.pct !== 'number').reduce((s, i) => s + num(i.basePct), 0);
+    const out: Record<string, number> = {};
+    for (const i of items) out[i.id] = typeof i.pct === 'number' ? num(i.pct) : baseSum > 0 ? (rest * num(i.basePct)) / baseSum : 0;
+    return out;
+}
+
+/** La quota del tipo di service nel mese: quella scritta, o per il tipo «resto» 1 meno le altre. */
+export function serviceShare(plan: MarketingPlan, month: number, typeId: string): number {
+    const mix = plan.serviceMix[String(month)] ?? {};
+    const t = plan.serviceTypes.find((s) => s.id === typeId);
+    if (t?.rest) return 1 - plan.serviceTypes.filter((s) => !s.rest).reduce((s, x) => s + num(mix[x.id]), 0);
+    return num(mix[typeId]);
+}
+
+const sells = (item: PlanItem, companyId: string) => item.companies.length === 0 || item.companies.includes(companyId);
+
+export function computePlan(plan: MarketingPlan): PlanComputation {
+    const companyBudget: Record<string, number> = {};
+    for (const c of plan.companies) companyBudget[c.id] = roundThousands(num(c.revenue) * num(c.pct));
+    const total = Object.values(companyBudget).reduce((s, x) => s + x, 0);
+    const ratio = (cid: string) => (total > 0 ? companyBudget[cid] / total : 0);
+    const primary = plan.companies[0]?.id;
+    const others = plan.companies.slice(1).map((c) => c.id);
+
+    const eventsTotal = total * num(plan.eventsShare);
+    const rest = total * (1 - num(plan.eventsShare));
+    const eventsByCompany: Record<string, number> = {};
+    for (const c of plan.companies) eventsByCompany[c.id] = eventsTotal * ratio(c.id);
+
+    // Voci e modelli
+    const voci: PlanComputation['voci'] = {};
+    const items: Record<string, ItemBudget> = {};
+    const pctSum: Record<string, number> = {};
+    for (const v of plan.voci) {
+        const online = rest * num(v.online);
+        const offline = rest * num(v.offline);
+        const vTotal = online + offline;
+        const companies: Record<string, number> = {};
+        for (const c of plan.companies) companies[c.id] = vTotal * ratio(c.id);
+        voci[v.id] = { online, offline, total: vTotal, companies };
+
+        const vItems = plan.items.filter((i) => i.voce === v.id);
+        const pcts = itemPercentages(vItems);
+        pctSum[v.id] = vItems.reduce((s, i) => s + pcts[i.id], 0);
+        for (const i of vItems) {
+            const io = online * pcts[i.id];
+            const ioff = offline * pcts[i.id];
+            items[i.id] = { pct: pcts[i.id], online: io, offline: ioff, total: io + ioff, companies: {} };
+        }
+        // Ogni azienda oltre la principale prende la sua parte della voce, divisa tra i modelli che vende; la principale il resto.
+        for (const cid of others) {
+            const sold = vItems.filter((i) => sells(i, cid));
+            const denom = sold.reduce((s, i) => s + items[i.id].total, 0);
+            for (const i of vItems) items[i.id].companies[cid] = sells(i, cid) && denom > 0 ? (items[i.id].total * companies[cid]) / denom : 0;
+        }
+        if (primary) for (const i of vItems) items[i.id].companies[primary] = items[i.id].total - others.reduce((s, cid) => s + items[i.id].companies[cid], 0);
+    }
+
+    // Periodi
+    const months = plan.periods.filter((p) => p.kind === 'month');
+    const pushes = plan.periods.filter((p) => p.kind === 'push');
+    const periodShare: PlanComputation['periodShare'] = {};
+    for (const p of months) periodShare[p.id] = { online: (1 - num(plan.pushOnline)) * num(p.weight), offline: (1 - num(plan.pushOffline)) * num(p.weight) };
+    for (const p of pushes) periodShare[p.id] = { online: num(plan.pushOnline) / pushes.length, offline: num(plan.pushOffline) / pushes.length };
+
+    // Eventi
+    const eventBudget: Record<string, number> = {};
+    for (const e of plan.events) {
+        const sameCompany = plan.events.filter((x) => x.company === e.company).reduce((s, x) => s + num(x.quota), 0);
+        eventBudget[e.id] = sameCompany > 0 ? ((eventsByCompany[e.company] ?? 0) * num(e.quota)) / sameCompany : 0;
+    }
+    const eventRows: Record<string, number> = {};
+    for (const a of plan.activities) if (a.type === 'evento' && a.eventId) eventRows[a.eventId] = (eventRows[a.eventId] ?? 0) + 1;
+
+    const itemsById = new Map(plan.items.map((i) => [i.id, i]));
+    const groups = new Map(plan.channelGroups.map((g) => [g.id, g]));
+    const periodsById = new Map(plan.periods.map((p) => [p.id, p]));
+
+    const activities: Record<string, ActivityBudget> = {};
+    for (const a of plan.activities) {
+        const channels = ZERO_CHANNELS();
+        const companies: Record<string, number> = {};
+        let online = 0;
+        let offline = 0;
+        let definitivoFromEvent: number | null = null;
+        if (a.type === 'evento') {
+            const ev = plan.events.find((e) => e.id === a.eventId);
+            const n = a.eventId ? eventRows[a.eventId] ?? 0 : 0;
+            offline = ev && n > 0 ? eventBudget[ev.id] / n : 0;
+            if (ev) {
+                companies[ev.company] = offline;
+                if (typeof ev.definitivo === 'number' && eventBudget[ev.id] > 0) definitivoFromEvent = (ev.definitivo * offline) / eventBudget[ev.id];
+            }
+        } else {
+            const item = itemsById.get(a.itemId);
+            const ib = items[a.itemId];
+            const share = a.period ? periodShare[a.period] : undefined;
+            if (item && ib && share) {
+                const period = a.period ? periodsById.get(a.period) : undefined;
+                let f = 1;
+                if (a.type === 'servizio' && a.serviceType && period) f = serviceShare(plan, period.month, a.serviceType);
+                if (a.share === 'presentation') f *= num(plan.presentationShare);
+                if (a.share === 'rest') f *= 1 - num(plan.presentationShare);
+                const base = ib.online * share.online * f;
+                const g = groups.get(item.channelGroup);
+                for (const ch of CHANNELS) channels[ch.id] = base * num(g?.shares[ch.id]);
+                online = CHANNELS.reduce((s, ch) => s + channels[ch.id], 0);
+                offline = ib.offline * share.offline * f;
+                const tot = online + offline;
+                for (const c of plan.companies) companies[c.id] = ib.total > 0 ? (tot * (ib.companies[c.id] ?? 0)) / ib.total : 0;
+            }
+        }
+        activities[a.id] = { id: a.id, online, offline, total: online + offline, channels, companies, definitivoFromEvent };
+    }
+
+    return { companyBudget, total, eventsTotal, eventsByCompany, voci, items, pctSum, periodShare, eventBudget, activities };
+}
+
+/* ───────────── Totali per la pagina ───────────── */
+
+export interface Totals {
+    online: number;
+    offline: number;
+    total: number;
+    channels: Record<ChannelId, number>;
+    companies: Record<string, number>;
+    definitivo: number;
+    /** Righe con un budget definitivo (scritto o dall'evento). */
+    definitivoRows: number;
+    lead: number;
+    appuntamenti: number;
+    daOffline: number;
+    vendite: number;
+    rows: number;
+}
+
+export function emptyTotals(): Totals {
+    return { online: 0, offline: 0, total: 0, channels: ZERO_CHANNELS(), companies: {}, definitivo: 0, definitivoRows: 0, lead: 0, appuntamenti: 0, daOffline: 0, vendite: 0, rows: 0 };
+}
+
+/** Il definitivo di una riga: quello scritto, altrimenti quello che viene dall'evento. */
+export function rowDefinitivo(b: ActivityBudget | undefined, r: ActivityResult | undefined): number | null {
+    if (typeof r?.definitivo === 'number') return r.definitivo;
+    return b?.definitivoFromEvent ?? null;
+}
+
+export function addRow(t: Totals, b: ActivityBudget | undefined, r: ActivityResult | undefined): Totals {
+    if (!b) return t;
+    t.online += b.online;
+    t.offline += b.offline;
+    t.total += b.total;
+    for (const ch of CHANNELS) t.channels[ch.id] += b.channels[ch.id];
+    for (const [cid, v] of Object.entries(b.companies)) t.companies[cid] = (t.companies[cid] ?? 0) + v;
+    const d = rowDefinitivo(b, r);
+    if (d !== null) { t.definitivo += d; t.definitivoRows += 1; }
+    t.lead += num(r?.lead);
+    t.appuntamenti += num(r?.appuntamenti);
+    t.daOffline += num(r?.daOffline);
+    t.vendite += num(r?.vendite);
+    t.rows += 1;
+    return t;
+}
+
+/** Somma le righe scelte. */
+export function totalsOf(activities: PlanActivity[], comp: PlanComputation, results: Record<string, ActivityResult>): Totals {
+    return activities.reduce((t, a) => addRow(t, comp.activities[a.id], results[a.id]), emptyTotals());
+}
+
+/** Il budget di una voce che non finisce in nessuna riga (mesi senza attività per un modello, voci senza modelli). */
+export function unassigned(plan: MarketingPlan, comp: PlanComputation): { voce: string; label: string; online: number; offline: number }[] {
+    const out: { voce: string; label: string; online: number; offline: number }[] = [];
+    for (const v of plan.voci) {
+        const ids = new Set(plan.items.filter((i) => i.voce === v.id).map((i) => i.id));
+        const rows = plan.activities.filter((a) => a.type !== 'evento' && ids.has(a.itemId));
+        const online = comp.voci[v.id].online - rows.reduce((s, a) => s + comp.activities[a.id].online, 0);
+        const offline = comp.voci[v.id].offline - rows.reduce((s, a) => s + comp.activities[a.id].offline, 0);
+        if (Math.abs(online) >= 1 || Math.abs(offline) >= 1) out.push({ voce: v.id, label: v.label, online, offline });
+    }
+    return out;
+}

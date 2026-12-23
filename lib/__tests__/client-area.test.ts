@@ -9,6 +9,7 @@ describe('isClientAreaPath', () => {
         expect(isClientAreaPath('/clients/a/editorial-plan', 'a')).toBe(PED_VISIBILE_AI_CLIENTI); // il PED si apre solo quando è visibile ai clienti
         expect(isClientAreaPath('/clients/a/briefs', 'a')).toBe(true);
         expect(isClientAreaPath('/clients/a/briefs/', 'a')).toBe(true);
+        expect(isClientAreaPath('/clients/a/piano-marketing', 'a')).toBe(true);
     });
     it('le pagine interne dello staff non lo sono', () => {
         expect(isClientAreaPath('/clients/a/ped-plan', 'a')).toBe(false);
