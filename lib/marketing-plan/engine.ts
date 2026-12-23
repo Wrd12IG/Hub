@@ -206,6 +206,25 @@ export function computePlan(plan: MarketingPlan): PlanComputation {
         activities[a.id] = { id: a.id, online, offline, total: online + offline, channels, companies, definitivoFromEvent };
     }
 
+    // Più attività con la stessa regola (stesso modello, periodo, tipo…) si dividono la stessa quota: aggiungere o
+    // duplicare una riga non fa crescere il budget del modello
+    const sameRule = new Map<string, string[]>();
+    for (const a of plan.activities) {
+        if (a.type === 'evento' || !a.period) continue;
+        const key = [a.itemId, a.period, a.type, a.serviceType ?? '', a.share ?? '', a.type === 'mezzo' ? `${a.medium}|${(a.pushPeriods ?? []).join(',')}` : ''].join('§');
+        if (!sameRule.has(key)) sameRule.set(key, []);
+        sameRule.get(key)!.push(a.id);
+    }
+    for (const ids of Array.from(sameRule.values())) {
+        if (ids.length < 2) continue;
+        for (const id of ids) {
+            const b = activities[id];
+            b.online /= ids.length; b.offline /= ids.length; b.total /= ids.length;
+            for (const ch of CHANNELS) b.channels[ch.id] /= ids.length;
+            for (const c of Object.keys(b.companies)) b.companies[c] /= ids.length;
+        }
+    }
+
     const overBudget = applyManualBudgets(plan, activities);
     return { companyBudget, total, eventsTotal, eventsByCompany, voci, items, pctSum, periodShare, eventBudget, activities, pushMediaShare: pms, overBudget };
 }

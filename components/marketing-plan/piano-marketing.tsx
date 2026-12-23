@@ -1,15 +1,16 @@
 'use client';
 
 import React from 'react';
-import { AlertTriangle, Download, Loader2, RotateCcw } from 'lucide-react';
+import { AlertTriangle, Copy, Download, Loader2, Pencil, Plus, RotateCcw, Sparkles, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { authFetch } from '@/lib/client-api-auth';
 import { PaperEmpty, PaperSection, StatRow, StatTile, paperBtn, paperTable } from '@/components/paper';
 import { Segmented } from '@/components/filter-bar';
 import { cn } from '@/lib/utils';
 import { campaignBreakdown, computePlan, offlineBreakdown, rowDefinitivo, totalsOf, unassigned, type PlanComputation, type Totals } from '@/lib/marketing-plan/engine';
-import { CHANNELS, RESULT_FIELDS, RESULT_LABEL, type ActivityResult, type MarketingPlan, type PlanActivity, type ResultField } from '@/lib/marketing-plan/types';
-import { Bar, ModelPhoto, NumberCell, Pill, euro, int, pct, rangeLabel } from './ui';
+import { CHANNELS, RESULT_FIELDS, RESULT_LABEL, type ActivityResult, type MarketingPlan, type PlanActivity, type PlanEvent, type ResultField } from '@/lib/marketing-plan/types';
+import { Bar, DateCell, ModelPhoto, NumberCell, PctCell, Pill, TextCell, euro, int, pct, rangeLabel, selectCls } from './ui';
+import { ProponiPreventivi } from './proponi-ai';
 import { ParametriPiano } from './parametri';
 
 /*
@@ -58,25 +59,40 @@ export function PianoMarketing({ clientId, vista, cliente = false }: { clientId:
         }
     };
 
-    // Preventivo scritto a mano su una riga: si salva subito nel piano, le altre righe del modello si ricalcolano
-    const saveBudget = async (activityId: string, value: number | null) => {
-        if (!data?.plan) return;
-        const prev = data.plan;
-        const ab = { ...(prev.activityBudget ?? {}) };
-        if (value === null) delete ab[activityId]; else ab[activityId] = Math.max(0, value);
-        const next: MarketingPlan = { ...prev, activityBudget: ab };
-        if (Object.keys(ab).length === 0) delete next.activityBudget;
+    // Ogni modifica del piano fatta da qui (preventivi, testi, date, righe aggiunte o tolte) si salva subito.
+    // Le modifiche vanno in coda una dopo l'altra, ognuna con la versione lasciata dalla precedente.
+    const planRef = React.useRef<MarketingPlan | null>(null);
+    const versionRef = React.useRef<string | null>(null);
+    const queueRef = React.useRef<Promise<void>>(Promise.resolve());
+    React.useEffect(() => { planRef.current = data?.plan ?? null; }, [data?.plan]);
+    React.useEffect(() => { versionRef.current = data?.version ?? null; }, [data?.version]);
+    const savePlan = React.useCallback((mutate: (p: MarketingPlan) => void) => {
+        const base = planRef.current;
+        if (!base) return;
+        const next = structuredClone(base);
+        mutate(next);
+        planRef.current = next;
         setData((d) => d && { ...d, plan: next });
-        try {
-            const res = await authFetch(`/api/clients/${clientId}/marketing-plan`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ plan: next, baseVersion: data.version }) });
-            const body = await res.json().catch(() => ({}));
-            if (!res.ok) throw new Error(body?.error || `Errore ${res.status}`);
-            setData((d) => d && { ...d, version: body.version });
-        } catch (e: any) {
-            setData((d) => d && { ...d, plan: prev });
-            toast.error(e.message || 'Non salvato');
-        }
-    };
+        queueRef.current = queueRef.current.then(async () => {
+            try {
+                const res = await authFetch(`/api/clients/${clientId}/marketing-plan`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ plan: next, baseVersion: versionRef.current }) });
+                const body = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(body?.error || `Errore ${res.status}`);
+                versionRef.current = body.version;
+                setData((d) => d && { ...d, version: body.version });
+            } catch (e: any) {
+                toast.error(`${e.message || 'Non salvato'}: ricarico il piano`);
+                load(next.year);
+            }
+        });
+    }, [clientId, load]);
+
+    // Preventivi scritti a mano (uno o più): le altre righe del modello si ricalcolano
+    const saveBudgets = (values: Record<string, number | null>) => savePlan((p) => {
+        const ab = { ...(p.activityBudget ?? {}) };
+        for (const [id, v] of Object.entries(values)) { if (v === null) delete ab[id]; else ab[id] = Math.max(0, v); }
+        if (Object.keys(ab).length) p.activityBudget = ab; else delete p.activityBudget;
+    });
 
     const setVisible = async (v: boolean) => {
         try {
@@ -121,8 +137,8 @@ export function PianoMarketing({ clientId, vista, cliente = false }: { clientId:
                 </div>
             </div>
             {vista === 'riepilogo' && <Riepilogo plan={plan} comp={comp} results={data.results} />}
-            {vista === 'piano' && <Piano plan={plan} comp={comp} results={data.results} onSave={saveResult} onBudget={editable ? saveBudget : undefined} />}
-            {vista === 'eventi' && <Eventi plan={plan} comp={comp} />}
+            {vista === 'piano' && <Piano clientId={clientId} plan={plan} comp={comp} results={data.results} onSave={saveResult} onBudgets={editable ? saveBudgets : undefined} onEdit={editable ? savePlan : undefined} />}
+            {vista === 'eventi' && <Eventi plan={plan} comp={comp} onEdit={editable ? savePlan : undefined} />}
             {vista === 'parametri' && (editable
                 ? <ParametriPiano clientId={clientId} plan={plan} version={data.version} onSaved={(p, version) => setData((d) => d && { ...d, plan: p, version })} />
                 : <PaperSection><PaperEmpty>I parametri li cambia lo staff.</PaperEmpty></PaperSection>)}
@@ -416,7 +432,34 @@ function SplitBar({ online, offline, max }: { online: number; offline: number; m
     );
 }
 
-function Piano({ plan, comp, results, onSave, onBudget }: { plan: MarketingPlan; comp: PlanComputation; results: Record<string, ActivityResult>; onSave: (id: string, f: ResultField, v: number | null) => void; onBudget?: (id: string, v: number | null) => void }) {
+function Piano({ clientId, plan, comp, results, onSave, onBudgets, onEdit }: {
+    clientId: string; plan: MarketingPlan; comp: PlanComputation; results: Record<string, ActivityResult>;
+    onSave: (id: string, f: ResultField, v: number | null) => void;
+    onBudgets?: (values: Record<string, number | null>) => void;
+    onEdit?: (mutate: (p: MarketingPlan) => void) => void;
+}) {
+    const onBudget = onBudgets ? (id: string, v: number | null) => onBudgets({ [id]: v }) : undefined;
+    const [editing, setEditing] = React.useState(false);
+    const [aiOpen, setAiOpen] = React.useState(false);
+    const editAct = (id: string, fn: (a: PlanActivity, p: MarketingPlan) => void) => onEdit?.((p) => { const a = p.activities.find((x) => x.id === id); if (a) fn(a, p); });
+    const addActivity = (itemId: string, period: string | null, after?: string) => onEdit?.((p) => {
+        const per = p.periods.find((x) => x.id === period);
+        const a: PlanActivity = { id: `${itemId}-n${Date.now().toString(36)}`, itemId, period, from: null, to: null, type: per?.kind === 'push' ? 'push' : 'mese', text: 'Nuova attività' };
+        const at = after ? p.activities.findIndex((x) => x.id === after) + 1 : p.activities.length;
+        p.activities.splice(at > 0 ? at : p.activities.length, 0, a);
+    });
+    const duplicate = (id: string) => onEdit?.((p) => {
+        const i = p.activities.findIndex((x) => x.id === id);
+        if (i < 0) return;
+        p.activities.splice(i + 1, 0, { ...structuredClone(p.activities[i]), id: `${p.activities[i].itemId}-n${Date.now().toString(36)}` });
+    });
+    const remove = (id: string) => {
+        const snapshot = plan.activities.find((x) => x.id === id);
+        const index = plan.activities.findIndex((x) => x.id === id);
+        if (!snapshot) return;
+        onEdit?.((p) => { p.activities = p.activities.filter((x) => x.id !== id); if (p.activityBudget) delete p.activityBudget[id]; });
+        toast('Attività tolta dal piano', { action: { label: 'Annulla', onClick: () => onEdit?.((p) => { p.activities.splice(Math.min(index, p.activities.length), 0, snapshot); }) } });
+    };
     const [mode, setMode] = React.useState<'modello' | 'mese'>('modello');
     const [itemId, setItemId] = React.useState(plan.items[0]?.id ?? '');
     const [month, setMonth] = React.useState(() => (new Date().getFullYear() === plan.year ? new Date().getMonth() + 1 : 1));
@@ -473,6 +516,12 @@ function Piano({ plan, comp, results, onSave, onBudget }: { plan: MarketingPlan;
                                 className={cn('rounded-full px-2.5 py-1 text-[13px] font-semibold', month === i + 1 ? 'bg-[#0F0F0D] text-white' : 'text-[#5A5850] hover:text-[#0F0F0D]')}>{m}</button>
                         ))}
                     </div>
+                )}
+                {onEdit && (
+                    <button type="button" onClick={() => setEditing((e) => !e)} aria-pressed={editing}
+                        className={cn(editing ? paperBtn.primary : paperBtn.secondary)}>
+                        <Pencil className="h-4 w-4" />{editing ? 'Fine modifiche' : 'Modifica attività'}
+                    </button>
                 )}
                 <div className="ml-auto flex flex-wrap items-center gap-1.5 text-[12px] text-[#5A5850]">
                     {Object.entries(TYPE_TONE).filter(([k]) => plan.activities.some((a) => a.type === k)).map(([k, v]) => <span key={k} className={cn('rounded-full px-2 py-0.5 font-semibold', v.cls)}>{v.label}</span>)}
@@ -534,12 +583,30 @@ function Piano({ plan, comp, results, onSave, onBudget }: { plan: MarketingPlan;
                                     <p className="-mt-2 text-[12px] text-[#77746B]"><span className="mr-1 inline-block h-2 w-2 rounded-full bg-[#0F0F0D]" />online <span className="ml-3 mr-1 inline-block h-2 w-2 rounded-full bg-[#F5C400]" />offline{t.definitivoRows > 0 && ` · speso ${euro(t.definitivo)} su ${t.definitivoRows} attività`}</p>
                                 </div>
                             </div>
-                            {item.persona.length > 0 && (
+                            {(item.persona.length > 0 || editing) && (
                                 <dl className="grid gap-x-6 gap-y-3 border-t border-[#ECE9E1] bg-[#FAF9F5] px-5 py-4 text-[13px] sm:grid-cols-2 xl:grid-cols-3">
-                                    {item.persona.map((p) => (
-                                        <div key={p.label} className="min-w-0"><dt className="font-semibold text-[#77746B]">{p.label}</dt><dd className="text-[#0F0F0D]">{p.text}</dd></div>
+                                    {item.persona.map((p, k) => (
+                                        <div key={k} className="min-w-0">
+                                            {editing ? (
+                                                <div className="flex flex-col gap-1">
+                                                    <TextCell label={`Etichetta ${k + 1} della buyer persona`} value={p.label} className="font-semibold" onCommit={(v) => onEdit?.((pl) => { const it = pl.items.find((i) => i.id === item.id); if (it?.persona[k]) it.persona[k].label = v; })} />
+                                                    <TextCell multiline label={`${p.label}: testo`} value={p.text} onCommit={(v) => onEdit?.((pl) => { const it = pl.items.find((i) => i.id === item.id); if (it?.persona[k]) it.persona[k].text = v; })} />
+                                                    <button type="button" className="self-start text-[12px] text-[#C4442A] hover:underline" onClick={() => onEdit?.((pl) => { const it = pl.items.find((i) => i.id === item.id); it?.persona.splice(k, 1); })}>Togli</button>
+                                                </div>
+                                            ) : (<><dt className="font-semibold text-[#77746B]">{p.label}</dt><dd className="text-[#0F0F0D]">{p.text}</dd></>)}
+                                        </div>
                                     ))}
+                                    {editing && (
+                                        <button type="button" className={cn(paperBtn.secondary, 'self-start')} onClick={() => onEdit?.((pl) => { pl.items.find((i) => i.id === item.id)?.persona.push({ label: 'Nuova voce', text: '' }); })}><Plus className="h-4 w-4" />Aggiungi alla buyer persona</button>
+                                    )}
                                 </dl>
+                            )}
+                            {onBudgets && (
+                                <div className="border-t border-[#ECE9E1] px-5 py-3">
+                                    {aiOpen
+                                        ? <ProponiPreventivi clientId={clientId} plan={plan} itemId={item.id} onClose={() => setAiOpen(false)} onApply={(v) => { onBudgets(v); setAiOpen(false); }} />
+                                        : <button type="button" className={paperBtn.secondary} onClick={() => setAiOpen(true)}><Sparkles className="h-4 w-4 text-[#8A6A00]" />Proponi i preventivi con l&apos;AI</button>}
+                                </div>
                             )}
                         </section>
                     )}
@@ -567,7 +634,16 @@ function Piano({ plan, comp, results, onSave, onBudget }: { plan: MarketingPlan;
                                         return (
                                             <React.Fragment key={g.key}>
                                                 <tr className="border-t-2 border-[#DEDAD0] bg-[#FAF9F5]">
-                                                    <td colSpan={2} className="px-5 py-2 text-[13px] font-semibold">{g.title}</td>
+                                                    <td colSpan={2} className="px-5 py-2 text-[13px] font-semibold">
+                                                        <span className="flex items-center gap-3">{g.title}
+                                                            {editing && mode === 'modello' && (
+                                                                <button type="button" className="inline-flex items-center gap-1 rounded-full border border-[#DEDAD0] bg-white px-2 py-0.5 text-[12px] font-semibold hover:border-[#0F0F0D]"
+                                                                    onClick={() => addActivity(itemId, plan.periods.find((x) => x.kind === 'month' && x.month === Number(g.key))?.id ?? null, g.rows[g.rows.length - 1]?.id)}>
+                                                                    <Plus className="h-3.5 w-3.5" />Aggiungi attività
+                                                                </button>
+                                                            )}
+                                                        </span>
+                                                    </td>
                                                     <td className="px-5 py-2 text-right text-[13px] font-semibold tabular-nums">{euro(gt.total)}</td>
                                                     <td colSpan={5} className="px-5 py-2 text-right text-[12px] text-[#77746B]">{gt.lead || gt.vendite ? `${int(gt.lead)} lead · ${int(gt.vendite)} vendite` : ''}</td>
                                                 </tr>
@@ -580,16 +656,48 @@ function Piano({ plan, comp, results, onSave, onBudget }: { plan: MarketingPlan;
                                                     const tone = TYPE_TONE[a.type] ?? TYPE_TONE.mese;
                                                     return (
                                                         <tr key={a.id} className={cn(paperTable.tr, a.type === 'push' && 'bg-[#FFFBEA]')}>
-                                                            <td className="px-5 py-2.5 align-top text-[13px]">
-                                                                <span className="block font-semibold">{a.from ? rangeLabel(a.from, a.to) : (p?.label ?? 'Da definire')}</span>
-                                                                {p?.kind === 'push' && <span className="text-[12px] text-[#8A6A00]">{p.label}</span>}
-                                                            </td>
+                                                            {editing ? (
+                                                                <td className="w-[150px] px-3 py-2 align-top">
+                                                                    <div className="flex flex-col gap-1">
+                                                                        {a.type !== 'evento' && a.type !== 'mezzo' ? (
+                                                                            <select aria-label={`Periodo: ${a.text}`} className={selectCls} value={a.period ?? ''}
+                                                                                onChange={(e) => { const v = e.target.value || null; editAct(a.id, (x, pl) => { x.period = v; const k = pl.periods.find((q) => q.id === v)?.kind; if (k === 'push' && x.type === 'mese') x.type = 'push'; if (k === 'month' && x.type === 'push') x.type = 'mese'; }); }}>
+                                                                                <option value="">Da definire</option>
+                                                                                {plan.periods.map((q) => <option key={q.id} value={q.id}>{q.label}</option>)}
+                                                                            </select>
+                                                                        ) : <span className="text-[12px] font-semibold">{p?.label ?? 'Da definire'}</span>}
+                                                                        <DateCell label={`Dal: ${a.text}`} value={a.from} onCommit={(v) => editAct(a.id, (x) => { x.from = v; if (v && (!x.to || x.to < v)) x.to = v; })} />
+                                                                        <DateCell label={`Al: ${a.text}`} value={a.to} onCommit={(v) => editAct(a.id, (x) => { x.to = v; })} />
+                                                                    </div>
+                                                                </td>
+                                                            ) : (
+                                                                <td className="px-5 py-2.5 align-top text-[13px]">
+                                                                    <span className="block font-semibold">{a.from ? rangeLabel(a.from, a.to) : (p?.label ?? 'Da definire')}</span>
+                                                                    {p?.kind === 'push' && <span className="text-[12px] text-[#8A6A00]">{p.label}</span>}
+                                                                </td>
+                                                            )}
                                                             <td className="px-5 py-2.5 align-top">
                                                                 <span className="flex flex-wrap items-center gap-1.5">
-                                                                    <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-semibold', tone.cls)}>{typeLabel(a, plan)}</span>
+                                                                    {editing && a.type === 'servizio' ? (
+                                                                        <select aria-label={`Tipo di service: ${a.text}`} className={cn(selectCls, 'w-auto')} value={a.serviceType ?? ''} onChange={(e) => { const v = e.target.value; editAct(a.id, (x) => { x.serviceType = v; }); }}>
+                                                                            {plan.serviceTypes.map((t2) => <option key={t2.id} value={t2.id}>{t2.label}</option>)}
+                                                                        </select>
+                                                                    ) : editing && a.type === 'mezzo' ? (
+                                                                        <select aria-label={`Mezzo: ${a.text}`} className={cn(selectCls, 'w-auto')} value={a.medium ?? ''} onChange={(e) => { const v = e.target.value; editAct(a.id, (x) => { x.medium = v; }); }}>
+                                                                            {(plan.offlineMedia ?? []).map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+                                                                        </select>
+                                                                    ) : <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-semibold', tone.cls)}>{typeLabel(a, plan)}</span>}
                                                                     {mode === 'mese' && <span className="text-[12px] font-semibold text-[#77746B]">{itemsById.get(a.itemId)?.label}</span>}
+                                                                    {editing && (
+                                                                        <span className="ml-auto flex items-center gap-0.5">
+                                                                            <button type="button" title="Duplica" aria-label={`Duplica: ${a.text}`} onClick={() => duplicate(a.id)} className="flex h-7 w-7 items-center justify-center rounded-full text-[#5A5850] hover:bg-[#F3F1EA]"><Copy className="h-3.5 w-3.5" /></button>
+                                                                            <button type="button" title="Togli dal piano" aria-label={`Togli: ${a.text}`} onClick={() => remove(a.id)} className="flex h-7 w-7 items-center justify-center rounded-full text-[#C4442A] hover:bg-[#FBEFEC]"><Trash2 className="h-3.5 w-3.5" /></button>
+                                                                        </span>
+                                                                    )}
                                                                 </span>
-                                                                <span className="mt-0.5 block text-[13px] leading-snug">{a.text}</span>
+                                                                {editing
+                                                                    ? <div className="mt-1"><TextCell multiline label={`Testo dell'attività`} value={a.text} onCommit={(v) => editAct(a.id, (x) => { x.text = v || 'Attività'; })} /></div>
+                                                                    : <span className="mt-0.5 block text-[13px] leading-snug">{a.text}</span>}
                                                             </td>
                                                             <td className="px-3 py-2 text-right align-top tabular-nums" title={[`Online ${euro(b.online)}`, `Offline ${euro(b.offline)}`, channelsTip].filter(Boolean).join('\n')}>
                                                                 {onBudget ? (
@@ -625,7 +733,10 @@ function Piano({ plan, comp, results, onSave, onBudget }: { plan: MarketingPlan;
                             </table>
                         </div>
                     </PaperSection>
-                    <p className="text-[12px] text-[#77746B]">{onBudget ? 'Puoi cambiare il preventivo di ogni attività: il budget del modello resta quello dei Parametri e le altre attività si dividono il resto in proporzione (le righe scritte a mano sono gialle, ↺ le riporta al calcolo). ' : ''}I numeri si salvano quando esci dal campo. Passa sopra il preventivo per vedere la divisione tra i canali. Il definitivo degli eventi, se non lo scrivi, viene dal budget definitivo dell&apos;evento diviso tra le sue attività.</p>
+                    {editing && mode === 'modello' && (
+                        <button type="button" className={cn(paperBtn.secondary, 'self-start')} onClick={() => addActivity(itemId, null)}><Plus className="h-4 w-4" />Aggiungi attività senza data</button>
+                    )}
+                    <p className="text-[12px] text-[#77746B]">{editing ? 'Modifica come in un foglio: ogni campo si salva quando esci; le attività tolte si possono recuperare con «Annulla». Una nuova attività prende la sua parte del budget del modello. ' : ''}{onBudget ? 'Puoi cambiare il preventivo di ogni attività: il budget del modello resta quello dei Parametri e le altre attività si dividono il resto in proporzione (le righe scritte a mano sono gialle, ↺ le riporta al calcolo). ' : ''}I numeri si salvano quando esci dal campo. Passa sopra il preventivo per vedere la divisione tra i canali. Il definitivo degli eventi, se non lo scrivi, viene dal budget definitivo dell&apos;evento diviso tra le sue attività.</p>
                 </div>
             </div>
         </div>
@@ -634,13 +745,39 @@ function Piano({ plan, comp, results, onSave, onBudget }: { plan: MarketingPlan;
 
 /* ───────────── Eventi ───────────── */
 
-function Eventi({ plan, comp }: { plan: MarketingPlan; comp: PlanComputation }) {
+function Eventi({ plan, comp, onEdit }: { plan: MarketingPlan; comp: PlanComputation; onEdit?: (mutate: (p: MarketingPlan) => void) => void }) {
+    const [editing, setEditing] = React.useState(false);
     const rowsOf = (id: string) => plan.activities.filter((a) => a.eventId === id);
     const company = (id: string) => plan.companies.find((c) => c.id === id)?.name ?? id;
+    const editEv = (id: string, fn: (e: PlanEvent) => void) => onEdit?.((p) => { const e = p.events.find((x) => x.id === id); if (e) fn(e); });
+    const addEvent = () => onEdit?.((p) => {
+        p.events.push({ id: `evento-${Date.now().toString(36)}`, name: 'Nuovo evento', from: null, to: null, company: p.companies[0]?.id ?? '', quota: 0, definitivo: null, dateStatus: 'Da confermare', attendance: '', source: '' });
+    });
+    const removeEvent = (id: string) => {
+        const ev = plan.events.find((e) => e.id === id);
+        const acts = plan.activities.filter((a) => a.eventId === id);
+        if (!ev) return;
+        onEdit?.((p) => { p.events = p.events.filter((e) => e.id !== id); p.activities = p.activities.filter((a) => a.eventId !== id); });
+        toast(`Evento «${ev.name}» tolto${acts.length ? ` con le sue ${acts.length} attività` : ''}`, { action: { label: 'Annulla', onClick: () => onEdit?.((p) => { p.events.push(ev); p.activities.push(...acts); }) } });
+    };
+    // Mette l'evento su un modello: una riga «Evento» nel mese della sua data
+    const addToModel = (eventId: string, itemId: string) => onEdit?.((p) => {
+        const ev = p.events.find((e) => e.id === eventId);
+        if (!ev || !itemId) return;
+        const m = ev.from ? Number(ev.from.slice(5, 7)) : 0;
+        const period = p.periods.find((x) => x.kind === 'month' && x.month === m)?.id ?? null;
+        p.activities.push({ id: `${itemId}-n${Date.now().toString(36)}`, itemId, period, from: ev.from, to: ev.to, type: 'evento', eventId, text: `${ev.name}: presenza con ${p.items.find((i) => i.id === itemId)?.label ?? 'il modello'}` });
+    });
     return (
-        <PaperSection title="Eventi sul territorio" description={`${euro(comp.eventsTotal)} in tutto: ogni azienda divide la sua parte tra i suoi eventi secondo la quota. La quota si cambia in Parametri.`} flush>
+        <PaperSection title="Eventi sul territorio" description={`${euro(comp.eventsTotal)} in tutto: ogni azienda divide la sua parte tra i suoi eventi secondo la quota, e ogni evento divide il suo budget tra le sue attività.`}
+            actions={onEdit ? (
+                <div className="flex gap-2">
+                    {editing && <button type="button" className={paperBtn.secondary} onClick={addEvent}><Plus className="h-4 w-4" />Aggiungi evento</button>}
+                    <button type="button" className={editing ? paperBtn.primary : paperBtn.secondary} onClick={() => setEditing((e) => !e)}><Pencil className="h-4 w-4" />{editing ? 'Fine modifiche' : 'Modifica eventi'}</button>
+                </div>
+            ) : undefined} flush>
             <div className="overflow-x-auto">
-                <table className={cn(paperTable.table, 'min-w-[900px]')}>
+                <table className={cn(paperTable.table, 'min-w-[1000px]')}>
                     <thead><tr>
                         <th className={paperTable.th}>Evento</th>
                         <th className={paperTable.th}>Quando</th>
@@ -652,7 +789,40 @@ function Eventi({ plan, comp }: { plan: MarketingPlan; comp: PlanComputation }) 
                         <th className={cn(paperTable.th, 'text-right')}>Attività</th>
                     </tr></thead>
                     <tbody>
-                        {plan.events.map((e) => (
+                        {plan.events.map((e) => editing ? (
+                            <tr key={e.id} className={paperTable.tr}>
+                                <td className="min-w-[240px] px-3 py-2 align-top">
+                                    <div className="flex flex-col gap-1">
+                                        <TextCell label="Nome dell'evento" value={e.name} className="font-semibold" onCommit={(v) => editEv(e.id, (x) => { x.name = v || x.name; })} />
+                                        <TextCell label="Fonte o note" value={e.source} placeholder="Fonte o note" onCommit={(v) => editEv(e.id, (x) => { x.source = v; })} />
+                                        <div className="flex items-center gap-2">
+                                            <select aria-label={`Aggiungi ${e.name} a un modello`} className={cn(selectCls, 'w-auto')} value="" onChange={(ev) => addToModel(e.id, ev.target.value)}>
+                                                <option value="">+ Aggiungi a un modello…</option>
+                                                {plan.items.map((i) => <option key={i.id} value={i.id}>{i.label}</option>)}
+                                            </select>
+                                            <button type="button" className="text-[12px] text-[#C4442A] hover:underline" onClick={() => removeEvent(e.id)}>Togli evento</button>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td className="w-[150px] px-3 py-2 align-top">
+                                    <div className="flex flex-col gap-1">
+                                        <DateCell label="Dal" value={e.from} onCommit={(v) => editEv(e.id, (x) => { x.from = v; if (v && (!x.to || x.to < v)) x.to = v; })} />
+                                        <DateCell label="Al" value={e.to} onCommit={(v) => editEv(e.id, (x) => { x.to = v; })} />
+                                        <TextCell label="Stato della data" value={e.dateStatus} onCommit={(v) => editEv(e.id, (x) => { x.dateStatus = v; })} />
+                                    </div>
+                                </td>
+                                <td className="w-[150px] px-3 py-2 align-top">
+                                    <select aria-label="Azienda" className={selectCls} value={e.company} onChange={(ev) => { const v = ev.target.value; editEv(e.id, (x) => { x.company = v; }); }}>
+                                        {plan.companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                                    </select>
+                                </td>
+                                <td className="w-[110px] px-3 py-2 align-top"><TextCell label="Presenze" value={e.attendance} onCommit={(v) => editEv(e.id, (x) => { x.attendance = v; })} /></td>
+                                <td className="w-[110px] px-3 py-2 align-top"><PctCell label={`Quota ${e.name}`} value={e.quota} onChange={(x) => editEv(e.id, (y) => { y.quota = x ?? 0; })} /></td>
+                                <td className="px-5 py-2.5 text-right align-top tabular-nums font-semibold">{euro(comp.eventBudget[e.id])}</td>
+                                <td className="w-[130px] px-3 py-2 align-top"><NumberCell label={`Definitivo ${e.name}`} value={e.definitivo} placeholder="—" onCommit={(x) => editEv(e.id, (y) => { y.definitivo = x; })} /></td>
+                                <td className="px-5 py-2.5 text-right align-top tabular-nums text-[13px]">{rowsOf(e.id).length}</td>
+                            </tr>
+                        ) : (
                             <tr key={e.id} className={paperTable.tr}>
                                 <td className="px-5 py-2.5">
                                     <span className="block font-semibold">{e.name}</span>

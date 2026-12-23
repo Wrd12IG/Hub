@@ -277,3 +277,14 @@ describe('proposta dell\'AI: risposte in forme diverse', () => {
     expect(pr.months[0].proposed).toBeCloseTo(0.605)
   })
 })
+
+describe('attività aggiunte o duplicate', () => {
+  it('due righe con la stessa regola si dividono la quota: il budget del modello non cresce', () => {
+    const base = sanitizePlan(plan())
+    const before = computePlan(base)
+    const p = sanitizePlan({ ...plan(), activities: [...plan().activities, { ...plan().activities[0], id: 'x1-copia', text: 'copia' }] })
+    const c = computePlan(p)
+    expect(c.activities.x1.total).toBeCloseTo(before.activities.x1.total / 2)
+    expect(c.activities['x1-copia'].total).toBeCloseTo(before.activities.x1.total / 2)
+  })
+})
