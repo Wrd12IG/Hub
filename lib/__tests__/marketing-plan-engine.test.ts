@@ -264,3 +264,16 @@ describe('proposta dell\'AI', () => {
     expect(p.items.find((i) => i.id === 'x')!.pct).toBeNull() // il piano di partenza non cambia
   })
 })
+
+describe('proposta dell\'AI: risposte in forme diverse', () => {
+  it('accetta id con «id=», nomi dei modelli, numeri come testo, oggetti al posto delle liste', async () => {
+    const { normalizeProposal } = await import('@/lib/marketing-plan/ai')
+    const p = sanitizePlan(plan())
+    const c = computePlan(p)
+    const pr = normalizeProposal({ items: { 'id=x': { pct: '75%', reason: 'a' }, Y: '25' }, mesi: [{ mese: 'Gennaio', peso: '60,5' }, { id: 'm02', weight: 39.5 }] }, p, c, ['items', 'months'])
+    const nuove = pr.items.find((v) => v.voce === 'nuove')!
+    expect(nuove.rows.find((r) => r.id === 'x')!.proposed).toBeCloseTo(0.75)
+    expect(nuove.rows.find((r) => r.id === 'y')!.proposed).toBeCloseTo(0.25)
+    expect(pr.months[0].proposed).toBeCloseTo(0.605)
+  })
+})

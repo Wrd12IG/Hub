@@ -49,7 +49,12 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
     try {
         const raw = await askClaudeJson<any>({ system, prompt, maxTokens: 4500, timeoutMs: 55_000, ...(body?.webSearch ? { webSearch: { maxUses: 2 } } : {}) });
         const proposal = normalizeProposal(raw, plan, comp, focus);
-        if (proposal.items.length === 0 && proposal.months.length === 0) return NextResponse.json({ error: 'L\'AI non ha restituito una proposta utilizzabile: riprova.' }, { status: 502 });
+        if (proposal.items.length === 0 && proposal.months.length === 0) {
+            // Per capire la forma della risposta senza scrivere i contenuti nel log
+            const shape = raw && typeof raw === 'object' ? Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, Array.isArray(v) ? `array(${v.length}) ${JSON.stringify(v[0] ?? null).slice(0, 160)}` : typeof v])) : typeof raw;
+            console.error('[marketing-plan propose] risposta senza proposte', JSON.stringify(shape));
+            return NextResponse.json({ error: 'L\'AI non ha restituito una proposta utilizzabile: riprova.' }, { status: 502 });
+        }
         return NextResponse.json({ proposal, usedLeads: leads.length });
     } catch (e) {
         console.error('[marketing-plan propose]', (e as Error)?.message);

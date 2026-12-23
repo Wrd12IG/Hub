@@ -78,7 +78,24 @@ export function buildProposalPrompt(
     return { system, prompt: lines.join('\n') };
 }
 
-const clampPct = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? Math.max(0, Math.min(100, x)) : null);
+/** Un numero 0-100 anche se arriva come testo («12,5», «12.5%»). */
+const clampPct = (x: unknown) => {
+    const n = typeof x === 'number' ? x : typeof x === 'string' ? Number(x.replace('%', '').replace(',', '.').trim()) : NaN;
+    return Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : null;
+};
+/** L'id come lo scrive il modello: «id=toyota-yaris», «toyota-yaris», o il nome del modello. */
+function resolveId(raw: unknown, known: { id: string; label: string }[]): string | null {
+    if (typeof raw !== 'string') return null;
+    const v = raw.trim().replace(/^id\s*=\s*/i, '');
+    const hit = known.find((k) => k.id === v) ?? known.find((k) => k.label.toLowerCase() === v.toLowerCase());
+    return hit ? hit.id : null;
+}
+/** Le righe di una lista: array, oppure oggetto { id: valore } o { id: { pct, reason } }. */
+function rowsOf(x: unknown): any[] {
+    if (Array.isArray(x)) return x;
+    if (x && typeof x === 'object') return Object.entries(x as Record<string, unknown>).map(([k, v]) => (v && typeof v === 'object' ? { id: k, ...(v as object) } : { id: k, value: v }));
+    return [];
+}
 const reasonOf = (x: unknown) => (typeof x === 'string' ? x.trim().slice(0, 240) : '');
 
 /** Legge la risposta: solo id noti, numeri tra 0 e 100, riproporzionati a 100 per voce e per i mesi. */
@@ -86,9 +103,14 @@ export function normalizeProposal(raw: any, plan: MarketingPlan, comp: PlanCompu
     const out: Proposal = { summary: typeof raw?.summary === 'string' ? raw.summary.trim().slice(0, 1200) : '', items: [], months: [], warnings: [] };
     if (Array.isArray(raw?.warnings)) out.warnings = raw.warnings.filter((w: unknown) => typeof w === 'string').map((w: string) => w.trim().slice(0, 300)).filter(Boolean).slice(0, 8);
 
-    if (focus.includes('items') && Array.isArray(raw?.items)) {
+    const itemRows = rowsOf(raw?.items ?? raw?.models ?? raw?.modelli);
+    if (focus.includes('items') && itemRows.length) {
         const byId = new Map<string, { pct: number; reason: string }>();
-        for (const r of raw.items) { const p = clampPct(r?.pct); if (typeof r?.id === 'string' && p !== null) byId.set(r.id, { pct: p, reason: reasonOf(r?.reason) }); }
+        for (const r of itemRows) {
+            const id = resolveId(r?.id ?? r?.model ?? r?.modello ?? r?.label, plan.items);
+            const p = clampPct(r?.pct ?? r?.quota ?? r?.percent ?? r?.percentage ?? r?.share ?? r?.value);
+            if (id && p !== null) byId.set(id, { pct: p, reason: reasonOf(r?.reason ?? r?.motivo ?? r?.why) });
+        }
         for (const v of plan.voci) {
             const its = plan.items.filter((i) => i.voce === v.id);
             if (its.length < 2 || !its.some((i) => byId.has(i.id))) continue;
@@ -102,10 +124,15 @@ export function normalizeProposal(raw: any, plan: MarketingPlan, comp: PlanCompu
             });
         }
     }
-    if (focus.includes('months') && Array.isArray(raw?.months)) {
+    const monthRows = rowsOf(raw?.months ?? raw?.mesi);
+    if (focus.includes('months') && monthRows.length) {
         const months = plan.periods.filter((p) => p.kind === 'month');
         const byId = new Map<string, { w: number; reason: string }>();
-        for (const r of raw.months) { const w = clampPct(r?.weight); if (typeof r?.id === 'string' && w !== null) byId.set(r.id, { w, reason: reasonOf(r?.reason) }); }
+        for (const r of monthRows) {
+            const id = resolveId(r?.id ?? r?.month ?? r?.mese ?? r?.label, months);
+            const w = clampPct(r?.weight ?? r?.peso ?? r?.pct ?? r?.value);
+            if (id && w !== null) byId.set(id, { w, reason: reasonOf(r?.reason ?? r?.motivo ?? r?.why) });
+        }
         if (months.some((m) => byId.has(m.id))) {
             const vals = months.map((m) => (byId.has(m.id) ? byId.get(m.id)!.w / 100 : m.weight ?? 0));
             const sum = vals.reduce((s, x) => s + x, 0);
