@@ -206,3 +206,33 @@ describe('quote dei PUSH per mezzo ricalcolate', () => {
     expect(computePlan(q).pushMediaShare.n.vol).toBeCloseTo(vol)
   })
 })
+
+describe('preventivi scritti a mano', () => {
+  it('la riga prende il valore, le altre del modello si dividono il resto, il budget del modello non cambia', () => {
+    const base = sanitizePlan(plan())
+    const before = computePlan(base)
+    const xRows = base.activities.filter((a) => a.itemId === 'x' && a.type !== 'evento')
+    const xBudget = xRows.reduce((s, a) => s + before.activities[a.id].total, 0)
+    const p = sanitizePlan({ ...plan(), activityBudget: { x1: 1000 } })
+    const c = computePlan(p)
+    expect(c.activities.x1.total).toBeCloseTo(1000)
+    expect(xRows.reduce((s, a) => s + c.activities[a.id].total, 0)).toBeCloseTo(xBudget)
+    // le altre righe in proporzione
+    expect(c.activities.x2.total / c.activities.x4.total).toBeCloseTo(before.activities.x2.total / before.activities.x4.total)
+    // online/offline della riga scritta restano nella stessa proporzione
+    expect(c.activities.x1.online / c.activities.x1.total).toBeCloseTo(before.activities.x1.online / before.activities.x1.total)
+    // gli altri modelli e gli eventi non cambiano
+    expect(c.activities.y1.total).toBeCloseTo(before.activities.y1.total)
+    expect(c.activities.e1.total).toBeCloseTo(before.activities.e1.total)
+    expect(c.overBudget).toEqual([])
+  })
+  it('evento: le righe dello stesso evento si dividono il suo budget; oltre il budget si segnala', () => {
+    const c = computePlan(sanitizePlan({ ...plan(), activityBudget: { e1: 3000 } }))
+    expect(c.activities.e1.total).toBeCloseTo(3000)
+    expect(c.activities.e2.total).toBeCloseTo(5000)
+    const o = computePlan(sanitizePlan({ ...plan(), activityBudget: { e1: 9000 } }))
+    expect(o.activities.e2.total).toBe(0)
+    expect(o.overBudget).toEqual([{ kind: 'event', id: 'fiera', over: 1000 }])
+    expect(sanitizePlan({ ...plan(), activityBudget: { nonce: 5, x1: -3 } }).activityBudget).toBeUndefined()
+  })
+})

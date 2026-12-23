@@ -159,6 +159,9 @@ export interface MarketingPlan {
     /** Se c'è, le quote dei PUSH per mezzo si ricalcolano dalla sezione «offline per mezzo» (offlineMix), in
      *  quest'ordine (il primo mezzo ha la precedenza), e pushMediaShare non si usa. */
     pushMediaOrder?: string[];
+    /** Preventivi scritti a mano su singole attività (id → euro). Il budget del modello (o dell'evento) non cambia:
+     *  le altre attività dello stesso modello (o evento) si dividono il resto in proporzione. */
+    activityBudget?: Record<string, number>;
     note?: string;
 }
 
