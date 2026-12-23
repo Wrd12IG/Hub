@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import { computePlan, serviceShare } from '@/lib/marketing-plan/engine';
 import { CHANNELS, type MarketingPlan } from '@/lib/marketing-plan/types';
 import { ModelPhoto, NumberCell, PctCell, euro, pct } from './ui';
+import { ProponiAI } from './proponi-ai';
 import { uploadFilesAndGetAttachments } from '@/lib/actions';
 import { useLayoutData } from '@/app/(app)/layout-context';
 
@@ -75,6 +76,8 @@ export function ParametriPiano({ clientId, plan, version, onSaved }: { clientId:
 
     return (
         <div className="flex flex-col gap-5 pb-20">
+            <ProponiAI clientId={clientId} plan={draft} onApply={setDraft} />
+
             <p className="text-[13px] text-[#5A5850]">Cambi i numeri qui e il budget di ogni attività si ricalcola. Le percentuali si scrivono intere: 15 vuol dire 15%.</p>
 
             <PaperSection title="1. Quanto spendere" description="Il budget di ogni azienda è una quota del fatturato, arrotondata alle migliaia" flush>

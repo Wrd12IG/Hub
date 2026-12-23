@@ -1,0 +1,143 @@
+/**
+ * lib/marketing-plan/ai.ts
+ *
+ * «Proponi con l'AI» del piano marketing: il prompt per Claude, la lettura della risposta e l'applicazione delle
+ * proposte scelte. Puro (la chiamata a Claude sta nella route). L'AI propone, non decide: le proposte entrano nei
+ * parametri solo quando lo staff le applica, e nel piano solo quando salva.
+ */
+import type { PlanComputation } from './engine';
+import type { MarketingPlan } from './types';
+
+export type ProposalFocus = 'items' | 'months';
+
+export interface ProposalRow { id: string; label: string; current: number; proposed: number; reason: string }
+export interface Proposal {
+    summary: string;
+    /** voce → righe (quote dei modelli della voce, frazioni che fanno 1) */
+    items: { voce: string; label: string; rows: ProposalRow[] }[];
+    /** pesi dei mesi (frazioni che fanno 1) */
+    months: ProposalRow[];
+    warnings: string[];
+}
+
+export interface LeadMonth { month: string; lead: number; vendite: number }
+
+const pct1 = (f: number) => Math.round(f * 1000) / 10;
+
+export function buildProposalPrompt(
+    plan: MarketingPlan,
+    comp: PlanComputation,
+    opts: { clientName: string; focus: ProposalFocus[]; notes: string; leads: LeadMonth[] },
+): { system: string; prompt: string } {
+    const system = [
+        'Sei un consulente di marketing per concessionarie auto in Italia e prepari la divisione iniziale del budget marketing annuale.',
+        'Proponi numeri ragionati, con un motivo breve e concreto per ognuno (massimo 140 caratteri, in italiano, senza gergo).',
+        'Basati solo su: i modelli e le loro buyer persona, i lanci e le presentazioni nel piano, la stagionalità del mercato auto italiano, lo storico di lead e vendite se c\'è, le note dello staff.',
+        'Non inventare dati di vendita o immatricolazioni: se un\'informazione manca, dillo negli avvisi invece di supporla.',
+    ].join(' ');
+
+    const lines: string[] = [];
+    lines.push(`Concessionario: ${opts.clientName}. Piano ${plan.year}: ${plan.title}.`);
+    lines.push(`Budget totale ${Math.round(comp.total)} €: ${plan.companies.map((c) => `${c.name} ${Math.round(comp.companyBudget[c.id])} €`).join(', ')}. Eventi sul territorio ${Math.round(comp.eventsTotal)} €.`);
+    if (opts.focus.includes('items')) {
+        lines.push('', 'MODELLI (la quota è la parte della sua voce di spesa; le quote di una voce fanno 100):');
+        for (const v of plan.voci) {
+            const its = plan.items.filter((i) => i.voce === v.id);
+            if (its.length < 2) continue;
+            lines.push(`Voce «${v.label}» (${Math.round(comp.voci[v.id].total)} € l'anno):`);
+            for (const i of its) {
+                const launch = plan.activities.filter((a) => a.itemId === i.id && a.type === 'presentazione').map((a) => (a.period ? plan.periods.find((p) => p.id === a.period)?.label : 'data da definire') + `: ${a.text}`);
+                const persona = i.persona.map((p) => `${p.label}: ${p.text}`).join('; ').slice(0, 250);
+                const who = i.companies.length ? ` · venduto solo da ${i.companies.map((c) => plan.companies.find((x) => x.id === c)?.name).join(', ')}` : '';
+                lines.push(`- id=${i.id} · ${i.label} · ${i.category} · quota attuale ${pct1(comp.items[i.id]?.pct ?? 0)}%${who}${launch.length ? ` · lanci: ${launch.join(' | ')}` : ''}${persona ? ` · persona: ${persona}` : ''}`);
+            }
+        }
+    }
+    if (opts.focus.includes('months')) {
+        lines.push('', `MESI (il peso dice quanto del budget non-PUSH va in quel mese; i pesi fanno 100). I PUSH sono weekend di spinta a quota fissa (${pct1(plan.pushOnline)}% dell'online, ${pct1(plan.pushOffline)}% dell'offline) e non si cambiano qui.`);
+        for (const p of plan.periods) {
+            if (p.kind === 'month') lines.push(`- id=${p.id} · ${p.label} · peso attuale ${pct1(p.weight ?? 0)}%`);
+            else {
+                const d = plan.activities.find((a) => a.period === p.id && a.from);
+                lines.push(`  (${p.label}${d ? ` il ${d.from}` : ''})`);
+            }
+        }
+        const ev = plan.events.filter((e) => e.from).map((e) => `${e.name} (${e.from})`);
+        if (ev.length) lines.push(`Eventi già in calendario: ${ev.join('; ')}.`);
+    }
+    if (opts.leads.length) {
+        lines.push('', 'STORICO DEL CONCESSIONARIO (lead e vendite registrati per mese, tutte le marche):');
+        lines.push(opts.leads.map((l) => `${l.month}: ${l.lead} lead, ${l.vendite} vendite`).join('; '));
+    } else lines.push('', 'Storico di lead e vendite: non disponibile.');
+    if (opts.notes.trim()) lines.push('', `NOTE DELLO STAFF: ${opts.notes.trim().slice(0, 2000)}`);
+
+    const want: string[] = [];
+    if (opts.focus.includes('items')) want.push('"items": [{"id": "<id del modello>", "pct": <quota nella sua voce, 0-100>, "reason": "<motivo>"}] per TUTTI i modelli elencati');
+    if (opts.focus.includes('months')) want.push('"months": [{"id": "<id del mese>", "weight": <0-100>, "reason": "<motivo>"}] per tutti i 12 mesi');
+    lines.push('', `Rispondi con un oggetto JSON: {"summary": "<3-4 frasi sulla logica della proposta>", ${want.join(', ')}, "warnings": ["<cosa manca o va verificato>"]}.`);
+    return { system, prompt: lines.join('\n') };
+}
+
+const clampPct = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? Math.max(0, Math.min(100, x)) : null);
+const reasonOf = (x: unknown) => (typeof x === 'string' ? x.trim().slice(0, 240) : '');
+
+/** Legge la risposta: solo id noti, numeri tra 0 e 100, riproporzionati a 100 per voce e per i mesi. */
+export function normalizeProposal(raw: any, plan: MarketingPlan, comp: PlanComputation, focus: ProposalFocus[]): Proposal {
+    const out: Proposal = { summary: typeof raw?.summary === 'string' ? raw.summary.trim().slice(0, 1200) : '', items: [], months: [], warnings: [] };
+    if (Array.isArray(raw?.warnings)) out.warnings = raw.warnings.filter((w: unknown) => typeof w === 'string').map((w: string) => w.trim().slice(0, 300)).filter(Boolean).slice(0, 8);
+
+    if (focus.includes('items') && Array.isArray(raw?.items)) {
+        const byId = new Map<string, { pct: number; reason: string }>();
+        for (const r of raw.items) { const p = clampPct(r?.pct); if (typeof r?.id === 'string' && p !== null) byId.set(r.id, { pct: p, reason: reasonOf(r?.reason) }); }
+        for (const v of plan.voci) {
+            const its = plan.items.filter((i) => i.voce === v.id);
+            if (its.length < 2 || !its.some((i) => byId.has(i.id))) continue;
+            // I modelli senza proposta tengono la quota attuale
+            const vals = its.map((i) => (byId.has(i.id) ? byId.get(i.id)!.pct / 100 : comp.items[i.id]?.pct ?? 0));
+            const sum = vals.reduce((s, x) => s + x, 0);
+            if (sum <= 0) continue;
+            out.items.push({
+                voce: v.id, label: v.label,
+                rows: its.map((i, k) => ({ id: i.id, label: i.label, current: comp.items[i.id]?.pct ?? 0, proposed: vals[k] / sum, reason: byId.get(i.id)?.reason || (byId.has(i.id) ? '' : 'Nessuna proposta: resta com\'è') })),
+            });
+        }
+    }
+    if (focus.includes('months') && Array.isArray(raw?.months)) {
+        const months = plan.periods.filter((p) => p.kind === 'month');
+        const byId = new Map<string, { w: number; reason: string }>();
+        for (const r of raw.months) { const w = clampPct(r?.weight); if (typeof r?.id === 'string' && w !== null) byId.set(r.id, { w, reason: reasonOf(r?.reason) }); }
+        if (months.some((m) => byId.has(m.id))) {
+            const vals = months.map((m) => (byId.has(m.id) ? byId.get(m.id)!.w / 100 : m.weight ?? 0));
+            const sum = vals.reduce((s, x) => s + x, 0);
+            if (sum > 0) out.months = months.map((m, k) => ({ id: m.id, label: m.label, current: m.weight ?? 0, proposed: vals[k] / sum, reason: byId.get(m.id)?.reason || (byId.has(m.id) ? '' : 'Nessuna proposta: resta com\'è') }));
+        }
+    }
+    return out;
+}
+
+/**
+ * Applica le proposte scelte (id selezionati) a una copia del piano. Modelli: la quota diventa «scritta a mano».
+ * Mesi: i pesi scelti si applicano, gli altri si riproporzionano perché il totale resti 100%.
+ */
+export function applyProposal(plan: MarketingPlan, proposal: Proposal, selected: Set<string>): MarketingPlan {
+    const next: MarketingPlan = structuredClone(plan);
+    for (const v of proposal.items) for (const r of v.rows) {
+        if (!selected.has(`item:${r.id}`)) continue;
+        const it = next.items.find((i) => i.id === r.id);
+        if (it) it.pct = Math.round(r.proposed * 1e6) / 1e6;
+    }
+    const chosen = proposal.months.filter((r) => selected.has(`month:${r.id}`));
+    if (chosen.length) {
+        const months = next.periods.filter((p) => p.kind === 'month');
+        const fixed = new Map(chosen.map((r) => [r.id, r.proposed]));
+        const fixedSum = Array.from(fixed.values()).reduce((s, x) => s + x, 0);
+        const others = months.filter((m) => !fixed.has(m.id));
+        const othersSum = others.reduce((s, m) => s + (m.weight ?? 0), 0);
+        const left = Math.max(0, 1 - fixedSum);
+        for (const m of months) {
+            if (fixed.has(m.id)) m.weight = Math.round(fixed.get(m.id)! * 1e6) / 1e6;
+            else m.weight = othersSum > 0 ? Math.round((((m.weight ?? 0) * left) / othersSum) * 1e6) / 1e6 : 0;
+        }
+    }
+    return next;
+}
