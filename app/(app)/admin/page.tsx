@@ -510,7 +510,6 @@ function AdminPageContent() {
                         socialManagerId: data.socialManagerId && data.socialManagerId !== 'none' ? data.socialManagerId : undefined,
                         backupManagerId: backupId ?? undefined,
                         managedBy: getMembersFromForm(form, 'managedBy'),
-                        allowedActivityTypeIds: getMembersFromForm(form, 'allowedActivityTypeIds'),
                     });
                     break;
                 case 'edit-client':
@@ -526,7 +525,6 @@ function AdminPageContent() {
                         socialManagerId: data.socialManagerId && data.socialManagerId !== 'none' ? data.socialManagerId : undefined,
                         backupManagerId: backupId ?? null,
                         managedBy: getMembersFromForm(form, 'managedBy'),
-                        allowedActivityTypeIds: getMembersFromForm(form, 'allowedActivityTypeIds'),
                     });
                     break;
                 case 'department':

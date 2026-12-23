@@ -315,29 +315,11 @@ export default function TaskForm({ task, copyOf, defaultClientId, initialDate, o
         return selectableClients(clients, watchedClientId).sort((a, b) => (a.name || '').localeCompare(b.name || '', 'it', { sensitivity: 'base' }));
     }, [clients, watchedClientId]);
 
-    // Filter activity types based on selected client
-    const filteredActivityTypes = React.useMemo(() => {
-        let types = [...activityTypes];
-
-        if (watchedClientId) {
-            const client = clients.find(c => c.id === watchedClientId);
-            // Check if allowedActivityTypeIds exists and is an array
-            if (client?.allowedActivityTypeIds && Array.isArray(client.allowedActivityTypeIds)) {
-                if (client.allowedActivityTypeIds.length > 0) {
-                    types = types.filter(t => client.allowedActivityTypeIds?.includes(t.id));
-                } else if (client.allowedActivityTypeIds.length === 0) {
-                    // Explicitly empty allowed list means NO activities allowed (if that's the logic intended)
-                    // Or, assuming empty array means "no restrictions"? 
-                    // The original code implied empty array -> empty list. 
-                    // "Explicitly empty allowed list means NO activities allowed"
-                    types = [];
-                }
-            }
-            // If property is missing, we assume all activities are allowed (standard behavior)
-        }
-
-        return types.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'it', { sensitivity: 'base' }));
-    }, [activityTypes, watchedClientId, clients]);
+    // Tutte le attività per tutti i clienti (dicembre 2026): la lista «Attività autorizzate» del cliente non si usa più
+    const filteredActivityTypes = React.useMemo(
+        () => [...activityTypes].sort((a, b) => (a.name || '').localeCompare(b.name || '', 'it', { sensitivity: 'base' })),
+        [activityTypes],
+    );
 
     const filteredProjects = React.useMemo(() => {
         if (!watchedClientId) return [];
