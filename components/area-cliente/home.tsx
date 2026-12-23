@@ -195,7 +195,7 @@ export function AreaClienteHome({ clientId, clientName }: { clientId: string; cl
     const { clientsById } = useLayoutData();
     const isDealer = (clientsById[clientId] as { kpiProfile?: string } | undefined)?.kpiProfile === 'auto';
     return (
-        <div className="mx-auto flex w-full max-w-[1520px] flex-col gap-6 px-4 py-6 sm:px-8 sm:py-8 xl:px-12">
+        <div className="flex w-full flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8 xl:px-8">
             <Hero clientId={clientId} clientName={clientName} frase={fraseRiepilogo(numeri)} />
             {isDealer && <PromemoriaLead clientId={clientId} />}
             <Scorciatoie clientId={clientId} />

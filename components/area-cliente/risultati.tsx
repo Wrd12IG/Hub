@@ -108,7 +108,7 @@ export function AreaClienteRisultati({ clientId, clientName }: { clientId: strin
     const isDealer = (clientsById[clientId] as { kpiProfile?: string } | undefined)?.kpiProfile === 'auto';
 
     return (
-        <div className="mx-auto flex w-full max-w-[1520px] flex-col gap-6 px-4 py-6 sm:px-8 sm:py-8 xl:px-12">
+        <div className="flex w-full flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8 xl:px-8">
             <header className="flex flex-wrap items-end justify-between gap-4">
                 <div>
                     <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-[#0F0F0D]">I tuoi risultati</h1>

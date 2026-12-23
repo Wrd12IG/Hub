@@ -189,13 +189,12 @@ function Riepilogo({ plan, comp, results }: { plan: MarketingPlan; comp: PlanCom
     return (
         <div className="flex flex-col gap-5">
             <section className="grid grid-cols-1 gap-6 rounded-[18px] border border-[#DEDAD0] bg-white p-6 xl:grid-cols-[minmax(260px,1fr)_2fr]">
-                <div className="flex flex-col justify-between gap-4">
+                <div className="flex flex-col gap-4">
                     <div>
                         <p className="text-[13px] font-semibold text-[#77746B]">Budget marketing {plan.year}</p>
                         <p className="mt-1 text-[44px] font-semibold leading-none tracking-[-1.5px] tabular-nums">{euro(comp.total)}</p>
                         {revenue > 0 && <p className="mt-3 text-sm text-[#5A5850]">È lo <strong className="text-[#0F0F0D]">{pct(comp.total / revenue, 2)}</strong> del fatturato ({euro(revenue)}).</p>}
                     </div>
-                    {revenue > 0 && plan.benchmarkPct ? <Benchmark value={comp.total / revenue} benchmark={plan.benchmarkPct} /> : null}
                 </div>
                 <div className="flex flex-col gap-5">
                     <Composizione title="Per cosa" parts={vociParts} total={total} />
@@ -289,24 +288,6 @@ function Composizione({ title, parts, total }: { title: string; parts: { label: 
                     </p>
                 ))}
             </div>
-        </div>
-    );
-}
-
-/** Quanto pesa il budget sul fatturato rispetto alla media dei concessionari. */
-function Benchmark({ value, benchmark }: { value: number; benchmark: number }) {
-    const max = Math.max(value, benchmark) * 1.15;
-    const ratio = value / benchmark;
-    return (
-        <div className="flex flex-col gap-2 rounded-[12px] bg-[#FAF9F5] p-3">
-            <p className="text-[13px] text-[#5A5850]">
-                {Math.abs(ratio - 1) < 0.05 ? 'In linea con la media dei concessionari' : ratio < 1 ? `Sotto la media dei concessionari (${pct(benchmark, 2)})` : `Sopra la media dei concessionari (${pct(benchmark, 2)})`}
-            </p>
-            <div className="relative h-2 w-full rounded-full bg-[#ECE9E1]">
-                <span className="absolute inset-y-0 left-0 rounded-full bg-[#0F0F0D]" style={{ width: `${(value / max) * 100}%` }} />
-                <span className="absolute -top-1 h-4 w-[2px] bg-[#C4442A]" style={{ left: `${(benchmark / max) * 100}%` }} title={`Media ${pct(benchmark, 2)}`} />
-            </div>
-            <p className="flex justify-between text-[12px] tabular-nums text-[#77746B]"><span>Noi {pct(value, 2)}</span><span className="text-[#C4442A]">Media {pct(benchmark, 2)}</span></p>
         </div>
     );
 }
