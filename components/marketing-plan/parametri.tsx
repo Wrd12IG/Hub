@@ -302,6 +302,37 @@ export function ParametriPiano({ clientId, plan, version, onSaved }: { clientId:
                 </PaperSection>
             )}
 
+            {draft.pushMediaShare && draft.offlineMedia && draft.offlineGroups && (
+                <PaperSection title="11. Quota dei PUSH per mezzo" description="Quanto dell'offline dei PUSH di ogni gruppo va alle attività di quel mezzo (giornali, volantini…); i PUSH tengono il resto. Vale solo per i modelli che hanno un'attività di quel mezzo." flush>
+                    <div className="overflow-x-auto">
+                        <table className={cn(paperTable.table, 'min-w-[640px]')}>
+                            <thead><tr><th className={th}>Mezzo</th>{draft.offlineGroups.map((g) => <th key={g.id} className={thr}>{g.label}</th>)}</tr></thead>
+                            <tbody>
+                                {draft.offlineMedia.filter((m) => draft.activities.some((a) => a.type === 'mezzo' && a.medium === m.id)).map((m) => (
+                                    <tr key={m.id} className={paperTable.tr}>
+                                        <td className={td}>{m.label}</td>
+                                        {draft.offlineGroups!.map((g) => (
+                                            <td key={g.id} className="w-[130px] px-2 py-1.5">
+                                                <PctCell label={`Quota PUSH ${m.label} ${g.label}`} value={draft.pushMediaShare?.[g.id]?.[m.id] ?? 0}
+                                                    onChange={(x) => edit((p) => { p.pushMediaShare = { ...(p.pushMediaShare ?? {}), [g.id]: { ...(p.pushMediaShare?.[g.id] ?? {}), [m.id]: x ?? 0 } }; })} />
+                                            </td>
+                                        ))}
+                                    </tr>
+                                ))}
+                                <tr className={cn(paperTable.tr, 'bg-[#FAF9F5]')}>
+                                    <td className={cn(td, 'font-semibold')}>Ai PUSH resta</td>
+                                    {draft.offlineGroups.map((g) => {
+                                        const used = Object.values(draft.pushMediaShare?.[g.id] ?? {}).reduce((s2, v) => s2 + v, 0);
+                                        return <td key={g.id} className={cn(tdr, used > 1 && 'text-[#C4442A]')}>{pct(1 - used, 1)}</td>;
+                                    })}
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p className="px-5 pb-3 pt-2 text-[12px] text-[#77746B]">Nel foglio Excel queste quote si ricavano dalle quote della sezione 10; qui si scrivono a mano: se cambi la sezione 10, aggiorna anche queste.</p>
+                </PaperSection>
+            )}
+
             {dirty && (
                 <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[#0F0F0D] bg-white px-5 py-3 shadow-lg">
                     <span className="text-sm">Modifiche non salvate · budget {euro(comp.total)}{delta !== 0 ? ` (${delta > 0 ? '+' : ''}${euro(delta)})` : ''}</span>

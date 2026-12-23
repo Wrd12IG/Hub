@@ -321,7 +321,7 @@ function TotRow({ label, t, plan, strong, sub, total }: { label: string; t: Tota
 
 /* ───────────── Piano: attività con i risultati ───────────── */
 
-const TYPE_RANK: Record<string, number> = { mese: 0, presentazione: 1, servizio: 2, evento: 3, push: 4 };
+const TYPE_RANK: Record<string, number> = { mese: 0, presentazione: 1, servizio: 2, mezzo: 3, evento: 4, push: 5 };
 
 function useOrder(plan: MarketingPlan) {
     return React.useMemo(() => {
@@ -335,6 +335,7 @@ function TypePill({ a, plan }: { a: PlanActivity; plan: MarketingPlan }) {
     if (a.type === 'evento') return <Pill tone="green">Evento</Pill>;
     if (a.type === 'presentazione') return <Pill tone="dark">Nuovo modello</Pill>;
     if (a.type === 'servizio') return <Pill>{plan.serviceTypes.find((s) => s.id === a.serviceType)?.label ?? 'Service'}</Pill>;
+    if (a.type === 'mezzo') return <Pill tone="yellow">{plan.offlineMedia?.find((m) => m.id === a.medium)?.label ?? 'Mezzo'} · dai PUSH</Pill>;
     return null;
 }
 

@@ -96,7 +96,7 @@ export interface PlanEvent {
     source: string;
 }
 
-export type ActivityType = 'mese' | 'push' | 'evento' | 'presentazione' | 'servizio';
+export type ActivityType = 'mese' | 'push' | 'evento' | 'presentazione' | 'servizio' | 'mezzo';
 
 export interface PlanActivity {
     id: string;
@@ -113,6 +113,10 @@ export interface PlanActivity {
     eventId?: string | null;
     /** Le attività del mese che dividono il budget con una presentazione prendono il resto. */
     share?: 'presentation' | 'rest' | null;
+    /** Solo mezzo: il mezzo offline (id di offlineMedia: volantini, radio…) */
+    medium?: string | null;
+    /** Solo mezzo: i PUSH di cui usa una quota dell'offline (uno o più). */
+    pushPeriods?: string[] | null;
 }
 
 export interface MarketingPlan {
@@ -146,6 +150,9 @@ export interface MarketingPlan {
     offlineMedia?: { id: string; label: string }[];
     offlineGroups?: { id: string; label: string; categories: string[] }[];
     offlineMix?: Record<string, Record<string, number>>;
+    /** Quota dell'offline dei PUSH di ogni gruppo che va a un mezzo (giornali, volantini…): la prendono le attività
+     *  «mezzo» del modello, e i suoi PUSH tengono il resto. Facoltativo. */
+    pushMediaShare?: Record<string, Record<string, number>>;
     note?: string;
 }
 

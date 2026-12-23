@@ -142,6 +142,19 @@ export function computePlan(plan: MarketingPlan): PlanComputation {
     const groups = new Map(plan.channelGroups.map((g) => [g.id, g]));
     const periodsById = new Map(plan.periods.map((p) => [p.id, p]));
 
+    // Mezzi offline pagati con i PUSH: gruppo di ogni modello e mezzi che ogni modello usa
+    const groupOfCategory = new Map<string, string>();
+    for (const g of plan.offlineGroups ?? []) for (const c of g.categories) groupOfCategory.set(c, g.id);
+    const mediaOfItem = new Map<string, Set<string>>();
+    for (const a of plan.activities) if (a.type === 'mezzo' && a.medium) {
+        if (!mediaOfItem.has(a.itemId)) mediaOfItem.set(a.itemId, new Set());
+        mediaOfItem.get(a.itemId)!.add(a.medium);
+    }
+    const pushMedia = (itemId: string, medium: string) => {
+        const g = groupOfCategory.get(itemsById.get(itemId)?.category ?? '');
+        return g ? num(plan.pushMediaShare?.[g]?.[medium]) : 0;
+    };
+
     const activities: Record<string, ActivityBudget> = {};
     for (const a of plan.activities) {
         const channels = ZERO_CHANNELS();
@@ -149,7 +162,14 @@ export function computePlan(plan: MarketingPlan): PlanComputation {
         let online = 0;
         let offline = 0;
         let definitivoFromEvent: number | null = null;
-        if (a.type === 'evento') {
+        if (a.type === 'mezzo') {
+            const ib = items[a.itemId];
+            if (ib && a.medium) {
+                const pushShare = (a.pushPeriods ?? []).reduce((acc, p) => acc + num(periodShare[p]?.offline), 0);
+                offline = ib.offline * pushShare * pushMedia(a.itemId, a.medium);
+                for (const c of plan.companies) companies[c.id] = ib.total > 0 ? (offline * (ib.companies[c.id] ?? 0)) / ib.total : 0;
+            }
+        } else if (a.type === 'evento') {
             const ev = plan.events.find((e) => e.id === a.eventId);
             const n = a.eventId ? eventRows[a.eventId] ?? 0 : 0;
             offline = ev && n > 0 ? eventBudget[ev.id] / n : 0;
@@ -171,7 +191,9 @@ export function computePlan(plan: MarketingPlan): PlanComputation {
                 const g = groups.get(item.channelGroup);
                 for (const ch of CHANNELS) channels[ch.id] = base * num(g?.shares[ch.id]);
                 online = CHANNELS.reduce((s, ch) => s + channels[ch.id], 0);
-                offline = ib.offline * share.offline * f;
+                // Un PUSH lascia ai mezzi del modello (giornali, volantini…) la loro quota del suo offline
+                const toMedia = a.type === 'push' ? Array.from(mediaOfItem.get(a.itemId) ?? []).reduce((acc, m) => acc + pushMedia(a.itemId, m), 0) : 0;
+                offline = ib.offline * share.offline * f * (1 - toMedia);
                 const tot = online + offline;
                 for (const c of plan.companies) companies[c.id] = ib.total > 0 ? (tot * (ib.companies[c.id] ?? 0)) / ib.total : 0;
             }

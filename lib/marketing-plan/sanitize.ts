@@ -6,7 +6,7 @@
  */
 import { RESULT_FIELDS, type ActivityResult, type ActivityType, type ChannelId, type MarketingPlan } from './types';
 
-const TYPES: ActivityType[] = ['mese', 'push', 'evento', 'presentazione', 'servizio'];
+const TYPES: ActivityType[] = ['mese', 'push', 'evento', 'presentazione', 'servizio', 'mezzo'];
 const CH: ChannelId[] = ['meta', 'google', 'tiktok', 'linkedin'];
 
 const str = (x: unknown, max = 300): string => (typeof x === 'string' ? x.slice(0, max) : '');
@@ -58,6 +58,7 @@ export function sanitizePlan(raw: any): MarketingPlan {
             type: TYPES.includes(a.type) ? a.type : 'mese', text: str(a.text, 400),
             serviceType: a.serviceType ? id(a.serviceType) : null, eventId: a.eventId ? id(a.eventId) : null,
             share: a.share === 'presentation' || a.share === 'rest' ? a.share : null,
+            ...(a.type === 'mezzo' ? { medium: a.medium ? id(a.medium) : null, pushPeriods: arr<unknown>(a.pushPeriods).map(id).filter(Boolean).slice(0, 12) } : {}),
         })).filter((a) => a.id && a.itemId),
         ...(raw.note ? { note: str(raw.note, 1000) } : {}),
     };
@@ -72,6 +73,9 @@ export function sanitizePlan(raw: any): MarketingPlan {
         plan.offlineMedia = media;
         plan.offlineGroups = groups;
         plan.offlineMix = Object.fromEntries(groups.map((g) => [g.id, Object.fromEntries(media.map((m) => [m.id, n(raw.offlineMix?.[g.id]?.[m.id])]))]));
+        if (raw.pushMediaShare && typeof raw.pushMediaShare === 'object') {
+            plan.pushMediaShare = Object.fromEntries(groups.map((g) => [g.id, Object.fromEntries(media.map((m) => [m.id, n(raw.pushMediaShare?.[g.id]?.[m.id])]))]));
+        }
     }
     for (let m = 1; m <= 12; m++) {
         const src = raw.serviceMix?.[String(m)] ?? {};
