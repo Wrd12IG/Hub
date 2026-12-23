@@ -48,7 +48,7 @@ export function NuovoClienteDialog({ open, onOpenChange, users, currentUserId }:
             toast({ title: 'Cliente creato', description: `${name.trim()} è nella lista. Completa la scheda quando vuoi.` });
             onOpenChange(false);
             reset();
-            router.push(`/clients/${id}`);
+            router.push(`/clienti/${id}`);
         } catch (err) {
             toast({ title: 'Cliente non creato', description: err instanceof Error ? err.message : 'Riprova tra poco.', variant: 'destructive' });
         } finally {
