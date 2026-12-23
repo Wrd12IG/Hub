@@ -1,0 +1,258 @@
+'use client';
+
+import React from 'react';
+import { AlertTriangle, Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
+import { authFetch } from '@/lib/client-api-auth';
+import { PaperSection, paperBtn, paperTable } from '@/components/paper';
+import { cn } from '@/lib/utils';
+import { computePlan, serviceShare } from '@/lib/marketing-plan/engine';
+import { CHANNELS, type MarketingPlan } from '@/lib/marketing-plan/types';
+import { NumberCell, PctCell, euro, pct } from './ui';
+
+/*
+ * I parametri del piano (le «celle gialle» del foglio Excel): si cambiano qui, il budget di ogni attività si ricalcola
+ * subito sotto i tuoi occhi e si salva tutto insieme con «Salva». Solo staff.
+ */
+
+const th = paperTable.th;
+const thr = cn(paperTable.th, 'text-right');
+const td = 'px-5 py-2 align-middle';
+const tdr = 'px-5 py-2 text-right tabular-nums align-middle';
+const near1 = (x: number) => Math.abs(x - 1) < 0.0001;
+
+function Warn({ children }: { children: React.ReactNode }) {
+    return <p className="mt-2 flex items-center gap-2 px-5 pb-3 text-[13px] text-[#8A6A00]"><AlertTriangle className="h-4 w-4 shrink-0" />{children}</p>;
+}
+
+export function ParametriPiano({ clientId, plan, version, onSaved }: { clientId: string; plan: MarketingPlan; version: string | null; onSaved: (p: MarketingPlan, version: string) => void }) {
+    const [draft, setDraft] = React.useState<MarketingPlan>(plan);
+    const [saving, setSaving] = React.useState(false);
+    React.useEffect(() => { setDraft(plan); }, [plan]);
+    const comp = React.useMemo(() => computePlan(draft), [draft]);
+    const before = React.useMemo(() => computePlan(plan), [plan]);
+    const dirty = React.useMemo(() => JSON.stringify(draft) !== JSON.stringify(plan), [draft, plan]);
+    const edit = (fn: (p: MarketingPlan) => void) => setDraft((d) => { const n = structuredClone(d); fn(n); return n; });
+
+    // Avvisa se si chiude la pagina con modifiche non salvate
+    React.useEffect(() => {
+        if (!dirty) return;
+        const h = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
+        window.addEventListener('beforeunload', h);
+        return () => window.removeEventListener('beforeunload', h);
+    }, [dirty]);
+
+    const save = async () => {
+        setSaving(true);
+        try {
+            const res = await authFetch(`/api/clients/${clientId}/marketing-plan`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ plan: draft, baseVersion: version }) });
+            const body = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(body?.error || `Errore ${res.status}`);
+            onSaved(draft, body.version);
+            toast.success('Piano salvato: i budget sono ricalcolati');
+        } catch (e: any) { toast.error(e.message || 'Salvataggio non riuscito'); } finally { setSaving(false); }
+    };
+
+    const vociSum = draft.voci.reduce((s, v) => s + v.online + v.offline, 0);
+    const weights = draft.periods.filter((p) => p.kind === 'month').reduce((s, p) => s + (p.weight ?? 0), 0);
+    const delta = comp.total - before.total;
+
+    return (
+        <div className="flex flex-col gap-5 pb-20">
+            <p className="text-[13px] text-[#5A5850]">Cambi i numeri qui e il budget di ogni attività si ricalcola. Le percentuali si scrivono intere: 15 vuol dire 15%.</p>
+
+            <PaperSection title="1. Quanto spendere" description="Il budget di ogni azienda è una quota del fatturato, arrotondata alle migliaia" flush>
+                <table className={paperTable.table}>
+                    <thead><tr><th className={th}>Azienda</th><th className={thr}>Fatturato</th><th className={thr}>% sul fatturato</th><th className={thr}>Budget</th><th className={thr}>Media al mese</th></tr></thead>
+                    <tbody>
+                        {draft.companies.map((c, i) => (
+                            <tr key={c.id} className={paperTable.tr}>
+                                <td className={cn(td, 'font-semibold')}>{c.name}</td>
+                                <td className="w-[170px] px-3 py-2"><NumberCell label={`Fatturato ${c.name}`} value={c.revenue} onCommit={(v) => edit((p) => { p.companies[i].revenue = v ?? 0; })} /></td>
+                                <td className="w-[130px] px-3 py-2"><PctCell label={`% sul fatturato ${c.name}`} value={c.pct} onChange={(v) => edit((p) => { p.companies[i].pct = v ?? 0; })} /></td>
+                                <td className={cn(tdr, 'font-semibold')}>{euro(comp.companyBudget[c.id])}</td>
+                                <td className={tdr}>{euro(comp.companyBudget[c.id] / 12)}</td>
+                            </tr>
+                        ))}
+                        <tr className={cn(paperTable.tr, 'bg-[#FAF9F5]')}>
+                            <td className={cn(td, 'font-semibold')}>Totale</td><td /><td />
+                            <td className={cn(tdr, 'font-semibold')}>{euro(comp.total)}{delta !== 0 && <span className={cn('ml-2 text-[12px]', delta > 0 ? 'text-[#1F8A5B]' : 'text-[#C4442A]')}>{delta > 0 ? '+' : ''}{euro(delta)}</span>}</td>
+                            <td className={tdr}>{euro(comp.total / 12)}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </PaperSection>
+
+            <PaperSection title="2. Come dividerlo" description="Prima la quota degli eventi sul totale, poi il resto tra le voci, online e offline" flush>
+                <table className={paperTable.table}>
+                    <thead><tr><th className={th}>Voce</th><th className={thr}>Quota online</th><th className={thr}>Quota offline</th><th className={thr}>Online</th><th className={thr}>Offline</th><th className={thr}>Totale</th></tr></thead>
+                    <tbody>
+                        {draft.voci.map((v, i) => (
+                            <tr key={v.id} className={paperTable.tr}>
+                                <td className={cn(td, 'font-semibold')}>{v.label}</td>
+                                <td className="w-[130px] px-3 py-2"><PctCell label={`Quota online ${v.label}`} value={v.online} onChange={(x) => edit((p) => { p.voci[i].online = x ?? 0; })} /></td>
+                                <td className="w-[130px] px-3 py-2"><PctCell label={`Quota offline ${v.label}`} value={v.offline} onChange={(x) => edit((p) => { p.voci[i].offline = x ?? 0; })} /></td>
+                                <td className={tdr}>{euro(comp.voci[v.id].online)}</td>
+                                <td className={tdr}>{euro(comp.voci[v.id].offline)}</td>
+                                <td className={cn(tdr, 'font-semibold')}>{euro(comp.voci[v.id].total)}</td>
+                            </tr>
+                        ))}
+                        <tr className={paperTable.tr}>
+                            <td className={cn(td, 'font-semibold')}>Eventi sul territorio <span className="font-normal text-[#77746B]">(quota del totale, tutta offline)</span></td>
+                            <td />
+                            <td className="w-[130px] px-3 py-2"><PctCell label="Quota eventi sul totale" value={draft.eventsShare} onChange={(x) => edit((p) => { p.eventsShare = x ?? 0; })} /></td>
+                            <td className={tdr}>—</td>
+                            <td className={tdr}>{euro(comp.eventsTotal)}</td>
+                            <td className={cn(tdr, 'font-semibold')}>{euro(comp.eventsTotal)}</td>
+                        </tr>
+                    </tbody>
+                </table>
+                {!near1(vociSum) && <Warn>Le quote delle voci fanno {pct(vociSum, 2)}: devono fare 100%, altrimenti una parte del budget resta fuori.</Warn>}
+            </PaperSection>
+
+            <PaperSection title="3. Per modello" description="Lascia vuota la % scritta a mano per usare quella di partenza: il resto della voce si riproporziona da solo" flush>
+                <div className="overflow-x-auto">
+                    <table className={cn(paperTable.table, 'min-w-[900px]')}>
+                        <thead><tr><th className={th}>Modello</th><th className={thr}>Di partenza</th><th className={thr}>Scritta a mano</th><th className={thr}>Usata</th><th className={th}>Canali</th><th className={thr}>Budget</th>{draft.companies.map((c) => <th key={c.id} className={thr}>{c.name}</th>)}</tr></thead>
+                        <tbody>
+                            {draft.voci.map((v) => {
+                                const its = draft.items.filter((i) => i.voce === v.id);
+                                if (its.length === 0) return null;
+                                return (
+                                    <React.Fragment key={v.id}>
+                                        <tr className={cn(paperTable.tr, 'bg-[#FAF9F5]')}><td colSpan={6 + draft.companies.length} className="px-5 py-2 text-[12px] font-semibold text-[#77746B]">{v.label} · somma {pct(comp.pctSum[v.id], 2)}{!near1(comp.pctSum[v.id] ?? 0) && <span className="ml-2 text-[#C4442A]">non fa 100%</span>}</td></tr>
+                                        {its.map((it) => {
+                                            const idx = draft.items.indexOf(it);
+                                            return (
+                                                <tr key={it.id} className={paperTable.tr}>
+                                                    <td className={td}>{it.label}</td>
+                                                    <td className={cn(tdr, 'text-[#77746B]')}>{pct(it.basePct, 2)}</td>
+                                                    <td className="w-[120px] px-3 py-2"><PctCell nullable label={`% scritta a mano ${it.label}`} placeholder="auto" value={it.pct} onChange={(x) => edit((p) => { p.items[idx].pct = x; })} /></td>
+                                                    <td className={cn(tdr, typeof it.pct === 'number' && 'font-semibold')}>{pct(comp.items[it.id]?.pct, 2)}</td>
+                                                    <td className="px-3 py-2">
+                                                        <select aria-label={`Canali ${it.label}`} value={it.channelGroup} onChange={(e) => { const g = e.target.value; edit((p) => { p.items[idx].channelGroup = g; }); }}
+                                                            className="h-8 max-w-[200px] rounded-lg border border-[#DEDAD0] bg-white px-2 text-[13px]">
+                                                            {draft.channelGroups.map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}
+                                                        </select>
+                                                    </td>
+                                                    <td className={cn(tdr, 'font-semibold')}>{euro(comp.items[it.id]?.total)}</td>
+                                                    {draft.companies.map((c) => <td key={c.id} className={cn(tdr, 'text-[#5A5850]')}>{euro(comp.items[it.id]?.companies[c.id] ?? 0)}</td>)}
+                                                </tr>
+                                            );
+                                        })}
+                                    </React.Fragment>
+                                );
+                            })}
+                        </tbody>
+                    </table>
+                </div>
+            </PaperSection>
+
+            <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+                <PaperSection title="4. Quando spenderlo" description="Il peso di ogni mese e la quota fissa dei PUSH, divisa in parti uguali" flush>
+                    <div className="flex flex-wrap gap-4 px-5 py-3">
+                        <label className="flex items-center gap-2 text-[13px]">Ai PUSH, online <PctCell className="w-[100px]" label="Quota PUSH online" value={draft.pushOnline} onChange={(x) => edit((p) => { p.pushOnline = x ?? 0; })} /></label>
+                        <label className="flex items-center gap-2 text-[13px]">offline <PctCell className="w-[100px]" label="Quota PUSH offline" value={draft.pushOffline} onChange={(x) => edit((p) => { p.pushOffline = x ?? 0; })} /></label>
+                    </div>
+                    <table className={paperTable.table}>
+                        <thead><tr><th className={th}>Periodo</th><th className={thr}>Peso del mese</th><th className={thr}>% online</th><th className={thr}>% offline</th></tr></thead>
+                        <tbody>
+                            {draft.periods.map((per, i) => (
+                                <tr key={per.id} className={cn(paperTable.tr, per.kind === 'push' && 'bg-[#FFFBEA]')}>
+                                    <td className={cn(td, per.kind === 'push' && 'font-semibold')}>{per.label}</td>
+                                    <td className="w-[120px] px-3 py-1.5">{per.kind === 'month' ? <PctCell label={`Peso ${per.label}`} value={per.weight ?? 0} onChange={(x) => edit((p) => { p.periods[i].weight = x ?? 0; })} /> : <span className="block text-right text-[12px] text-[#77746B]">quota fissa</span>}</td>
+                                    <td className={tdr}>{pct(comp.periodShare[per.id]?.online, 1)}</td>
+                                    <td className={tdr}>{pct(comp.periodShare[per.id]?.offline, 1)}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                    {!near1(weights) && <Warn>I pesi dei mesi fanno {pct(weights, 2)}: devono fare 100%.</Warn>}
+                </PaperSection>
+
+                <div className="flex flex-col gap-5">
+                    <PaperSection title="5. Canali online" description="Come si divide l'online di ogni gruppo di modelli" flush>
+                        <div className="overflow-x-auto">
+                            <table className={paperTable.table}>
+                                <thead><tr><th className={th}>Gruppo</th>{CHANNELS.map((c) => <th key={c.id} className={thr}>{c.label.replace(' (con YouTube)', '')}</th>)}</tr></thead>
+                                <tbody>
+                                    {draft.channelGroups.map((g, i) => {
+                                        const sum = CHANNELS.reduce((s, c) => s + (g.shares[c.id] ?? 0), 0);
+                                        return (
+                                            <tr key={g.id} className={paperTable.tr}>
+                                                <td className={cn(td, 'text-[13px]')}>{g.label}{!near1(sum) && <span className="block text-[12px] text-[#C4442A]">fa {pct(sum, 1)}</span>}</td>
+                                                {CHANNELS.map((c) => (
+                                                    <td key={c.id} className="w-[92px] px-2 py-1.5"><PctCell label={`${g.label} ${c.label}`} value={g.shares[c.id]} onChange={(x) => edit((p) => { p.channelGroups[i].shares[c.id] = x ?? 0; })} /></td>
+                                                ))}
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
+                        </div>
+                    </PaperSection>
+
+                    <PaperSection title="6. Presentazioni" description="Quota del budget del mese che va alla presentazione di un modello nuovo">
+                        <PctCell className="w-[120px]" label="Quota presentazione" value={draft.presentationShare} onChange={(x) => edit((p) => { p.presentationShare = x ?? 0; })} />
+                    </PaperSection>
+                </div>
+            </div>
+
+            <PaperSection title="7. Service mese per mese" description={`Come si divide il budget service di ogni mese. ${draft.serviceTypes.find((s) => s.rest)?.label ?? 'L\'ultima voce'} prende il resto. I PUSH non sono divisi.`} flush>
+                <div className="overflow-x-auto">
+                    <table className={cn(paperTable.table, 'min-w-[760px]')}>
+                        <thead><tr><th className={th}>Mese</th>{draft.serviceTypes.map((s) => <th key={s.id} className={thr}>{s.label}</th>)}</tr></thead>
+                        <tbody>
+                            {draft.periods.filter((p) => p.kind === 'month').map((per) => (
+                                <tr key={per.id} className={paperTable.tr}>
+                                    <td className={td}>{per.label}</td>
+                                    {draft.serviceTypes.map((s) => {
+                                        if (s.rest) {
+                                            const r = serviceShare(draft, per.month, s.id);
+                                            return <td key={s.id} className={cn(tdr, r < 0 && 'text-[#C4442A]')}>{pct(r, 1)}</td>;
+                                        }
+                                        return (
+                                            <td key={s.id} className="w-[110px] px-2 py-1.5">
+                                                <PctCell label={`${s.label} ${per.label}`} value={draft.serviceMix[String(per.month)]?.[s.id] ?? 0}
+                                                    onChange={(x) => edit((p) => { p.serviceMix[String(per.month)] = { ...(p.serviceMix[String(per.month)] ?? {}), [s.id]: x ?? 0 }; })} />
+                                            </td>
+                                        );
+                                    })}
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            </PaperSection>
+
+            <PaperSection title="8. Eventi" description="La quota pesa l'evento tra quelli della stessa azienda; il definitivo, quando lo sai, si divide tra le sue attività" flush>
+                <div className="overflow-x-auto">
+                    <table className={cn(paperTable.table, 'min-w-[760px]')}>
+                        <thead><tr><th className={th}>Evento</th><th className={th}>Azienda</th><th className={thr}>Quota</th><th className={thr}>Preventivo</th><th className={thr}>Definitivo</th></tr></thead>
+                        <tbody>
+                            {draft.events.map((e, i) => (
+                                <tr key={e.id} className={paperTable.tr}>
+                                    <td className={cn(td, 'text-[13px]')}>{e.name}</td>
+                                    <td className={cn(td, 'text-[13px]')}>{draft.companies.find((c) => c.id === e.company)?.name ?? e.company}</td>
+                                    <td className="w-[110px] px-3 py-1.5"><PctCell label={`Quota ${e.name}`} value={e.quota} onChange={(x) => edit((p) => { p.events[i].quota = x ?? 0; })} /></td>
+                                    <td className={cn(tdr, 'font-semibold')}>{euro(comp.eventBudget[e.id])}</td>
+                                    <td className="w-[140px] px-3 py-1.5"><NumberCell label={`Definitivo ${e.name}`} value={e.definitivo} placeholder="—" onCommit={(x) => edit((p) => { p.events[i].definitivo = x; })} /></td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            </PaperSection>
+
+            {dirty && (
+                <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[#0F0F0D] bg-white px-5 py-3 shadow-lg">
+                    <span className="text-sm">Modifiche non salvate · budget {euro(comp.total)}{delta !== 0 ? ` (${delta > 0 ? '+' : ''}${euro(delta)})` : ''}</span>
+                    <div className="flex gap-2">
+                        <button type="button" className={paperBtn.secondary} onClick={() => setDraft(plan)} disabled={saving}>Annulla</button>
+                        <button type="button" className={paperBtn.primary} onClick={save} disabled={saving}>{saving && <Loader2 className="h-4 w-4 animate-spin" />}Salva</button>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}

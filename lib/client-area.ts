@@ -11,7 +11,7 @@ import { PED_VISIBILE_AI_CLIENTI } from './client-ped';
 
 // «/consegne» è sempre nell'elenco così lo staff la prova con «Vedi come il cliente»; la pagina stessa la mostra al cliente
 // solo quando CONSEGNE_VISIBILI_AI_CLIENTI (lib/brief-flow.ts) è acceso.
-export const CLIENT_AREA_SECTIONS: readonly string[] = PED_VISIBILE_AI_CLIENTI ? ['/risultati', '/editorial-plan', '/briefs', '/consegne', '/chat'] : ['/risultati', '/briefs', '/consegne', '/chat'];
+export const CLIENT_AREA_SECTIONS: readonly string[] = PED_VISIBILE_AI_CLIENTI ? ['/risultati', '/piano-marketing', '/editorial-plan', '/briefs', '/consegne', '/chat'] : ['/risultati', '/piano-marketing', '/briefs', '/consegne', '/chat'];
 
 export function isClientAreaPath(pathname: string, clientId: string): boolean {
     const home = `/clients/${clientId}`;

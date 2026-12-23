@@ -27,6 +27,7 @@ import { ClientMark } from '@/components/client-mark';
 import { TaskDetailDrawer } from '@/components/task-detail-drawer';
 import { sezioneDa, sezioniPer, vistaDa, type Sezione } from '@/lib/scheda-sezioni';
 import { SchedaPaginaView, type SchedaPagina } from '@/components/scheda-pagine';
+import { PianoMarketing, type PianoVista } from '@/components/marketing-plan/piano-marketing';
 import { ContenutiInline, LavoroInline } from '@/components/scheda-inline';
 import { PlatformPanels } from '@/components/platform-panels';
 
@@ -129,7 +130,7 @@ export default function SchedaClientePage() {
     const sources = data?.client.sources;
     const profile = PROFILE_LABEL[data?.client.kpiProfile ?? client?.kpiProfile ?? ''] ?? 'Senza profilo KPI';
 
-    const visibili = sezioniPer({ noReports });
+    const visibili = sezioniPer({ noReports, client: client ?? (data?.client as any) });
     const sezione = sezioneDa(search.get('sezione'), visibili);
     const goSezione = (sid: string, vista?: string) => router.replace(sid === 'risultati' ? `/clienti/${id}` : `/clienti/${id}?sezione=${sid}${vista ? `&vista=${vista}` : ''}`, { scroll: false });
     const vista = vistaDa(sezione, search.get('vista'));
@@ -372,6 +373,7 @@ function SezioneView({ sezione, vista, onVista, clientId, client, onOpenTask }: 
             {sezione.platforms && <PlatformPanels clientId={clientId} platforms={sezione.platforms} notConnectedHint={<a href={`/clienti/${clientId}?sezione=setup`} className="font-semibold text-[#8A6A00] hover:underline">Collegali in Setup</a>} />}
             {sezione.id === 'lavoro' && <LavoroInline clientId={clientId} onOpenTask={onOpenTask} />}
             {sezione.id === 'contenuti' && <ContenutiInline clientId={clientId} />}
+            {sezione.id === 'piano' && <PianoMarketing clientId={clientId} vista={(vista?.id ?? 'riepilogo') as PianoVista} />}
             {sezione.classic.length > 0 && <ClientDetailView embed={sezione.classic} />}
         </div>
     );

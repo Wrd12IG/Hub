@@ -1,0 +1,461 @@
+'use client';
+
+import React from 'react';
+import { AlertTriangle, Download, Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
+import { authFetch } from '@/lib/client-api-auth';
+import { PaperEmpty, PaperSection, StatRow, StatTile, paperBtn, paperTable } from '@/components/paper';
+import { Segmented } from '@/components/filter-bar';
+import { cn } from '@/lib/utils';
+import { computePlan, rowDefinitivo, totalsOf, unassigned, type PlanComputation, type Totals } from '@/lib/marketing-plan/engine';
+import { CHANNELS, RESULT_FIELDS, RESULT_LABEL, type ActivityResult, type MarketingPlan, type PlanActivity, type ResultField } from '@/lib/marketing-plan/types';
+import { Bar, NumberCell, Pill, euro, int, pct, rangeLabel } from './ui';
+import { ParametriPiano } from './parametri';
+
+/*
+ * Il piano marketing annuale di un concessionario (lib/marketing-plan): riepilogo del budget, attività per modello o per
+ * mese con i risultati da compilare, eventi e (solo staff) i parametri da cui si ricalcola tutto.
+ * Lo usano la scheda cliente dello staff (sezione «Piano marketing») e l'area del concessionario.
+ */
+
+export type PianoVista = 'riepilogo' | 'piano' | 'eventi' | 'parametri';
+
+type Payload = { years: number[]; plan: MarketingPlan | null; results: Record<string, ActivityResult>; version: string | null; updatedBy?: string | null; canEdit: boolean; visibleToClient?: boolean };
+
+export function PianoMarketing({ clientId, vista, cliente = false }: { clientId: string; vista: PianoVista; cliente?: boolean }) {
+    const [data, setData] = React.useState<Payload | null>(null);
+    const [error, setError] = React.useState<string | null>(null);
+    const [year, setYear] = React.useState<number | null>(null);
+
+    const load = React.useCallback(async (y?: number | null) => {
+        setError(null);
+        try {
+            const res = await authFetch(`/api/clients/${clientId}/marketing-plan${y ? `?year=${y}` : ''}`);
+            const body = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(body?.error || `Errore ${res.status}`);
+            setData(body);
+            if (body.plan) setYear(body.plan.year);
+        } catch (e: any) { setError(e.message || 'Non riesco a leggere il piano'); }
+    }, [clientId]);
+    React.useEffect(() => { load(); }, [load]);
+
+    const plan = data?.plan ?? null;
+    const comp = React.useMemo(() => (plan ? computePlan(plan) : null), [plan]);
+
+    const saveResult = async (activityId: string, field: ResultField, value: number | null) => {
+        if (!data?.plan) return;
+        const prev = data.results[activityId];
+        setData((d) => d && { ...d, results: { ...d.results, [activityId]: { ...d.results[activityId], [field]: value } } });
+        try {
+            const res = await authFetch(`/api/clients/${clientId}/marketing-plan/results`, {
+                method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ year: data.plan.year, activityId, values: { [field]: value } }),
+            });
+            if (!res.ok) throw new Error((await res.json().catch(() => ({})))?.error || `Errore ${res.status}`);
+        } catch (e: any) {
+            setData((d) => d && { ...d, results: { ...d.results, [activityId]: prev } });
+            toast.error(e.message || 'Non salvato');
+        }
+    };
+
+    const setVisible = async (v: boolean) => {
+        try {
+            const res = await authFetch(`/api/clients/${clientId}/marketing-plan`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ visibleToClient: v }) });
+            if (!res.ok) throw new Error((await res.json().catch(() => ({})))?.error || `Errore ${res.status}`);
+            setData((d) => d && { ...d, visibleToClient: v });
+            toast.success(v ? 'Il concessionario ora vede il piano e può compilare i risultati' : 'Piano nascosto al concessionario');
+        } catch (e: any) { toast.error(e.message || 'Non riuscito'); }
+    };
+
+    if (error) return <PaperSection><PaperEmpty action={<button type="button" className={paperBtn.secondary} onClick={() => load(year)}>Riprova</button>}>{error}</PaperEmpty></PaperSection>;
+    if (!data) return <div className="flex items-center gap-2 py-10 text-sm text-[#5A5850]"><Loader2 className="h-4 w-4 animate-spin" />Sto aprendo il piano…</div>;
+    if (!plan || !comp) {
+        return (
+            <PaperSection>
+                <PaperEmpty>{cliente ? 'Il piano marketing non è ancora pronto.' : 'Questo cliente non ha ancora un piano marketing. Per ora il piano si carica da un foglio Excel: mandalo e lo importiamo.'}</PaperEmpty>
+            </PaperSection>
+        );
+    }
+
+    const editable = data.canEdit && !cliente;
+    return (
+        <div className="flex flex-col gap-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
+                    <h2 className="text-xl font-semibold tracking-[-0.4px]">{plan.title || `Piano marketing ${plan.year}`}</h2>
+                    <p className="text-[13px] text-[#77746B]">{plan.activities.length} attività · {plan.items.length} modelli e voci · {plan.events.length} eventi{data.updatedBy ? ` · aggiornato da ${data.updatedBy}` : ''}</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                    {editable && (
+                        <button type="button" role="switch" aria-checked={!!data.visibleToClient} onClick={() => setVisible(!data.visibleToClient)}
+                            title="Il concessionario lo vede nella sua area e compila lead, appuntamenti e vendite"
+                            className={cn(paperBtn.secondary, data.visibleToClient && 'border-[#1F8A5B] text-[#1F8A5B]')}>
+                            <span aria-hidden className={cn('h-2 w-2 rounded-full', data.visibleToClient ? 'bg-[#1F8A5B]' : 'bg-[#B8B5AC]')} />
+                            {data.visibleToClient ? 'Visibile al concessionario' : 'Nascosto al concessionario'}
+                        </button>
+                    )}
+                    {data.years.length > 1 && (
+                        <Segmented options={data.years.map((y) => ({ value: String(y), label: String(y) }))} value={String(plan.year)} onChange={(v) => load(Number(v))} />
+                    )}
+                    <button type="button" className={paperBtn.secondary} onClick={() => downloadCsv(plan, comp, data.results)}><Download className="h-4 w-4" />Scarica CSV</button>
+                </div>
+            </div>
+            {vista === 'riepilogo' && <Riepilogo plan={plan} comp={comp} results={data.results} />}
+            {vista === 'piano' && <Piano plan={plan} comp={comp} results={data.results} onSave={saveResult} />}
+            {vista === 'eventi' && <Eventi plan={plan} comp={comp} />}
+            {vista === 'parametri' && (editable
+                ? <ParametriPiano clientId={clientId} plan={plan} version={data.version} onSaved={(p, version) => setData((d) => d && { ...d, plan: p, version })} />
+                : <PaperSection><PaperEmpty>I parametri li cambia lo staff.</PaperEmpty></PaperSection>)}
+        </div>
+    );
+}
+
+/* ───────────── Riepilogo ───────────── */
+
+function Riepilogo({ plan, comp, results }: { plan: MarketingPlan; comp: PlanComputation; results: Record<string, ActivityResult> }) {
+    const all = totalsOf(plan.activities, comp, results);
+    const revenue = plan.companies.reduce((s, c) => s + c.revenue, 0);
+    const cpl = all.lead > 0 ? (all.definitivoRows > 0 ? all.definitivo : all.total) / all.lead : null;
+    const warnings = [
+        ...plan.voci.filter((v) => plan.items.some((i) => i.voce === v.id) && Math.abs((comp.pctSum[v.id] ?? 0) - 1) > 0.0001)
+            .map((v) => `Le percentuali dei modelli di «${v.label}» fanno ${pct(comp.pctSum[v.id], 2)}, non 100%.`),
+        ...unassigned(plan, comp).map((u) => `${euro(u.online + u.offline)} di «${u.label}» non sono in nessuna attività (mesi senza attività per qualche modello).`),
+    ];
+
+    // Voci con le loro categorie
+    const byVoce = plan.voci.map((v) => {
+        const items = plan.items.filter((i) => i.voce === v.id);
+        const cats = Array.from(new Set(items.map((i) => i.category)));
+        const ids = new Set(items.map((i) => i.id));
+        return {
+            label: v.label,
+            t: totalsOf(plan.activities.filter((a) => a.type !== 'evento' && ids.has(a.itemId)), comp, results),
+            cats: cats.length > 1 ? cats.map((c) => {
+                const cIds = new Set(items.filter((i) => i.category === c).map((i) => i.id));
+                return { label: c, t: totalsOf(plan.activities.filter((a) => a.type !== 'evento' && cIds.has(a.itemId)), comp, results) };
+            }) : [],
+        };
+    });
+    const ev = totalsOf(plan.activities.filter((a) => a.type === 'evento'), comp, results);
+
+    const channelMax = Math.max(...CHANNELS.map((c) => all.channels[c.id]), all.offline);
+    const months = plan.periods.map((p) => {
+        const acts = plan.activities.filter((a) => a.period === p.id);
+        return { p, t: totalsOf(acts, comp, results) };
+    });
+    const monthMax = Math.max(...months.map((m) => m.t.total));
+
+    return (
+        <div className="flex flex-col gap-5">
+            <StatRow>
+                <StatTile label={`Budget ${plan.year}`} value={euro(comp.total)} sub={revenue > 0 ? `${pct(comp.total / revenue, 2)} del fatturato${plan.benchmarkPct ? ` · media concessionari ${pct(plan.benchmarkPct, 2)}` : ''}` : undefined} />
+                <StatTile label="Online" value={euro(all.online)} sub={pct(all.online / (comp.total || 1), 0)} />
+                <StatTile label="Offline" value={euro(all.offline)} sub={`di cui eventi ${euro(comp.eventsTotal)}`} />
+                <StatTile label="Speso (definitivo)" value={all.definitivoRows ? euro(all.definitivo) : '—'} sub={all.definitivoRows ? `${all.definitivoRows} attività compilate` : 'ancora nessuna attività compilata'} />
+            </StatRow>
+            <StatRow>
+                {plan.companies.map((c) => (
+                    <StatTile key={c.id} label={c.name} value={euro(comp.companyBudget[c.id])} sub={`${pct(c.pct, 2)} di ${euro(c.revenue)} di fatturato`} />
+                ))}
+                <StatTile label="Lead · appuntamenti" value={`${int(all.lead)} · ${int(all.appuntamenti)}`} sub={all.daOffline ? `${int(all.daOffline)} appuntamenti da offline` : 'da compilare nel piano'} />
+                <StatTile label="Vendite" value={int(all.vendite)} sub={cpl !== null ? `${euro(cpl)} per lead` : 'costo per lead quando ci sono i lead'} />
+            </StatRow>
+
+            {warnings.length > 0 && (
+                <div className="flex flex-col gap-1 rounded-[14px] border border-[#FFD21F] bg-[#FFF6D1] px-4 py-3 text-[13px] text-[#0F0F0D]">
+                    {warnings.map((w) => <p key={w} className="flex items-start gap-2"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#8A6A00]" />{w}</p>)}
+                </div>
+            )}
+
+            <PaperSection title="Dove va il budget" description="Preventivo per voce e per azienda, con i risultati compilati" flush>
+                <div className="overflow-x-auto">
+                    <table className={paperTable.table}>
+                        <thead><tr>
+                            <th className={paperTable.th}>Voce</th>
+                            <th className={cn(paperTable.th, 'text-right')}>Online</th>
+                            <th className={cn(paperTable.th, 'text-right')}>Offline</th>
+                            <th className={cn(paperTable.th, 'text-right')}>Totale</th>
+                            {plan.companies.map((c) => <th key={c.id} className={cn(paperTable.th, 'text-right')}>{c.name}</th>)}
+                            <th className={cn(paperTable.th, 'text-right')}>Lead</th>
+                            <th className={cn(paperTable.th, 'text-right')}>Vendite</th>
+                        </tr></thead>
+                        <tbody>
+                            {byVoce.map((v) => (
+                                <React.Fragment key={v.label}>
+                                    <TotRow label={v.label} t={v.t} plan={plan} strong />
+                                    {v.cats.map((c) => <TotRow key={c.label} label={c.label} t={c.t} plan={plan} sub />)}
+                                </React.Fragment>
+                            ))}
+                            <TotRow label="Eventi sul territorio" t={ev} plan={plan} strong />
+                            <TotRow label="Totale" t={all} plan={plan} strong total />
+                        </tbody>
+                    </table>
+                </div>
+            </PaperSection>
+
+            <div className="grid grid-cols-1 gap-5 xl:grid-cols-[2fr_3fr]">
+                <PaperSection title="Per canale" description="L'online diviso secondo i gruppi di modelli">
+                    <div className="flex flex-col gap-3">
+                        {[...CHANNELS.map((c) => ({ label: c.label, v: all.channels[c.id] })), { label: 'Offline (eventi compresi)', v: all.offline }].map((r) => (
+                            <div key={r.label} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-sm">
+                                <span>{r.label}</span><span className="tabular-nums font-semibold">{euro(r.v)}</span>
+                                <span className="col-span-2"><Bar value={r.v} max={channelMax} /></span>
+                            </div>
+                        ))}
+                    </div>
+                </PaperSection>
+                <PaperSection title="Mese per mese" description="I PUSH sono i weekend di spinta: prendono una quota fissa dell'anno" flush>
+                    <div className="overflow-x-auto">
+                        <table className={paperTable.table}>
+                            <thead><tr>
+                                <th className={paperTable.th}>Periodo</th>
+                                <th className={cn(paperTable.th, 'w-[30%]')}><span className="sr-only">Peso</span></th>
+                                <th className={cn(paperTable.th, 'text-right')}>Budget</th>
+                                <th className={cn(paperTable.th, 'text-right')}>Lead</th>
+                                <th className={cn(paperTable.th, 'text-right')}>Vendite</th>
+                            </tr></thead>
+                            <tbody>
+                                {months.map(({ p, t }) => (
+                                    <tr key={p.id} className={cn(paperTable.tr, p.kind === 'push' && 'bg-[#FFFBEA]')}>
+                                        <td className="px-5 py-2">{p.kind === 'push' ? <Pill tone="yellow">{p.label}</Pill> : p.label}</td>
+                                        <td className="px-5 py-2"><Bar value={t.total} max={monthMax} /></td>
+                                        <td className="px-5 py-2 text-right tabular-nums">{euro(t.total)}</td>
+                                        <td className="px-5 py-2 text-right tabular-nums">{t.lead ? int(t.lead) : '—'}</td>
+                                        <td className="px-5 py-2 text-right tabular-nums">{t.vendite ? int(t.vendite) : '—'}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </PaperSection>
+            </div>
+        </div>
+    );
+}
+
+function TotRow({ label, t, plan, strong, sub, total }: { label: string; t: Totals; plan: MarketingPlan; strong?: boolean; sub?: boolean; total?: boolean }) {
+    return (
+        <tr className={cn(paperTable.tr, total && 'border-t-2 border-[#DEDAD0] bg-[#FAF9F5]')}>
+            <td className={cn('px-5 py-2.5', strong && 'font-semibold', sub && 'pl-9 text-[#5A5850]')}>{label}</td>
+            <td className="px-5 py-2.5 text-right tabular-nums">{euro(t.online)}</td>
+            <td className="px-5 py-2.5 text-right tabular-nums">{euro(t.offline)}</td>
+            <td className={cn('px-5 py-2.5 text-right tabular-nums', strong && 'font-semibold')}>{euro(t.total)}</td>
+            {plan.companies.map((c) => <td key={c.id} className="px-5 py-2.5 text-right tabular-nums text-[#5A5850]">{euro(t.companies[c.id] ?? 0)}</td>)}
+            <td className="px-5 py-2.5 text-right tabular-nums">{t.lead ? int(t.lead) : '—'}</td>
+            <td className="px-5 py-2.5 text-right tabular-nums">{t.vendite ? int(t.vendite) : '—'}</td>
+        </tr>
+    );
+}
+
+/* ───────────── Piano: attività con i risultati ───────────── */
+
+const TYPE_RANK: Record<string, number> = { mese: 0, presentazione: 1, servizio: 2, evento: 3, push: 4 };
+
+function useOrder(plan: MarketingPlan) {
+    return React.useMemo(() => {
+        const idx = new Map(plan.periods.map((p, i) => [p.id, i]));
+        return (a: PlanActivity) => (a.period && idx.has(a.period) ? idx.get(a.period)! : 999) * 10 + (TYPE_RANK[a.type] ?? 9);
+    }, [plan]);
+}
+
+function TypePill({ a, plan }: { a: PlanActivity; plan: MarketingPlan }) {
+    if (a.type === 'push') return <Pill tone="yellow">PUSH</Pill>;
+    if (a.type === 'evento') return <Pill tone="green">Evento</Pill>;
+    if (a.type === 'presentazione') return <Pill tone="dark">Nuovo modello</Pill>;
+    if (a.type === 'servizio') return <Pill>{plan.serviceTypes.find((s) => s.id === a.serviceType)?.label ?? 'Service'}</Pill>;
+    return null;
+}
+
+function Piano({ plan, comp, results, onSave }: { plan: MarketingPlan; comp: PlanComputation; results: Record<string, ActivityResult>; onSave: (id: string, f: ResultField, v: number | null) => void }) {
+    const [mode, setMode] = React.useState<'modello' | 'mese'>('modello');
+    const [itemId, setItemId] = React.useState(plan.items[0]?.id ?? '');
+    const [month, setMonth] = React.useState(() => {
+        const m = new Date().getFullYear() === plan.year ? new Date().getMonth() + 1 : 1;
+        return m;
+    });
+    const order = useOrder(plan);
+    const periodsById = React.useMemo(() => new Map(plan.periods.map((p) => [p.id, p])), [plan]);
+    const itemsById = React.useMemo(() => new Map(plan.items.map((i) => [i.id, i])), [plan]);
+    const categories = React.useMemo(() => Array.from(new Set(plan.items.map((i) => i.category))), [plan]);
+
+    const rows = (mode === 'modello'
+        ? plan.activities.filter((a) => a.itemId === itemId)
+        : plan.activities.filter((a) => a.period && periodsById.get(a.period)?.month === month)
+    ).slice().sort((a, b) => order(a) - order(b) || (mode === 'mese' ? plan.items.indexOf(itemsById.get(a.itemId)!) - plan.items.indexOf(itemsById.get(b.itemId)!) : 0));
+    const t = totalsOf(rows, comp, results);
+    const item = itemsById.get(itemId);
+    const MESI = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
+
+    return (
+        <div className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-center gap-3">
+                <Segmented options={[{ value: 'modello', label: 'Per modello' }, { value: 'mese', label: 'Per mese' }]} value={mode} onChange={(v) => setMode(v as 'modello' | 'mese')} />
+                {mode === 'mese' && (
+                    <div className="flex flex-wrap gap-1 rounded-full border border-[#DEDAD0] bg-white p-[3px]">
+                        {MESI.map((m, i) => (
+                            <button key={m} type="button" onClick={() => setMonth(i + 1)} aria-pressed={month === i + 1}
+                                className={cn('rounded-full px-2.5 py-1 text-[13px] font-semibold', month === i + 1 ? 'bg-[#0F0F0D] text-white' : 'text-[#5A5850] hover:text-[#0F0F0D]')}>{m}</button>
+                        ))}
+                    </div>
+                )}
+            </div>
+            <div className={cn('grid gap-5', mode === 'modello' && 'lg:grid-cols-[260px_1fr]')}>
+                {mode === 'modello' && (
+                    <nav aria-label="Modelli" className="flex max-h-[75vh] flex-col gap-3 overflow-y-auto rounded-[14px] border border-[#DEDAD0] bg-white p-2 lg:sticky lg:top-4 lg:self-start">
+                        {categories.map((c) => (
+                            <div key={c} className="flex flex-col">
+                                <span className="px-2.5 pb-1 pt-1.5 text-[12px] font-semibold text-[#77746B]">{c}</span>
+                                {plan.items.filter((i) => i.category === c).map((i) => (
+                                    <button key={i.id} type="button" onClick={() => setItemId(i.id)} aria-current={i.id === itemId ? 'true' : undefined}
+                                        className={cn('flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px]', i.id === itemId ? 'bg-[#0F0F0D] text-white' : 'hover:bg-[#F3F1EA]')}>
+                                        <span className="truncate">{i.label.replace(/^(Toyota|Lexus) /, '')}</span>
+                                        <span className={cn('shrink-0 tabular-nums text-[12px]', i.id === itemId ? 'text-[#DEDAD0]' : 'text-[#77746B]')}>{euro(totalsOf(plan.activities.filter((a) => a.itemId === i.id), comp, {}).total)}</span>
+                                    </button>
+                                ))}
+                            </div>
+                        ))}
+                    </nav>
+                )}
+                <div className="flex min-w-0 flex-col gap-4">
+                    {mode === 'modello' && item && (
+                        <PaperSection title={item.label} description={`${plan.voci.find((v) => v.id === item.voce)?.label ?? ''} · ${pct(comp.items[item.id]?.pct, 1)} della voce · ${plan.channelGroups.find((g) => g.id === item.channelGroup)?.label ?? ''}`}>
+                            {item.persona.length > 0 && (
+                                <dl className="grid gap-x-6 gap-y-3 text-[13px] sm:grid-cols-2 xl:grid-cols-3">
+                                    {item.persona.map((p) => (
+                                        <div key={p.label} className="min-w-0"><dt className="font-semibold text-[#77746B]">{p.label}</dt><dd className="text-[#0F0F0D]">{p.text}</dd></div>
+                                    ))}
+                                </dl>
+                            )}
+                        </PaperSection>
+                    )}
+                    <StatRow>
+                        <StatTile label="Preventivo" value={euro(t.total)} sub={`${euro(t.online)} online · ${euro(t.offline)} offline`} />
+                        <StatTile label="Definitivo" value={t.definitivoRows ? euro(t.definitivo) : '—'} sub={`${t.definitivoRows} di ${t.rows} attività`} />
+                        <StatTile label="Lead · appuntamenti" value={`${int(t.lead)} · ${int(t.appuntamenti)}`} />
+                        <StatTile label="Vendite" value={int(t.vendite)} sub={t.lead > 0 ? `${euro((t.definitivoRows ? t.definitivo : t.total) / t.lead)} per lead` : undefined} />
+                    </StatRow>
+                    <PaperSection flush>
+                        <div className="overflow-x-auto">
+                            <table className={cn(paperTable.table, 'min-w-[980px]')}>
+                                <thead><tr>
+                                    <th className={cn(paperTable.th, 'w-[110px]')}>Quando</th>
+                                    <th className={paperTable.th}>Attività</th>
+                                    <th className={cn(paperTable.th, 'w-[110px] text-right')}>Preventivo</th>
+                                    {RESULT_FIELDS.map((f) => <th key={f} className={cn(paperTable.th, 'w-[96px] text-right')}>{RESULT_LABEL[f].replace('Budget definitivo', 'Definitivo').replace('Lead ricevuti', 'Lead')}</th>)}
+                                </tr></thead>
+                                <tbody>
+                                    {rows.length === 0 && <tr><td colSpan={8} className="px-5 py-8 text-center text-[13px] text-[#77746B]">Nessuna attività in questo periodo.</td></tr>}
+                                    {rows.map((a) => {
+                                        const b = comp.activities[a.id];
+                                        const r = results[a.id] ?? {};
+                                        const p = a.period ? periodsById.get(a.period) : undefined;
+                                        const channelsTip = CHANNELS.filter((c) => b.channels[c.id] > 0).map((c) => `${c.label} ${euro(b.channels[c.id])}`).join(' · ');
+                                        const fromEvent = r.definitivo == null ? b.definitivoFromEvent : null;
+                                        return (
+                                            <tr key={a.id} className={cn(paperTable.tr, a.type === 'push' && 'bg-[#FFFBEA]')}>
+                                                <td className="px-5 py-2 align-top text-[13px]">
+                                                    <span className="block font-semibold">{p ? p.label : 'Da definire'}</span>
+                                                    <span className="text-[12px] text-[#77746B]">{rangeLabel(a.from, a.to)}</span>
+                                                </td>
+                                                <td className="px-5 py-2 align-top">
+                                                    <span className="flex flex-wrap items-center gap-1.5">
+                                                        <TypePill a={a} plan={plan} />
+                                                        {mode === 'mese' && <span className="text-[12px] font-semibold text-[#77746B]">{itemsById.get(a.itemId)?.label}</span>}
+                                                    </span>
+                                                    <span className="block text-[13px] leading-snug">{a.text}</span>
+                                                </td>
+                                                <td className="px-5 py-2 text-right align-top tabular-nums" title={[`Online ${euro(b.online)}`, `Offline ${euro(b.offline)}`, channelsTip].filter(Boolean).join('\n')}>
+                                                    <span className="block font-semibold">{euro(b.total)}</span>
+                                                    <span className="text-[12px] text-[#77746B]">{b.online > 0 ? `${euro(b.online)} on` : 'offline'}</span>
+                                                </td>
+                                                {RESULT_FIELDS.map((f) => (
+                                                    <td key={f} className="px-2 py-2 align-top">
+                                                        <NumberCell label={`${RESULT_LABEL[f]}: ${a.text}`} value={r[f] ?? null}
+                                                            placeholder={f === 'definitivo' && fromEvent != null ? String(Math.round(fromEvent)) : undefined}
+                                                            onCommit={(v) => onSave(a.id, f, v)} />
+                                                    </td>
+                                                ))}
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
+                        </div>
+                    </PaperSection>
+                    <p className="text-[12px] text-[#77746B]">I numeri si salvano quando esci dal campo. Il definitivo degli eventi, se non lo scrivi, viene dal budget definitivo dell&apos;evento diviso tra le sue attività.</p>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+/* ───────────── Eventi ───────────── */
+
+function Eventi({ plan, comp }: { plan: MarketingPlan; comp: PlanComputation }) {
+    const rowsOf = (id: string) => plan.activities.filter((a) => a.eventId === id);
+    const company = (id: string) => plan.companies.find((c) => c.id === id)?.name ?? id;
+    return (
+        <PaperSection title="Eventi sul territorio" description={`${euro(comp.eventsTotal)} in tutto: ogni azienda divide la sua parte tra i suoi eventi secondo la quota. La quota si cambia in Parametri.`} flush>
+            <div className="overflow-x-auto">
+                <table className={cn(paperTable.table, 'min-w-[900px]')}>
+                    <thead><tr>
+                        <th className={paperTable.th}>Evento</th>
+                        <th className={paperTable.th}>Quando</th>
+                        <th className={paperTable.th}>Chi partecipa</th>
+                        <th className={cn(paperTable.th, 'text-right')}>Presenze</th>
+                        <th className={cn(paperTable.th, 'text-right')}>Quota</th>
+                        <th className={cn(paperTable.th, 'text-right')}>Preventivo</th>
+                        <th className={cn(paperTable.th, 'text-right')}>Definitivo</th>
+                        <th className={cn(paperTable.th, 'text-right')}>Attività</th>
+                    </tr></thead>
+                    <tbody>
+                        {plan.events.map((e) => (
+                            <tr key={e.id} className={paperTable.tr}>
+                                <td className="px-5 py-2.5">
+                                    <span className="block font-semibold">{e.name}</span>
+                                    {e.source && <span className="block max-w-[420px] truncate text-[12px] text-[#77746B]" title={e.source}>{e.source}</span>}
+                                </td>
+                                <td className="px-5 py-2.5 text-[13px]">
+                                    <span className="block">{e.from ? rangeLabel(e.from, e.to) : 'data da trovare'}</span>
+                                    <Pill tone={/conferm/i.test(e.dateStatus) && !/da conf/i.test(e.dateStatus) ? 'green' : 'yellow'}>{e.dateStatus || 'da confermare'}</Pill>
+                                </td>
+                                <td className="px-5 py-2.5 text-[13px]">{company(e.company)}</td>
+                                <td className="px-5 py-2.5 text-right tabular-nums text-[13px]">{/^\d+$/.test(e.attendance) ? int(Number(e.attendance)) : e.attendance || '—'}</td>
+                                <td className="px-5 py-2.5 text-right tabular-nums text-[13px]">{pct(e.quota, 1)}</td>
+                                <td className="px-5 py-2.5 text-right tabular-nums font-semibold">{euro(comp.eventBudget[e.id])}</td>
+                                <td className="px-5 py-2.5 text-right tabular-nums">{euro(e.definitivo)}</td>
+                                <td className="px-5 py-2.5 text-right tabular-nums text-[13px]">{rowsOf(e.id).length}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+        </PaperSection>
+    );
+}
+
+/* ───────────── CSV ───────────── */
+
+function downloadCsv(plan: MarketingPlan, comp: PlanComputation, results: Record<string, ActivityResult>) {
+    const periods = new Map(plan.periods.map((p) => [p.id, p.label]));
+    const items = new Map(plan.items.map((i) => [i.id, i]));
+    const esc = (v: unknown) => { const s = v == null ? '' : String(v); return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+    const n2 = (v: number | null | undefined) => (typeof v === 'number' ? v.toFixed(2).replace('.', ',') : '');
+    const head = ['Modello', 'Categoria', 'Periodo', 'Dal', 'Al', 'Tipo', 'Attività', 'Budget online', 'Budget offline', 'Budget preventivo', 'Budget definitivo', 'Lead', 'Appuntamenti', 'di cui da offline', 'Vendite', ...CHANNELS.map((c) => c.label), ...plan.companies.map((c) => `Budget ${c.name}`)];
+    const lines = [head.map(esc).join(';')];
+    for (const a of plan.activities) {
+        const b = comp.activities[a.id];
+        const r = results[a.id] ?? {};
+        const it = items.get(a.itemId);
+        lines.push([it?.label, it?.category, a.period ? periods.get(a.period) : 'Da definire', a.from, a.to, a.type, a.text,
+            n2(b.online), n2(b.offline), n2(b.total), n2(rowDefinitivo(b, r)), r.lead, r.appuntamenti, r.daOffline, r.vendite,
+            ...CHANNELS.map((c) => n2(b.channels[c.id])), ...plan.companies.map((c) => n2(b.companies[c.id] ?? 0))].map(esc).join(';'));
+    }
+    const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `piano-marketing-${plan.year}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+}

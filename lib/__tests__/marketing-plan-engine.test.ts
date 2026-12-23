@@ -1,0 +1,122 @@
+import { computePlan, itemPercentages, roundThousands, serviceShare, totalsOf, unassigned } from '@/lib/marketing-plan/engine'
+import { sanitizePlan, sanitizeResult } from '@/lib/marketing-plan/sanitize'
+import type { MarketingPlan } from '@/lib/marketing-plan/types'
+
+/** Un piano piccolo, con numeri tondi: 2 aziende, 2 voci, 3 modelli, 2 mesi + 1 PUSH, 1 evento. */
+function plan(): MarketingPlan {
+  return {
+    year: 2027, title: 'Prova', benchmarkPct: null,
+    companies: [{ id: 'a', name: 'A', revenue: 6_000_000, pct: 0.01 }, { id: 'b', name: 'B', revenue: 4_000_000, pct: 0.01 }],
+    eventsShare: 0.2,
+    voci: [{ id: 'nuove', label: 'Nuove', online: 0.5, offline: 0.25 }, { id: 'service', label: 'Service', online: 0.125, offline: 0.125 }],
+    items: [
+      { id: 'x', label: 'X', voce: 'nuove', category: 'Nuove', pct: null, basePct: 0.6, channelGroup: 'g', companies: [], persona: [] },
+      { id: 'y', label: 'Y', voce: 'nuove', category: 'Nuove', pct: null, basePct: 0.4, channelGroup: 'g', companies: ['a'], persona: [] },
+      { id: 's', label: 'S', voce: 'service', category: 'Service', pct: null, basePct: 1, channelGroup: 'g', companies: [], persona: [] },
+    ],
+    periods: [
+      { id: 'm01', label: 'Gennaio', kind: 'month', month: 1, weight: 0.5 },
+      { id: 'm02', label: 'Febbraio', kind: 'month', month: 2, weight: 0.5 },
+      { id: 'push1', label: 'PUSH 1', kind: 'push', month: 2 },
+    ],
+    pushOnline: 0.2, pushOffline: 0.5,
+    channelGroups: [{ id: 'g', label: 'G', shares: { meta: 0.4, google: 0.6, tiktok: 0, linkedin: 0 } }],
+    serviceTypes: [{ id: 'tagliando', label: 'Tagliando' }, { id: 'altro', label: 'Altro', rest: true }],
+    serviceMix: { '1': { tagliando: 0.75 }, '2': { tagliando: 0.5 } },
+    presentationShare: 0.5,
+    events: [{ id: 'fiera', name: 'Fiera', from: null, to: null, company: 'b', quota: 1, definitivo: 2000, dateStatus: '', attendance: '', source: '' }],
+    activities: [
+      { id: 'x1', itemId: 'x', period: 'm01', from: null, to: null, type: 'mese', text: 'x gen' },
+      { id: 'x2', itemId: 'x', period: 'm02', from: null, to: null, type: 'mese', text: 'x feb', share: 'rest' },
+      { id: 'x3', itemId: 'x', period: 'm02', from: null, to: null, type: 'presentazione', text: 'x lancio', share: 'presentation' },
+      { id: 'x4', itemId: 'x', period: 'push1', from: null, to: null, type: 'push', text: 'x push' },
+      { id: 'y1', itemId: 'y', period: 'm01', from: null, to: null, type: 'mese', text: 'y gen' },
+      { id: 's1', itemId: 's', period: 'm01', from: null, to: null, type: 'servizio', serviceType: 'tagliando', text: 'tagliando gen' },
+      { id: 's2', itemId: 's', period: 'm01', from: null, to: null, type: 'servizio', serviceType: 'altro', text: 'altro gen' },
+      { id: 'e1', itemId: 'x', period: 'm02', from: null, to: null, type: 'evento', eventId: 'fiera', text: 'Fiera: x' },
+      { id: 'e2', itemId: 'y', period: 'm02', from: null, to: null, type: 'evento', eventId: 'fiera', text: 'Fiera: y' },
+      { id: 'z', itemId: 'x', period: null, from: null, to: null, type: 'presentazione', text: 'da definire' },
+    ],
+  }
+}
+
+describe('marketing plan engine', () => {
+  it('arrotonda alle migliaia come Excel', () => {
+    expect(roundThousands(160_402.8)).toBe(160_000)
+    expect(roundThousands(1500)).toBe(2000)
+  })
+
+  it('le percentuali scritte a mano tolgono spazio alle altre, riproporzionate', () => {
+    const p = plan()
+    expect(itemPercentages(p.items.filter((i) => i.voce === 'nuove'))).toEqual({ x: 0.6, y: 0.4 })
+    p.items[0].pct = 0.9
+    expect(itemPercentages(p.items.filter((i) => i.voce === 'nuove'))).toEqual({ x: 0.9, y: expect.closeTo(0.1, 10) })
+  })
+
+  it('il tipo «resto» del service prende quello che manca nel mese', () => {
+    expect(serviceShare(plan(), 1, 'altro')).toBeCloseTo(0.25)
+  })
+
+  it('budget: aziende, eventi, voci e modelli', () => {
+    const c = computePlan(plan())
+    expect(c.companyBudget).toEqual({ a: 60_000, b: 40_000 })
+    expect(c.total).toBe(100_000)
+    expect(c.eventsTotal).toBe(20_000)
+    expect(c.eventsByCompany.b).toBe(8_000)
+    expect(c.voci.nuove.online).toBe(40_000)
+    expect(c.items.x.online).toBeCloseTo(24_000)
+    // B vende solo X: la sua parte delle auto nuove (60.000 × 40%) va tutta su X
+    expect(c.items.x.companies.b).toBeCloseTo(24_000)
+    expect(c.items.y.companies.b).toBe(0)
+    expect(c.items.y.companies.a).toBeCloseTo(24_000)
+  })
+
+  it('attività: mesi, PUSH, presentazione, canali, service ed eventi', () => {
+    const c = computePlan(plan())
+    // gennaio: 24.000 online × (1-0,2) × 0,5 = 9.600, diviso 40/60 tra Meta e Google
+    expect(c.activities.x1.online).toBeCloseTo(9_600)
+    expect(c.activities.x1.channels.meta).toBeCloseTo(3_840)
+    expect(c.activities.x1.offline).toBeCloseTo(12_000 * 0.5 * 0.5)
+    // febbraio diviso a metà con la presentazione
+    expect(c.activities.x2.total).toBeCloseTo(c.activities.x3.total)
+    expect(c.activities.x2.total + c.activities.x3.total).toBeCloseTo(c.activities.x1.total)
+    // PUSH: 20% dell'online e 50% dell'offline (un solo PUSH)
+    expect(c.activities.x4.online).toBeCloseTo(24_000 * 0.2)
+    // service di gennaio: tagliando 75%, il resto 25%
+    expect(c.activities.s1.total / (c.activities.s1.total + c.activities.s2.total)).toBeCloseTo(0.75)
+    // evento di B diviso tra le sue due righe, tutto a B, con il definitivo in proporzione
+    expect(c.activities.e1.offline).toBeCloseTo(4_000)
+    expect(c.activities.e1.companies).toEqual({ b: 4_000 })
+    expect(c.activities.e1.definitivoFromEvent).toBeCloseTo(1_000)
+    // senza data: nessun budget
+    expect(c.activities.z.total).toBe(0)
+  })
+
+  it('segnala il budget che non finisce in nessuna riga', () => {
+    const p = plan()
+    const c = computePlan(p)
+    const u = unassigned(p, c)
+    // Y non ha febbraio né PUSH, il service non ha febbraio né PUSH
+    expect(u.map((x) => x.voce).sort()).toEqual(['nuove', 'service'])
+  })
+
+  it('somma budget e risultati, con il definitivo dall\'evento se non è scritto', () => {
+    const p = plan()
+    const c = computePlan(p)
+    const t = totalsOf(p.activities, c, { x1: { lead: 10, vendite: 2, definitivo: 5000 }, e1: { lead: 3 } })
+    expect(t.lead).toBe(13)
+    expect(t.vendite).toBe(2)
+    expect(t.definitivo).toBeCloseTo(5000 + 1000 + 1000)
+    expect(t.rows).toBe(p.activities.length)
+  })
+
+  it('pulisce piano e risultati', () => {
+    const p = sanitizePlan({ ...plan(), extra: 'no', activities: [...plan().activities, { id: 'bad id!', itemId: 'x', type: 'boh' }] })
+    expect((p as any).extra).toBeUndefined()
+    expect(p.activities.at(-1)).toMatchObject({ id: 'badid', type: 'mese', period: null })
+    expect(p.serviceMix['3']).toEqual({ tagliando: 0 })
+    expect(() => sanitizePlan({ year: 1990, companies: [{ id: 'a' }] })).toThrow()
+    expect(() => sanitizePlan({ ...plan(), activities: [plan().activities[0], plan().activities[0]] })).toThrow()
+    expect(sanitizeResult({ lead: 4.4, vendite: -1, definitivo: '', altro: 3 })).toEqual({ lead: 4, definitivo: null })
+  })
+})
