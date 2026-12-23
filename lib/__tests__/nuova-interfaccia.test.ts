@@ -107,7 +107,8 @@ describe('paginaNuovaPer', () => {
         expect(paginaNuovaPer('/clients')).toBe('/clienti');
         expect(paginaNuovaPer('/clients/abc')).toBe('/clienti/abc');
         expect(paginaNuovaPer('/clients/abc', '?vista=classica')).toBe('/clienti/abc');
-        expect(paginaNuovaPer('/clients/abc/editorial-plan')).toBeNull();
+        expect(paginaNuovaPer('/clients/abc/editorial-plan')).toBe('/contenuti?vista=mese&cliente=abc');
+        expect(paginaNuovaPer('/clients/abc/meta-ads')).toBeNull();
     });
     it("l'interruttore non c'è più: sempre acceso", async () => {
         const { switchOnFromStorage } = await import('@/lib/nuova-interfaccia');
