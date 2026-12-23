@@ -168,3 +168,67 @@ export function applyProposal(plan: MarketingPlan, proposal: Proposal, selected:
     }
     return next;
 }
+
+/* ───────────── Preventivo riga per riga di un modello ───────────── */
+
+export interface RowsProposal { itemId: string; budget: number; summary: string; rows: ProposalRow[]; warnings: string[] }
+
+/** Le righe del modello che si dividono il suo budget: tutte tranne gli eventi (che hanno il budget dell'evento). */
+export function budgetRows(plan: MarketingPlan, itemId: string) {
+    return plan.activities.filter((a) => a.itemId === itemId && a.type !== 'evento');
+}
+
+const TYPE_IT: Record<string, string> = { mese: 'attività del mese', push: 'PUSH (weekend di spinta)', mezzo: 'mezzo pagato dai PUSH', presentazione: 'presentazione nuovo modello', servizio: 'service' };
+
+export function buildRowsPrompt(plan: MarketingPlan, comp: PlanComputation, itemId: string, opts: { clientName: string; notes: string }): { system: string; prompt: string } {
+    const item = plan.items.find((i) => i.id === itemId);
+    const rows = budgetRows(plan, itemId);
+    const budget = rows.reduce((s, a) => s + (comp.activities[a.id]?.total ?? 0), 0);
+    const system = [
+        'Sei un consulente di marketing per concessionarie auto in Italia. Dividi il budget annuale di un modello tra le sue attività.',
+        'Metti più budget dove l\'attività rende di più per quel pubblico e in quel momento (lanci, PUSH, mesi forti), meno dove rende poco; anche zero se un\'attività non serve.',
+        'Le attività oggi a 0 € (per esempio presentazioni con data da definire) vanno valutate: se servono, dagli un budget.',
+        'Motivo breve e concreto per ogni riga (massimo 90 caratteri, italiano, senza gergo). Non inventare dati di vendita.',
+    ].join(' ');
+    const lines: string[] = [];
+    lines.push(`Concessionario: ${opts.clientName}. Modello: ${item?.label} (${item?.category}).`);
+    if (item?.persona.length) lines.push(`Buyer persona: ${item.persona.map((p) => `${p.label}: ${p.text}`).join('; ').slice(0, 600)}`);
+    lines.push(`Budget del modello da dividere: ${Math.round(budget)} € (eventi esclusi). La somma delle righe deve fare ${Math.round(budget)} €.`);
+    lines.push('', 'ATTIVITÀ (id · quando · tipo · cosa · preventivo di adesso):');
+    for (const a of rows) {
+        const p = a.period ? plan.periods.find((x) => x.id === a.period)?.label : 'data da definire';
+        const when = a.from ? `${a.from}${a.to && a.to !== a.from ? ` → ${a.to}` : ''}` : p;
+        const medium = a.medium ? ` (${plan.offlineMedia?.find((m) => m.id === a.medium)?.label ?? a.medium})` : '';
+        lines.push(`- id=${a.id} · ${when} · ${TYPE_IT[a.type] ?? a.type}${medium} · ${a.text} · adesso ${Math.round(comp.activities[a.id]?.total ?? 0)} €`);
+    }
+    const ev = plan.activities.filter((a) => a.itemId === itemId && a.type === 'evento').map((a) => a.text);
+    if (ev.length) lines.push('', `Eventi del modello (hanno un budget a parte, non vanno divisi): ${ev.join('; ')}.`);
+    if (opts.notes.trim()) lines.push('', `NOTE DELLO STAFF: ${opts.notes.trim().slice(0, 2000)}`);
+    lines.push('', 'Rispondi con un oggetto JSON: {"summary": "<2 frasi sulla logica>", "rows": [{"id": "<id attività>", "amount": <euro>, "reason": "<motivo>"}] per TUTTE le attività elencate, "warnings": ["<cosa va verificato, al massimo 3>"]}.');
+    return { system, prompt: lines.join('\n') };
+}
+
+/** Legge la proposta: solo righe del modello, euro ≥ 0, riproporzionati perché la somma sia il budget del modello. */
+export function normalizeRowsProposal(raw: any, plan: MarketingPlan, comp: PlanComputation, itemId: string): RowsProposal {
+    const rows = budgetRows(plan, itemId);
+    const budget = rows.reduce((s, a) => s + (comp.activities[a.id]?.total ?? 0), 0);
+    const known = rows.map((a) => ({ id: a.id, label: a.text }));
+    const byId = new Map<string, { amount: number; reason: string }>();
+    for (const r of rowsOf(raw?.rows ?? raw?.attivita ?? raw?.activities)) {
+        const id = resolveId(r?.id, known);
+        const n = typeof r?.amount === 'number' ? r.amount : typeof r?.amount === 'string' ? Number(r.amount.replace(/[€\s.]/g, '').replace(',', '.')) : typeof r?.euro === 'number' ? r.euro : NaN;
+        if (id && Number.isFinite(n) && n >= 0) byId.set(id, { amount: n, reason: reasonOf(r?.reason ?? r?.motivo) });
+    }
+    const vals = rows.map((a) => (byId.has(a.id) ? byId.get(a.id)!.amount : comp.activities[a.id]?.total ?? 0));
+    const sum = vals.reduce((s, x) => s + x, 0);
+    const k = sum > 0 ? budget / sum : 0;
+    return {
+        itemId, budget,
+        summary: typeof raw?.summary === 'string' ? raw.summary.trim().slice(0, 800) : '',
+        warnings: Array.isArray(raw?.warnings) ? raw.warnings.filter((w: unknown) => typeof w === 'string').map((w: string) => w.slice(0, 300)).slice(0, 5) : [],
+        rows: byId.size === 0 ? [] : rows.map((a, i) => ({
+            id: a.id, label: a.text, current: comp.activities[a.id]?.total ?? 0, proposed: Math.round(vals[i] * k),
+            reason: byId.get(a.id)?.reason || (byId.has(a.id) ? '' : 'Nessuna proposta: resta com\'è'),
+        })),
+    };
+}

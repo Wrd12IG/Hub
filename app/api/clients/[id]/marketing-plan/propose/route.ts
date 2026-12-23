@@ -12,7 +12,7 @@ import { askClaudeJson, isClaudeConfigured } from '@/lib/claude';
 import { loadMonthTotals } from '@/lib/dealer-kpi/firestore-store';
 import { computePlan } from '@/lib/marketing-plan/engine';
 import { sanitizePlan } from '@/lib/marketing-plan/sanitize';
-import { buildProposalPrompt, normalizeProposal, type LeadMonth, type Proposal, type ProposalFocus } from '@/lib/marketing-plan/ai';
+import { buildProposalPrompt, buildRowsPrompt, normalizeProposal, normalizeRowsProposal, type LeadMonth, type Proposal, type ProposalFocus } from '@/lib/marketing-plan/ai';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -26,8 +26,9 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
 
     const body = await request.json().catch(() => null);
     const year = Number(body?.year);
+    const rowsOfItem = typeof body?.itemId === 'string' ? body.itemId : null;
     const focus = (Array.isArray(body?.focus) ? body.focus : []).filter((f: unknown): f is ProposalFocus => f === 'items' || f === 'months');
-    if (!Number.isInteger(year) || focus.length === 0) return NextResponse.json({ error: 'Scegli cosa far proporre all\'AI' }, { status: 400 });
+    if (!Number.isInteger(year) || (focus.length === 0 && !rowsOfItem)) return NextResponse.json({ error: 'Scegli cosa far proporre all\'AI' }, { status: 400 });
     const notes = typeof body?.notes === 'string' ? body.notes.slice(0, 2000) : '';
 
     const client = adminDb.collection('clients').doc(params.id);
@@ -38,6 +39,24 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
     // Se la pagina ha parametri non ancora salvati, l'AI parte da quelli
     if (body?.plan) { try { plan = sanitizePlan(body.plan); } catch { /* resta quello salvato */ } }
     const comp = computePlan(plan);
+
+    // Preventivo riga per riga di un modello: { itemId, notes? }
+    if (rowsOfItem) {
+        if (!plan.items.some((i) => i.id === rowsOfItem)) return NextResponse.json({ error: 'Modello non trovato nel piano' }, { status: 404 });
+        const { system, prompt } = buildRowsPrompt(plan, comp, rowsOfItem, { clientName: clientSnap.data()?.name || 'Concessionario', notes });
+        try {
+            const raw = await askClaudeJson<any>({ system, prompt, maxTokens: 6000, timeoutMs: 55_000 });
+            const rows = normalizeRowsProposal(raw, plan, comp, rowsOfItem);
+            if (rows.rows.length === 0) {
+                console.error('[marketing-plan propose righe] risposta senza righe', JSON.stringify(raw && typeof raw === 'object' ? Object.keys(raw) : typeof raw));
+                return NextResponse.json({ error: 'L\'AI non ha restituito i preventivi: riprova.' }, { status: 502 });
+            }
+            return NextResponse.json({ rows });
+        } catch (e) {
+            console.error('[marketing-plan propose righe]', (e as Error)?.message);
+            return NextResponse.json({ error: 'La proposta non è arrivata in tempo: riprova.' }, { status: 502 });
+        }
+    }
 
     let leads: LeadMonth[] = [];
     try {

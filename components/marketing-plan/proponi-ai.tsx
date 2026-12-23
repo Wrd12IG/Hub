@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import { authFetch } from '@/lib/client-api-auth';
 import { PaperSection, paperBtn, paperTable } from '@/components/paper';
 import { cn } from '@/lib/utils';
-import { applyProposal, type Proposal, type ProposalFocus, type ProposalRow } from '@/lib/marketing-plan/ai';
+import { applyProposal, type Proposal, type ProposalFocus, type ProposalRow, type RowsProposal } from '@/lib/marketing-plan/ai';
 import type { MarketingPlan } from '@/lib/marketing-plan/types';
 import { pct } from './ui';
 
@@ -145,6 +145,86 @@ function Tabella({ title, rows, prefix, selected, toggle }: { title: string; row
                     })}
                 </tbody>
             </table>
+        </div>
+    );
+}
+
+/** «Proponi i preventivi con l'AI» di un modello: righe Ora → Proposta con il motivo, si applicano come preventivi scritti. */
+export function ProponiPreventivi({ clientId, plan, itemId, onApply, onClose }: {
+    clientId: string; plan: MarketingPlan; itemId: string; onApply: (values: Record<string, number>) => void; onClose: () => void;
+}) {
+    const [notes, setNotes] = React.useState('');
+    const [loading, setLoading] = React.useState(false);
+    const [res, setRes] = React.useState<RowsProposal | null>(null);
+    const [selected, setSelected] = React.useState<Set<string>>(new Set());
+    const ask = async () => {
+        setLoading(true);
+        setRes(null);
+        try {
+            const r = await authFetch(`/api/clients/${clientId}/marketing-plan/propose`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ year: plan.year, itemId, notes, plan }),
+            });
+            const body = await r.json().catch(() => ({}));
+            if (!r.ok) throw new Error(body?.error || `Errore ${r.status}`);
+            setRes(body.rows);
+            setSelected(new Set((body.rows as RowsProposal).rows.map((x) => x.id)));
+        } catch (e: any) { toast.error(e.message || 'Proposta non riuscita'); } finally { setLoading(false); }
+    };
+    const euro = (n: number) => `${Math.round(n).toLocaleString('it-IT')} €`;
+    return (
+        <div className="flex flex-col gap-3">
+            <div className="flex items-start justify-between gap-3">
+                <p className="text-[13px] text-[#5A5850]">L&apos;AI ridivide il budget del modello tra le sue attività (eventi esclusi), anche quelle oggi a 0 €. Il totale non cambia.</p>
+                <button type="button" className={paperBtn.icon} aria-label="Chiudi" onClick={onClose}><X className="h-4 w-4" /></button>
+            </div>
+            <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} maxLength={2000}
+                placeholder="Facoltativo: cosa deve sapere (es. spingere marzo, la presentazione si fa a giugno, niente radio…)"
+                className="rounded-[10px] border border-[#DEDAD0] bg-white px-3 py-2 text-[13px] focus:border-[#0F0F0D] focus:outline-none" />
+            <div>
+                <button type="button" className={paperBtn.primary} onClick={ask} disabled={loading}>
+                    {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}{loading ? 'Sto preparando i preventivi…' : res ? 'Chiedi di nuovo' : 'Proponi'}
+                </button>
+            </div>
+            {res && (
+                <div className="flex flex-col gap-3">
+                    {res.summary && <p className="text-sm">{res.summary}</p>}
+                    {res.warnings.length > 0 && <ul className="rounded-[10px] bg-[#FFF6D1] px-4 py-2 text-[13px]">{res.warnings.map((w) => <li key={w}>· {w}</li>)}</ul>}
+                    <div className="overflow-x-auto rounded-[12px] border border-[#ECE9E1]">
+                        <table className={cn(paperTable.table, 'min-w-[720px]')}>
+                            <thead><tr>
+                                <th className={cn(paperTable.th, 'w-10')}><span className="sr-only">Scegli</span></th>
+                                <th className={paperTable.th}>Attività</th>
+                                <th className={cn(paperTable.th, 'text-right')}>Ora</th>
+                                <th className={cn(paperTable.th, 'text-right')}>Proposta</th>
+                                <th className={paperTable.th}>Perché</th>
+                            </tr></thead>
+                            <tbody>
+                                {res.rows.map((r) => {
+                                    const d = r.proposed - r.current;
+                                    return (
+                                        <tr key={r.id} className={paperTable.tr}>
+                                            <td className="px-5 py-2"><input type="checkbox" aria-label={r.label} checked={selected.has(r.id)} onChange={() => setSelected((s) => { const n = new Set(s); if (n.has(r.id)) n.delete(r.id); else n.add(r.id); return n; })} className="h-4 w-4 accent-[#0F0F0D]" /></td>
+                                            <td className="px-5 py-2 text-[13px]">{r.label}</td>
+                                            <td className="px-5 py-2 text-right tabular-nums text-[13px] text-[#77746B]">{euro(r.current)}</td>
+                                            <td className="px-5 py-2 text-right tabular-nums text-[13px]"><span className="font-semibold">{euro(r.proposed)}</span>{Math.abs(d) >= 1 && <span className={cn('ml-1.5 text-[12px]', d > 0 ? 'text-[#1F8A5B]' : 'text-[#C4442A]')}>{d > 0 ? '+' : ''}{Math.round(d).toLocaleString('it-IT')}</span>}</td>
+                                            <td className="px-5 py-2 text-[13px] text-[#5A5850]">{r.reason}</td>
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <button type="button" className={paperBtn.primary} disabled={selected.size === 0}
+                            onClick={() => { onApply(Object.fromEntries(res.rows.filter((r) => selected.has(r.id)).map((r) => [r.id, r.proposed]))); toast.success('Preventivi applicati: le altre attività del modello si sono ricalcolate'); }}>
+                            Applica {selected.size} preventivi
+                        </button>
+                        <button type="button" className={paperBtn.secondary} onClick={() => setRes(null)}>Scarta</button>
+                        <span className="text-[12px] text-[#77746B]">Si salvano subito come preventivi scritti a mano (↺ su una riga la riporta al calcolo).</span>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

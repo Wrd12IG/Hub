@@ -78,3 +78,29 @@ export function ModelPhoto({ src, label, className }: { src?: string | null; lab
     return <span aria-hidden className={cn('flex items-center justify-center rounded-lg bg-[#F3F1EA] text-[13px] font-semibold text-[#77746B]', className)}>{initials}</span>;
 }
 
+
+/** Un testo che si salva quando esci dal campo (Invio salva; su più righe Invio va a capo, Ctrl/⌘+Invio salva). */
+export function TextCell({ value, onCommit, label, multiline, className, placeholder }: {
+    value: string; onCommit: (v: string) => void; label: string; multiline?: boolean; className?: string; placeholder?: string;
+}) {
+    const [text, setText] = React.useState(value);
+    React.useEffect(() => { setText(value); }, [value]);
+    const commit = () => { const t = text.trim(); if (t !== value) onCommit(t); };
+    const cls = cn('w-full rounded-lg border border-[#DEDAD0] bg-white px-2 py-1 text-[13px] text-[#0F0F0D] focus:border-[#0F0F0D] focus:outline-none', className);
+    if (multiline) {
+        return <textarea aria-label={label} value={text} rows={2} placeholder={placeholder} onChange={(e) => setText(e.target.value)} onBlur={commit}
+            onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) (e.target as HTMLTextAreaElement).blur(); }} className={cn(cls, 'resize-y leading-snug')} />;
+    }
+    return <input type="text" aria-label={label} value={text} placeholder={placeholder} onChange={(e) => setText(e.target.value)} onBlur={commit}
+        onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} className={cn(cls, 'h-8')} />;
+}
+
+/** Una data (vuota = nessuna data). */
+export function DateCell({ value, onCommit, label }: { value: string | null; onCommit: (v: string | null) => void; label: string }) {
+    return (
+        <input type="date" aria-label={label} value={value ?? ''} onChange={(e) => onCommit(e.target.value || null)}
+            className="h-8 w-full rounded-lg border border-[#DEDAD0] bg-white px-1.5 text-[12px] text-[#0F0F0D] focus:border-[#0F0F0D] focus:outline-none" />
+    );
+}
+
+export const selectCls = 'h-8 w-full rounded-lg border border-[#DEDAD0] bg-white px-1.5 text-[12px] text-[#0F0F0D] focus:border-[#0F0F0D] focus:outline-none';

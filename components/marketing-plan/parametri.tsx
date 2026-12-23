@@ -1,14 +1,14 @@
 'use client';
 
 import React from 'react';
-import { AlertTriangle, Loader2 } from 'lucide-react';
+import { AlertTriangle, Loader2, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { authFetch } from '@/lib/client-api-auth';
 import { PaperSection, paperBtn, paperTable } from '@/components/paper';
 import { cn } from '@/lib/utils';
 import { computePlan, serviceShare } from '@/lib/marketing-plan/engine';
 import { CHANNELS, type MarketingPlan } from '@/lib/marketing-plan/types';
-import { ModelPhoto, NumberCell, PctCell, euro, pct } from './ui';
+import { ModelPhoto, NumberCell, PctCell, TextCell, euro, pct } from './ui';
 import { ProponiAI } from './proponi-ai';
 import { uploadFilesAndGetAttachments } from '@/lib/actions';
 import { useLayoutData } from '@/app/(app)/layout-context';
@@ -86,7 +86,7 @@ export function ParametriPiano({ clientId, plan, version, onSaved }: { clientId:
                     <tbody>
                         {draft.companies.map((c, i) => (
                             <tr key={c.id} className={paperTable.tr}>
-                                <td className={cn(td, 'font-semibold')}>{c.name}</td>
+                                <td className="px-3 py-2"><TextCell label={`Nome dell'azienda ${i + 1}`} value={c.name} className="font-semibold" onCommit={(v) => edit((p) => { p.companies[i].name = v || p.companies[i].name; })} /></td>
                                 <td className="w-[170px] px-3 py-2"><NumberCell label={`Fatturato ${c.name}`} value={c.revenue} onCommit={(v) => edit((p) => { p.companies[i].revenue = v ?? 0; })} /></td>
                                 <td className="w-[130px] px-3 py-2"><PctCell label={`% sul fatturato ${c.name}`} value={c.pct} onChange={(v) => edit((p) => { p.companies[i].pct = v ?? 0; })} /></td>
                                 <td className={cn(tdr, 'font-semibold')}>{euro(comp.companyBudget[c.id])}</td>
@@ -151,7 +151,17 @@ export function ParametriPiano({ clientId, plan, version, onSaved }: { clientId:
                                                                 <span className="absolute inset-0 flex items-center justify-center rounded-md bg-[#0F0F0D]/60 text-[10px] font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100">{uploading === it.id ? '…' : 'Foto'}</span>
                                                                 <input type="file" accept="image/*" className="sr-only" aria-label={`Foto di ${it.label}`} onChange={(e) => { uploadPhoto(idx, e.target.files?.[0]); e.target.value = ''; }} />
                                                             </label>
-                                                            {it.label}
+                                                            <span className="flex min-w-[180px] flex-1 flex-col gap-1">
+                                                                <TextCell label={`Nome del modello: ${it.label}`} value={it.label} onCommit={(v) => edit((p) => { p.items[idx].label = v || p.items[idx].label; })} />
+                                                                <span className="flex items-center gap-2 text-[12px] text-[#77746B]">
+                                                                    <TextCell label={`Categoria di ${it.label}`} value={it.category} className="h-7 text-[12px]" onCommit={(v) => edit((p) => { p.items[idx].category = v || p.items[idx].category; })} />
+                                                                    <button type="button" className="shrink-0 text-[#C4442A] hover:underline" onClick={() => {
+                                                                        const n = draft.activities.filter((a) => a.itemId === it.id).length;
+                                                                        edit((p) => { p.items = p.items.filter((x) => x.id !== it.id); p.activities = p.activities.filter((a) => a.itemId !== it.id); });
+                                                                        toast(`${it.label} tolto${n ? ` con le sue ${n} attività` : ''}: premi «Annulla» in basso per tornare indietro`);
+                                                                    }}>Togli</button>
+                                                                </span>
+                                                            </span>
                                                         </span>
                                                     </td>
                                                     <td className={cn(tdr, 'text-[#77746B]')}>{pct(it.basePct, 2)}</td>
@@ -168,6 +178,16 @@ export function ParametriPiano({ clientId, plan, version, onSaved }: { clientId:
                                                 </tr>
                                             );
                                         })}
+                                        <tr className={paperTable.tr}>
+                                            <td colSpan={6 + draft.companies.length} className="px-5 py-2">
+                                                <button type="button" className={paperBtn.secondary} onClick={() => edit((p) => {
+                                                    const last = p.items.filter((i) => i.voce === v.id).at(-1);
+                                                    const at = last ? p.items.indexOf(last) + 1 : p.items.length;
+                                                    p.items.splice(at, 0, { id: `modello-${Date.now().toString(36)}`, label: 'Nuovo modello', voce: v.id, category: last?.category ?? v.label, pct: null, basePct: 0, channelGroup: last?.channelGroup ?? p.channelGroups[0]?.id ?? '', companies: last?.companies ? [...last.companies] : [], persona: [] });
+                                                })}><Plus className="h-4 w-4" />Aggiungi modello a {v.label}</button>
+                                                <span className="ml-3 text-[12px] text-[#77746B]">Poi dagli una % e, in «Attività e risultati», le sue attività.</span>
+                                            </td>
+                                        </tr>
                                     </React.Fragment>
                                 );
                             })}
