@@ -9,6 +9,9 @@ import { cn } from '@/lib/utils';
 import { computePlan, serviceShare } from '@/lib/marketing-plan/engine';
 import { CHANNELS, type MarketingPlan } from '@/lib/marketing-plan/types';
 import { ModelPhoto, NumberCell, PctCell, TextCell, euro, pct } from './ui';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Check, ChevronDown } from 'lucide-react';
+import type { ChannelGroup } from '@/lib/marketing-plan/types';
 import { ProponiAI } from './proponi-ai';
 import { uploadFilesAndGetAttachments } from '@/lib/actions';
 import { useLayoutData } from '@/app/(app)/layout-context';
@@ -168,10 +171,7 @@ export function ParametriPiano({ clientId, plan, version, onSaved }: { clientId:
                                                     <td className="w-[120px] px-3 py-2"><PctCell nullable label={`% scritta a mano ${it.label}`} placeholder="auto" value={it.pct} onChange={(x) => edit((p) => { p.items[idx].pct = x; })} /></td>
                                                     <td className={cn(tdr, typeof it.pct === 'number' && 'font-semibold')}>{pct(comp.items[it.id]?.pct, 2)}</td>
                                                     <td className="px-3 py-2">
-                                                        <select aria-label={`Canali ${it.label}`} value={it.channelGroup} onChange={(e) => { const g = e.target.value; edit((p) => { p.items[idx].channelGroup = g; }); }}
-                                                            className="h-8 max-w-[200px] rounded-lg border border-[#DEDAD0] bg-white px-2 text-[13px]">
-                                                            {draft.channelGroups.map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}
-                                                        </select>
+                                                        <ChannelPicker groups={draft.channelGroups} value={it.channelGroup} label={it.label} onChange={(g) => edit((p) => { p.items[idx].channelGroup = g; })} />
                                                     </td>
                                                     <td className={cn(tdr, 'font-semibold')}>{euro(comp.items[it.id]?.total)}</td>
                                                     {draft.companies.map((c) => <td key={c.id} className={cn(tdr, 'text-[#5A5850]')}>{euro(comp.items[it.id]?.companies[c.id] ?? 0)}</td>)}
@@ -403,5 +403,53 @@ export function ParametriPiano({ clientId, plan, version, onSaved }: { clientId:
                 </div>
             )}
         </div>
+    );
+}
+
+/** Colori dei canali, uguali ovunque nel piano. */
+const CHANNEL_COLOR: Record<string, string> = { meta: '#2F5DA8', google: '#1F8A5B', tiktok: '#0F0F0D', linkedin: '#0A66C2' };
+const CHANNEL_SHORT: Record<string, string> = { meta: 'Meta', google: 'Google', tiktok: 'TikTok', linkedin: 'LinkedIn' };
+
+/** I canali del gruppo come pillole colorate con la quota: «Meta 40% · Google 45% · TikTok 15%». */
+function ChannelChips({ g }: { g: ChannelGroup }) {
+    const on = CHANNELS.filter((c) => (g.shares[c.id] ?? 0) > 0);
+    return (
+        <span className="flex flex-wrap gap-1">
+            {on.map((c) => (
+                <span key={c.id} className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold text-white tabular-nums" style={{ background: CHANNEL_COLOR[c.id] }}>
+                    {CHANNEL_SHORT[c.id]} {Math.round((g.shares[c.id] ?? 0) * 100)}%
+                </span>
+            ))}
+        </span>
+    );
+}
+
+/** Sceglie su quali canali va l'online del modello: si vedono subito i canali e le quote, non solo il nome del gruppo. */
+function ChannelPicker({ groups, value, label, onChange }: { groups: ChannelGroup[]; value: string; label: string; onChange: (id: string) => void }) {
+    const [open, setOpen] = React.useState(false);
+    const cur = groups.find((g) => g.id === value);
+    return (
+        <Popover open={open} onOpenChange={setOpen}>
+            <PopoverTrigger asChild>
+                <button type="button" aria-label={`Canali di ${label}: ${cur?.label ?? 'nessuno'}`} className="flex w-full min-w-[220px] items-center gap-2 rounded-lg border border-[#DEDAD0] bg-white px-2.5 py-1.5 text-left hover:border-[#0F0F0D]">
+                    {cur ? <ChannelChips g={cur} /> : <span className="text-[13px] text-[#77746B]">Scegli i canali</span>}
+                    <ChevronDown className="ml-auto h-4 w-4 shrink-0 text-[#77746B]" />
+                </button>
+            </PopoverTrigger>
+            <PopoverContent align="start" className="w-[340px] p-1.5">
+                <p className="px-2 pb-1.5 pt-1 text-[12px] text-[#77746B]">Su quali canali va l&apos;online di {label}</p>
+                {groups.map((g) => (
+                    <button key={g.id} type="button" onClick={() => { onChange(g.id); setOpen(false); }}
+                        className={cn('flex w-full items-start gap-2 rounded-lg px-2 py-2 text-left hover:bg-[#FAF9F5]', g.id === value && 'bg-[#FFF6D1]')}>
+                        <Check className={cn('mt-0.5 h-4 w-4 shrink-0', g.id === value ? 'text-[#0F0F0D]' : 'text-transparent')} />
+                        <span className="flex min-w-0 flex-col gap-1">
+                            <span className="text-[13px] font-semibold">{g.label}</span>
+                            <ChannelChips g={g} />
+                        </span>
+                    </button>
+                ))}
+                <p className="px-2 pb-1 pt-1.5 text-[11px] text-[#77746B]">Le quote di ogni gruppo si cambiano nella sezione 5, Canali.</p>
+            </PopoverContent>
+        </Popover>
     );
 }
