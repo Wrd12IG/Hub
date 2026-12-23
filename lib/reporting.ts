@@ -78,6 +78,8 @@ export interface PlatformReport {
     series?: DailyPoint[];
     /** Andamento giornaliero con le metriche della piattaforma (una riga per giorno, chiavi del report). Opzionale come `series`. */
     daily?: MetricRow[];
+    /** Solo Meta Ads: le campagne del periodo con spesa e lead, dalla più costosa. Facoltativo come `daily`. */
+    campaigns?: { name: string; spend: number; leads: number; clicks: number; impressions: number }[];
 }
 
 // ⚠️ Every field id below must exist in that connector's Windsor catalogue.
@@ -462,7 +464,7 @@ export async function getClientMarketingReport(
         const campaignPrefix = platform === 'facebook' ? client.metaCampaignFilter : undefined;
         try {
             const dailyCfg = DAILY_MAPS[platform];
-            const [rows, previousRows, dailyRows, otherDaily] = await withTimeout(platform, Promise.all([
+            const [rows, previousRows, dailyRows, otherDaily, campaignRows] = await withTimeout(platform, Promise.all([
                 getData({
                     connector, accountId, fields: allFields, fresh, campaignPrefix,
                     ...(windows ? { dateFrom: windows.current.dateFrom, dateTo: windows.current.dateTo } : { datePreset }),
@@ -487,6 +489,13 @@ export async function getClientMarketingReport(
                         ...(windows ? { dateFrom: windows.current.dateFrom, dateTo: windows.current.dateTo } : { datePreset }),
                     }).catch((e) => { console.error(`[reporting] serie giornaliera ${platform} non disponibile:`, e.message); return [] as any[]; })
                     : Promise.resolve([] as any[]),
+                // Meta: una riga per campagna (spesa, lead, click). Facoltativa come le serie giornaliere.
+                platform === 'facebook'
+                    ? getData({
+                        connector, accountId, fresh, campaignPrefix, fields: ['campaign', 'spend', 'actions_lead', 'clicks', 'impressions', 'account_id'],
+                        ...(windows ? { dateFrom: windows.current.dateFrom, dateTo: windows.current.dateTo } : { datePreset }),
+                    }).catch((e) => { console.error('[reporting] campagne Meta non disponibili:', e.message); return [] as any[]; })
+                    : Promise.resolve([] as any[]),
             ]));
             return {
                 platform,
@@ -494,6 +503,7 @@ export async function getClientMarketingReport(
                 accountLabel: (rows[0]?.account_name as string) || undefined,
                 ...(dailyCfg && otherDaily.length > 0 ? { daily: metricRowsFromRows(otherDaily, dailyCfg.map) } : {}),
                 ...(dailyRows.length > 0 ? { series: dailyFromRows(dailyRows, { spend: 'spend', results: 'actions_lead', clicks: 'clicks', impressions: 'impressions' }) } : {}),
+                ...(campaignRows.length > 0 ? { campaigns: campaignsFromRows(campaignRows) } : {}),
                 // One aggregated row — see aggregateRows for why raw rows can't
                 // be read positionally.
                 rows: rows.length > 0 ? [withPageExtras(platform, derive(aggregateRows(rows)), otherDaily)] : [],
@@ -816,4 +826,18 @@ function mergeKlaviyo(campaigns: KlaviyoLike, flows: KlaviyoLike | null): Klaviy
     }));
 
     return results.flat();
+}
+
+/** Righe Windsor per campagna (anche più righe per la stessa) → una per campagna, dalla più costosa. Pura. */
+export function campaignsFromRows(rows: Record<string, unknown>[]): NonNullable<PlatformReport['campaigns']> {
+    const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : Number(v) || 0);
+    const by = new Map<string, { name: string; spend: number; leads: number; clicks: number; impressions: number }>();
+    for (const r of rows) {
+        const name = String(r.campaign ?? '').trim() || 'Senza nome';
+        const c = by.get(name) ?? { name, spend: 0, leads: 0, clicks: 0, impressions: 0 };
+        c.spend += n(r.spend); c.leads += n(r.actions_lead); c.clicks += n(r.clicks); c.impressions += n(r.impressions);
+        by.set(name, c);
+    }
+    return Array.from(by.values()).filter((c) => c.spend > 0 || c.leads > 0).sort((a, b) => b.spend - a.spend).slice(0, 20)
+        .map((c) => ({ ...c, spend: Math.round(c.spend * 100) / 100 }));
 }
