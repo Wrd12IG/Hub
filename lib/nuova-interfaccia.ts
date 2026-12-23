@@ -22,14 +22,15 @@ export function switchOnFromStorage(): boolean {
  * «vista=classica» nell'indirizzo le lascia aperte.
  */
 export function paginaNuovaPer(pathname: string, search = ''): string | null {
-    const q = new URLSearchParams(search);
-    if (q.get('vista') === 'classica') return null;
-    if (pathname === '/dashboard') return '/oggi';
-    // Elenco e scheda classici del cliente (dock, link vecchi, segnalibri): la nuova scheda. Le sottopagine
+    // Elenco e scheda classici del cliente (dock, link vecchi, segnalibri): sempre la nuova scheda,
+    // la classica non c'è più (dicembre 2026). Le sottopagine
     // (/clients/<id>/editorial-plan, /meta-ads…) restano dove sono; l'anteprima «Vedi come il cliente» non passa di qui.
     if (pathname === '/clients' || pathname === '/clients/') return '/clienti';
     const scheda = /^\/clients\/([^/]+)\/?$/.exec(pathname);
     if (scheda) return `/clienti/${scheda[1]}`;
+    const q = new URLSearchParams(search);
+    if (q.get('vista') === 'classica') return null;
+    if (pathname === '/dashboard') return '/oggi';
     // L'elenco e il Gantt classici non ci sono più nel menu: chi ci arriva (link vecchi, segnalibri) va alla Lavagna
     if (pathname === '/tasks') {
         const taskId = q.get('taskId');

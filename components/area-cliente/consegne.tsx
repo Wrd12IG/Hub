@@ -53,7 +53,7 @@ export function ConsegneCliente({ clientId, prova }: { clientId: string; prova?:
     const approvate = (items ?? []).filter((i) => i.status === 'approvata');
 
     return (
-        <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
+        <div className="flex w-full flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8 xl:px-8">
             <header className="flex flex-col gap-1.5">
                 <span className="text-[13px] text-[#77746B]">Consegne{prova ? ' · in prova, il cliente non la vede ancora' : ''}</span>
                 <h1 className="text-[30px] font-semibold leading-[1.15] tracking-[-0.8px]">

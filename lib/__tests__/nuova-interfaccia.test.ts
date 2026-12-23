@@ -106,7 +106,7 @@ describe('paginaNuovaPer', () => {
         expect(paginaNuovaPer('/focus/123')).toBeNull();
         expect(paginaNuovaPer('/clients')).toBe('/clienti');
         expect(paginaNuovaPer('/clients/abc')).toBe('/clienti/abc');
-        expect(paginaNuovaPer('/clients/abc', '?vista=classica')).toBeNull();
+        expect(paginaNuovaPer('/clients/abc', '?vista=classica')).toBe('/clienti/abc');
         expect(paginaNuovaPer('/clients/abc/editorial-plan')).toBeNull();
     });
     it("l'interruttore non c'è più: sempre acceso", async () => {

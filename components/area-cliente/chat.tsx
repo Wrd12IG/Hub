@@ -86,7 +86,7 @@ export function AreaClienteChat({ clientId }: { clientId: string }) {
     const io = currentUser?.id;
 
     return (
-        <div className="mx-auto flex w-full max-w-[1520px] flex-col gap-4 px-4 py-6 sm:px-8 sm:py-8 xl:px-12">
+        <div className="flex w-full flex-col gap-4 px-4 py-6 sm:px-6 sm:py-8 xl:px-8">
             <header className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-[#0F0F0D]">Chat con il team</h1>

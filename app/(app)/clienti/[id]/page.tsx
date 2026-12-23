@@ -164,7 +164,6 @@ export default function SchedaClientePage() {
                                 <Eye className="h-4 w-4" aria-hidden />Vedi come il cliente
                             </button>
                         )}
-                        <Link href={`/clients/${id}?vista=classica`} className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-[#DEDAD0] bg-white px-3.5 text-sm font-semibold hover:bg-[#FAF9F5]">Scheda classica</Link>
                         {client?.publicToken && <a href={`/share/client/${encodeURIComponent(client.publicToken)}`} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-[#DEDAD0] bg-white px-3.5 text-sm font-semibold hover:bg-[#FAF9F5]">Vedi come il cliente<ExternalLink className="h-3.5 w-3.5" /></a>}
                     </div>
                 </div>

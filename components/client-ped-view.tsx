@@ -97,7 +97,7 @@ export function ClientPedView({ clientId }: { clientId: string }) {
     if (!items) return <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
 
     return (
-        <div className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-8 sm:py-8">
+        <div className="w-full space-y-6 px-4 py-6 sm:px-6 sm:py-8 xl:px-8">
             <header>
                 <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-[#0F0F0D]">I tuoi contenuti</h1>
                 <p className="mt-1 text-sm text-[#5A5850]">I post e i video che il team prepara per te: approvali, oppure chiedi di modificarli.</p>
