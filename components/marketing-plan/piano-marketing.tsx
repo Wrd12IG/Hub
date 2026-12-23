@@ -8,7 +8,7 @@ import { PaperEmpty, PaperSection, StatRow, StatTile, paperBtn, paperTable } fro
 import { Segmented } from '@/components/filter-bar';
 import { cn } from '@/lib/utils';
 import { campaignBreakdown, computePlan, offlineBreakdown, rowDefinitivo, totalsOf, unassigned, type PlanComputation, type Totals } from '@/lib/marketing-plan/engine';
-import { CHANNELS, RESULT_FIELDS, RESULT_LABEL, type ActivityResult, type MarketingPlan, type PlanActivity, type PlanEvent, type ResultField } from '@/lib/marketing-plan/types';
+import { CHANNELS, RESULT_FIELDS, RESULT_LABEL, type ActivityResult, type MarketingPlan, type PlanActivity, type PlanEvent, type PlanPeriod, type ResultField } from '@/lib/marketing-plan/types';
 import { Bar, DateCell, ModelPhoto, NumberCell, PctCell, Pill, TextCell, euro, int, pct, rangeLabel, selectCls } from './ui';
 import { ProponiPreventivi } from './proponi-ai';
 import { ParametriPiano } from './parametri';
@@ -176,27 +176,44 @@ function Riepilogo({ plan, comp, results }: { plan: MarketingPlan; comp: PlanCom
     const ev = totalsOf(plan.activities.filter((a) => a.type === 'evento'), comp, results);
 
     const channelMax = Math.max(...CHANNELS.map((c) => all.channels[c.id]), all.offline);
-    const months = plan.periods.map((p) => {
-        const acts = plan.activities.filter((a) => a.period === p.id);
-        return { p, t: totalsOf(acts, comp, results) };
-    });
-    const monthMax = Math.max(...months.map((m) => m.t.total));
+    const months = plan.periods.map((p) => ({ p, t: totalsOf(plan.activities.filter((a) => a.period === p.id), comp, results) }));
+    const hasResults = all.lead > 0 || all.vendite > 0 || all.appuntamenti > 0 || all.definitivoRows > 0;
+    const total = comp.total || 1;
+
+    const vociParts = [
+        ...byVoce.map((v, i) => ({ label: v.label, value: v.t.total, color: VOCE_COLORS[i % VOCE_COLORS.length] })),
+        { label: 'Eventi sul territorio', value: ev.total, color: EVENT_COLOR },
+    ].filter((x) => x.value > 0);
+    const colorOf = new Map(vociParts.map((x) => [x.label, x.color]));
 
     return (
         <div className="flex flex-col gap-5">
-            <StatRow>
-                <StatTile label={`Budget ${plan.year}`} value={euro(comp.total)} sub={revenue > 0 ? `${pct(comp.total / revenue, 2)} del fatturato${plan.benchmarkPct ? ` · media concessionari ${pct(plan.benchmarkPct, 2)}` : ''}` : undefined} />
-                <StatTile label="Online" value={euro(all.online)} sub={pct(all.online / (comp.total || 1), 0)} />
-                <StatTile label="Offline" value={euro(all.offline)} sub={`di cui eventi ${euro(comp.eventsTotal)}`} />
-                <StatTile label="Speso (definitivo)" value={all.definitivoRows ? euro(all.definitivo) : '—'} sub={all.definitivoRows ? `${all.definitivoRows} attività compilate` : 'ancora nessuna attività compilata'} />
-            </StatRow>
-            <StatRow>
-                {plan.companies.map((c) => (
-                    <StatTile key={c.id} label={c.name} value={euro(comp.companyBudget[c.id])} sub={`${pct(c.pct, 2)} di ${euro(c.revenue)} di fatturato`} />
-                ))}
-                <StatTile label="Lead · appuntamenti" value={`${int(all.lead)} · ${int(all.appuntamenti)}`} sub={all.daOffline ? `${int(all.daOffline)} appuntamenti da offline` : 'da compilare nel piano'} />
-                <StatTile label="Vendite" value={int(all.vendite)} sub={cpl !== null ? `${euro(cpl)} per lead` : 'costo per lead quando ci sono i lead'} />
-            </StatRow>
+            <section className="grid grid-cols-1 gap-6 rounded-[18px] border border-[#DEDAD0] bg-white p-6 xl:grid-cols-[minmax(260px,1fr)_2fr]">
+                <div className="flex flex-col justify-between gap-4">
+                    <div>
+                        <p className="text-[13px] font-semibold text-[#77746B]">Budget marketing {plan.year}</p>
+                        <p className="mt-1 text-[44px] font-semibold leading-none tracking-[-1.5px] tabular-nums">{euro(comp.total)}</p>
+                        {revenue > 0 && <p className="mt-3 text-sm text-[#5A5850]">È lo <strong className="text-[#0F0F0D]">{pct(comp.total / revenue, 2)}</strong> del fatturato ({euro(revenue)}).</p>}
+                    </div>
+                    {revenue > 0 && plan.benchmarkPct ? <Benchmark value={comp.total / revenue} benchmark={plan.benchmarkPct} /> : null}
+                </div>
+                <div className="flex flex-col gap-5">
+                    <Composizione title="Per cosa" parts={vociParts} total={total} />
+                    <Composizione title="Online o offline" parts={[{ label: 'Online', value: all.online, color: '#0F0F0D' }, { label: 'Offline', value: all.offline, color: '#F5C400', note: comp.eventsTotal ? `eventi ${euro(comp.eventsTotal)}` : undefined }]} total={total} />
+                    {plan.companies.length > 1 && <Composizione title="Per azienda" parts={plan.companies.map((c, i) => ({ label: c.name, value: comp.companyBudget[c.id] ?? 0, color: COMPANY_COLORS[i % COMPANY_COLORS.length] }))} total={total} />}
+                </div>
+            </section>
+
+            {hasResults ? (
+                <StatRow>
+                    <StatTile label="Speso (definitivo)" value={all.definitivoRows ? euro(all.definitivo) : '—'} sub={all.definitivoRows ? `${all.definitivoRows} attività compilate · ${pct(all.definitivo / total, 0)} del budget` : 'nessun definitivo ancora'} />
+                    <StatTile label="Lead" value={int(all.lead)} sub={cpl !== null ? `${euro(cpl)} per lead` : undefined} />
+                    <StatTile label="Appuntamenti" value={int(all.appuntamenti)} sub={all.daOffline ? `${int(all.daOffline)} da offline` : undefined} />
+                    <StatTile label="Vendite" value={int(all.vendite)} sub={all.lead > 0 ? `${pct(all.vendite / all.lead, 0)} dei lead` : undefined} />
+                </StatRow>
+            ) : (
+                <p className="rounded-[14px] border border-dashed border-[#DEDAD0] px-4 py-3 text-[13px] text-[#5A5850]">Speso, lead, appuntamenti e vendite compaiono qui appena si compilano le righe in «Attività e risultati».</p>
+            )}
 
             {warnings.length > 0 && (
                 <div className="flex flex-col gap-1 rounded-[14px] border border-[#FFD21F] bg-[#FFF6D1] px-4 py-3 text-[13px] text-[#0F0F0D]">
@@ -204,72 +221,122 @@ function Riepilogo({ plan, comp, results }: { plan: MarketingPlan; comp: PlanCom
                 </div>
             )}
 
-            <PaperSection title="Dove va il budget" description="Preventivo per voce e per azienda, con i risultati compilati" flush>
+            <PaperSection title="Dove va il budget" description="Ogni voce con la sua quota dell'anno, online e offline, e quanto tocca a ogni azienda" flush>
                 <div className="overflow-x-auto">
-                    <table className={paperTable.table}>
+                    <table className={cn(paperTable.table, 'min-w-[760px]')}>
                         <thead><tr>
                             <th className={paperTable.th}>Voce</th>
+                            <th className={cn(paperTable.th, 'w-[22%]')}>Quota</th>
+                            <th className={cn(paperTable.th, 'text-right')}>Totale</th>
                             <th className={cn(paperTable.th, 'text-right')}>Online</th>
                             <th className={cn(paperTable.th, 'text-right')}>Offline</th>
-                            <th className={cn(paperTable.th, 'text-right')}>Totale</th>
-                            {plan.companies.map((c) => <th key={c.id} className={cn(paperTable.th, 'text-right')}>{c.name}</th>)}
-                            <th className={cn(paperTable.th, 'text-right')}>Lead</th>
-                            <th className={cn(paperTable.th, 'text-right')}>Vendite</th>
+                            {plan.companies.length > 1 && plan.companies.map((c) => <th key={c.id} className={cn(paperTable.th, 'text-right')}>{c.name}</th>)}
+                            {hasResults && <th className={cn(paperTable.th, 'text-right')}>Lead</th>}
+                            {hasResults && <th className={cn(paperTable.th, 'text-right')}>Vendite</th>}
                         </tr></thead>
                         <tbody>
                             {byVoce.map((v) => (
                                 <React.Fragment key={v.label}>
-                                    <TotRow label={v.label} t={v.t} plan={plan} strong />
-                                    {v.cats.map((c) => <TotRow key={c.label} label={c.label} t={c.t} plan={plan} sub />)}
+                                    <TotRow label={v.label} t={v.t} plan={plan} total={total} color={colorOf.get(v.label)} strong results={hasResults} />
+                                    {v.cats.map((c) => <TotRow key={c.label} label={c.label} t={c.t} plan={plan} total={total} color={colorOf.get(v.label)} sub results={hasResults} />)}
                                 </React.Fragment>
                             ))}
-                            <TotRow label="Eventi sul territorio" t={ev} plan={plan} strong />
-                            <TotRow label="Totale" t={all} plan={plan} strong total />
+                            <TotRow label="Eventi sul territorio" t={ev} plan={plan} total={total} color={EVENT_COLOR} strong results={hasResults} />
+                            <TotRow label="Totale" t={all} plan={plan} total={total} strong isTotal results={hasResults} />
                         </tbody>
                     </table>
                 </div>
             </PaperSection>
 
+            <MesePerMese months={months} hasResults={hasResults} />
+
             <Modelli plan={plan} comp={comp} results={results} />
 
-            <div className="grid grid-cols-1 gap-5 xl:grid-cols-[2fr_3fr]">
-                <PaperSection title="Per canale" description="L'online diviso secondo i gruppi di modelli">
-                    <div className="flex flex-col gap-3">
-                        {[...CHANNELS.map((c) => ({ label: c.label, v: all.channels[c.id] })), { label: 'Offline (eventi compresi)', v: all.offline }].map((r) => (
-                            <div key={r.label} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-sm">
-                                <span>{r.label}</span><span className="tabular-nums font-semibold">{euro(r.v)}</span>
-                                <span className="col-span-2"><Bar value={r.v} max={channelMax} /></span>
-                            </div>
-                        ))}
-                    </div>
-                </PaperSection>
-                <PaperSection title="Mese per mese" description="I PUSH sono i weekend di spinta: prendono una quota fissa dell'anno" flush>
-                    <div className="overflow-x-auto">
-                        <table className={paperTable.table}>
-                            <thead><tr>
-                                <th className={paperTable.th}>Periodo</th>
-                                <th className={cn(paperTable.th, 'w-[30%]')}><span className="sr-only">Peso</span></th>
-                                <th className={cn(paperTable.th, 'text-right')}>Budget</th>
-                                <th className={cn(paperTable.th, 'text-right')}>Lead</th>
-                                <th className={cn(paperTable.th, 'text-right')}>Vendite</th>
-                            </tr></thead>
-                            <tbody>
-                                {months.map(({ p, t }) => (
-                                    <tr key={p.id} className={cn(paperTable.tr, p.kind === 'push' && 'bg-[#FFFBEA]')}>
-                                        <td className="px-5 py-2">{p.kind === 'push' ? <Pill tone="yellow">{p.label}</Pill> : p.label}</td>
-                                        <td className="px-5 py-2"><Bar value={t.total} max={monthMax} /></td>
-                                        <td className="px-5 py-2 text-right tabular-nums">{euro(t.total)}</td>
-                                        <td className="px-5 py-2 text-right tabular-nums">{t.lead ? int(t.lead) : '—'}</td>
-                                        <td className="px-5 py-2 text-right tabular-nums">{t.vendite ? int(t.vendite) : '—'}</td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                </PaperSection>
-            </div>
+            <PaperSection title="Online per canale" description="Come si divide l'online tra le piattaforme, con l'offline per confronto">
+                <div className="grid grid-cols-1 gap-x-8 gap-y-3 md:grid-cols-2">
+                    {[...CHANNELS.map((c) => ({ label: c.label, v: all.channels[c.id] })), { label: 'Offline (eventi compresi)', v: all.offline }].filter((r) => r.v > 0).map((r) => (
+                        <div key={r.label} className="grid grid-cols-[1fr_auto_auto] items-center gap-x-3 gap-y-1 text-sm">
+                            <span>{r.label}</span><span className="tabular-nums font-semibold">{euro(r.v)}</span><span className="w-10 text-right text-[12px] tabular-nums text-[#77746B]">{pct(r.v / total, 0)}</span>
+                            <span className="col-span-3"><Bar value={r.v} max={channelMax} /></span>
+                        </div>
+                    ))}
+                </div>
+            </PaperSection>
             <Divisioni plan={plan} comp={comp} />
         </div>
+    );
+}
+
+const VOCE_COLORS = ['#0F0F0D', '#F5C400', '#2F5DA8', '#8A6A00', '#C4442A'];
+const EVENT_COLOR = '#1F8A5B';
+const COMPANY_COLORS = ['#0F0F0D', '#B8B5AC', '#2F5DA8', '#F5C400'];
+
+/** Una barra divisa in parti colorate, con la legenda sotto: importo e quota di ogni parte. */
+function Composizione({ title, parts, total }: { title: string; parts: { label: string; value: number; color: string; note?: string }[]; total: number }) {
+    return (
+        <div className="flex flex-col gap-2">
+            <p className="text-[13px] font-semibold text-[#77746B]">{title}</p>
+            <div className="flex h-3.5 w-full gap-[2px] overflow-hidden rounded-full bg-[#ECE9E1]" role="img" aria-label={parts.map((p) => `${p.label} ${pct(p.value / total, 0)}`).join(', ')}>
+                {parts.map((p) => <span key={p.label} className="h-full first:rounded-l-full last:rounded-r-full" style={{ width: `${(p.value / total) * 100}%`, background: p.color }} title={`${p.label}: ${euro(p.value)}`} />)}
+            </div>
+            <div className="flex flex-wrap gap-x-6 gap-y-1.5">
+                {parts.map((p) => (
+                    <p key={p.label} className="flex items-baseline gap-2 text-[13px]">
+                        <span aria-hidden className="h-2.5 w-2.5 shrink-0 translate-y-[1px] rounded-full" style={{ background: p.color }} />
+                        <span className="text-[#5A5850]">{p.label}</span>
+                        <span className="font-semibold tabular-nums">{euro(p.value)}</span>
+                        <span className="text-[12px] tabular-nums text-[#77746B]">{pct(p.value / total, 0)}{p.note ? ` · ${p.note}` : ''}</span>
+                    </p>
+                ))}
+            </div>
+        </div>
+    );
+}
+
+/** Quanto pesa il budget sul fatturato rispetto alla media dei concessionari. */
+function Benchmark({ value, benchmark }: { value: number; benchmark: number }) {
+    const max = Math.max(value, benchmark) * 1.15;
+    const ratio = value / benchmark;
+    return (
+        <div className="flex flex-col gap-2 rounded-[12px] bg-[#FAF9F5] p-3">
+            <p className="text-[13px] text-[#5A5850]">
+                {Math.abs(ratio - 1) < 0.05 ? 'In linea con la media dei concessionari' : ratio < 1 ? `Sotto la media dei concessionari (${pct(benchmark, 2)})` : `Sopra la media dei concessionari (${pct(benchmark, 2)})`}
+            </p>
+            <div className="relative h-2 w-full rounded-full bg-[#ECE9E1]">
+                <span className="absolute inset-y-0 left-0 rounded-full bg-[#0F0F0D]" style={{ width: `${(value / max) * 100}%` }} />
+                <span className="absolute -top-1 h-4 w-[2px] bg-[#C4442A]" style={{ left: `${(benchmark / max) * 100}%` }} title={`Media ${pct(benchmark, 2)}`} />
+            </div>
+            <p className="flex justify-between text-[12px] tabular-nums text-[#77746B]"><span>Noi {pct(value, 2)}</span><span className="text-[#C4442A]">Media {pct(benchmark, 2)}</span></p>
+        </div>
+    );
+}
+
+const kEuro = (n: number) => (n >= 10000 ? `${Math.round(n / 1000)}k` : n >= 1000 ? `${(n / 1000).toFixed(1).replace('.', ',')}k` : `${Math.round(n)}`);
+
+/** Il budget periodo per periodo, a colonne: online scuro, offline giallo; i PUSH evidenziati. */
+function MesePerMese({ months, hasResults }: { months: { p: PlanPeriod; t: Totals }[]; hasResults: boolean }) {
+    const max = Math.max(1, ...months.map((m) => m.t.total));
+    return (
+        <PaperSection title="Mese per mese" description="Online scuro, offline giallo. I PUSH (in giallo chiaro) sono i weekend di spinta con una quota fissa dell'anno">
+            <div className="overflow-x-auto">
+                <div className="flex min-w-[720px] items-end gap-1.5">
+                    {months.map(({ p, t }) => {
+                        const push = p.kind === 'push';
+                        return (
+                            <div key={p.id} className={cn('flex flex-1 flex-col items-center gap-1.5 rounded-[10px] px-0.5 pb-1.5 pt-2', push && 'bg-[#FFFBEA]')} title={`${p.label}: ${euro(t.total)} (online ${euro(t.online)}, offline ${euro(t.offline)})`}>
+                                <span className="text-[11px] font-semibold tabular-nums">{kEuro(t.total)}</span>
+                                <div className="flex h-40 w-full max-w-[34px] flex-col justify-end overflow-hidden rounded-t-[6px]">
+                                    <span className="w-full bg-[#F5C400]" style={{ height: `${(t.offline / max) * 100}%` }} />
+                                    <span className="w-full bg-[#0F0F0D]" style={{ height: `${(t.online / max) * 100}%` }} />
+                                </div>
+                                <span className={cn('whitespace-nowrap text-[11px]', push ? 'font-semibold text-[#8A6A00]' : 'text-[#5A5850]')}>{push ? p.label : p.label.slice(0, 3)}</span>
+                                {hasResults && <span className="text-[10px] tabular-nums text-[#77746B]">{t.lead ? `${int(t.lead)} lead` : '—'}</span>}
+                            </div>
+                        );
+                    })}
+                </div>
+            </div>
+        </PaperSection>
     );
 }
 
@@ -379,16 +446,30 @@ function Modelli({ plan, comp, results }: { plan: MarketingPlan; comp: PlanCompu
     );
 }
 
-function TotRow({ label, t, plan, strong, sub, total }: { label: string; t: Totals; plan: MarketingPlan; strong?: boolean; sub?: boolean; total?: boolean }) {
+function TotRow({ label, t, plan, strong, sub, isTotal, total, color, results }: { label: string; t: Totals; plan: MarketingPlan; strong?: boolean; sub?: boolean; isTotal?: boolean; total: number; color?: string; results: boolean }) {
+    const share = t.total / (total || 1);
     return (
-        <tr className={cn(paperTable.tr, total && 'border-t-2 border-[#DEDAD0] bg-[#FAF9F5]')}>
-            <td className={cn('px-5 py-2.5', strong && 'font-semibold', sub && 'pl-9 text-[#5A5850]')}>{label}</td>
-            <td className="px-5 py-2.5 text-right tabular-nums">{euro(t.online)}</td>
-            <td className="px-5 py-2.5 text-right tabular-nums">{euro(t.offline)}</td>
+        <tr className={cn(paperTable.tr, isTotal && 'border-t-2 border-[#DEDAD0] bg-[#FAF9F5]')}>
+            <td className={cn('px-5 py-2.5', strong && 'font-semibold', sub && 'pl-11 font-normal text-[#5A5850]')}>
+                <span className="flex items-center gap-2.5">
+                    {color && !sub && <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: color }} />}
+                    {label}
+                </span>
+            </td>
+            <td className="px-5 py-2.5">
+                {!isTotal && (
+                    <span className="flex items-center gap-2">
+                        <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#ECE9E1]"><span className="block h-full rounded-full" style={{ width: `${share * 100}%`, background: color ?? '#0F0F0D', opacity: sub ? 0.45 : 1 }} /></span>
+                        <span className="w-9 text-right text-[12px] tabular-nums text-[#77746B]">{pct(share, 0)}</span>
+                    </span>
+                )}
+            </td>
             <td className={cn('px-5 py-2.5 text-right tabular-nums', strong && 'font-semibold')}>{euro(t.total)}</td>
-            {plan.companies.map((c) => <td key={c.id} className="px-5 py-2.5 text-right tabular-nums text-[#5A5850]">{euro(t.companies[c.id] ?? 0)}</td>)}
-            <td className="px-5 py-2.5 text-right tabular-nums">{t.lead ? int(t.lead) : '—'}</td>
-            <td className="px-5 py-2.5 text-right tabular-nums">{t.vendite ? int(t.vendite) : '—'}</td>
+            <td className="px-5 py-2.5 text-right tabular-nums text-[#5A5850]">{t.online ? euro(t.online) : '—'}</td>
+            <td className="px-5 py-2.5 text-right tabular-nums text-[#5A5850]">{t.offline ? euro(t.offline) : '—'}</td>
+            {plan.companies.length > 1 && plan.companies.map((c) => <td key={c.id} className="px-5 py-2.5 text-right tabular-nums text-[#5A5850]">{t.companies[c.id] ? euro(t.companies[c.id]) : '—'}</td>)}
+            {results && <td className="px-5 py-2.5 text-right tabular-nums">{t.lead ? int(t.lead) : '—'}</td>}
+            {results && <td className="px-5 py-2.5 text-right tabular-nums">{t.vendite ? int(t.vendite) : '—'}</td>}
         </tr>
     );
 }
