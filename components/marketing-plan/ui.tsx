@@ -69,3 +69,12 @@ export function Bar({ value, max }: { value: number; max: number }) {
     const w = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
     return <span className="block h-1.5 w-full overflow-hidden rounded-full bg-[#ECE9E1]"><span className="block h-full rounded-full bg-[#0F0F0D]" style={{ width: `${w}%` }} /></span>;
 }
+
+/** La foto del modello (dal foglio o caricata), o un riquadro con le iniziali. */
+export function ModelPhoto({ src, label, className }: { src?: string | null; label: string; className?: string }) {
+    // eslint-disable-next-line @next/next/no-img-element -- foto piccole, già ottimizzate (webp) o da Firebase Storage
+    if (src) return <img src={src} alt={label} loading="lazy" className={cn('object-contain', className)} />;
+    const initials = label.replace(/^(Toyota|Lexus|Service:|Usato:)\s*/i, '').split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+    return <span aria-hidden className={cn('flex items-center justify-center rounded-lg bg-[#F3F1EA] text-[13px] font-semibold text-[#77746B]', className)}>{initials}</span>;
+}
+

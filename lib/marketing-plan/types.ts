@@ -61,6 +61,8 @@ export interface PlanItem {
     companies: string[];
     /** Chi è il cliente tipo: righe «etichetta: testo». */
     persona: PersonaField[];
+    /** Foto del modello: file dell'Hub (/piani-marketing/…) o caricata su Firebase Storage. */
+    image?: string | null;
 }
 
 export interface PlanPeriod {

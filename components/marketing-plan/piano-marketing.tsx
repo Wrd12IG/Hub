@@ -9,7 +9,7 @@ import { Segmented } from '@/components/filter-bar';
 import { cn } from '@/lib/utils';
 import { campaignBreakdown, computePlan, offlineBreakdown, rowDefinitivo, totalsOf, unassigned, type PlanComputation, type Totals } from '@/lib/marketing-plan/engine';
 import { CHANNELS, RESULT_FIELDS, RESULT_LABEL, type ActivityResult, type MarketingPlan, type PlanActivity, type ResultField } from '@/lib/marketing-plan/types';
-import { Bar, NumberCell, Pill, euro, int, pct, rangeLabel } from './ui';
+import { Bar, ModelPhoto, NumberCell, Pill, euro, int, pct, rangeLabel } from './ui';
 import { ParametriPiano } from './parametri';
 
 /*
@@ -193,6 +193,8 @@ function Riepilogo({ plan, comp, results }: { plan: MarketingPlan; comp: PlanCom
                 </div>
             </PaperSection>
 
+            <Modelli plan={plan} comp={comp} results={results} />
+
             <div className="grid grid-cols-1 gap-5 xl:grid-cols-[2fr_3fr]">
                 <PaperSection title="Per canale" description="L'online diviso secondo i gruppi di modelli">
                     <div className="flex flex-col gap-3">
@@ -305,6 +307,41 @@ function Divisioni({ plan, comp }: { plan: MarketingPlan; comp: PlanComputation 
     );
 }
 
+/** I modelli con la foto e il loro budget dell'anno, per categoria. */
+function Modelli({ plan, comp, results }: { plan: MarketingPlan; comp: PlanComputation; results: Record<string, ActivityResult> }) {
+    const cats = Array.from(new Set(plan.items.map((i) => i.category)));
+    const tot = (id: string) => totalsOf(plan.activities.filter((a) => a.itemId === id), comp, results);
+    const all = plan.items.map((i) => ({ i, t: tot(i.id) }));
+    const max = Math.max(1, ...all.map((x) => x.t.total));
+    return (
+        <PaperSection title="Modelli" description="Budget dell'anno di ogni modello, eventi compresi">
+            <div className="flex flex-col gap-5">
+                {cats.map((c) => (
+                    <div key={c} className="flex flex-col gap-2">
+                        <h3 className="text-[13px] font-semibold text-[#77746B]">{c}</h3>
+                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6">
+                            {all.filter((x) => x.i.category === c).sort((a, b) => b.t.total - a.t.total).map(({ i, t }) => (
+                                <div key={i.id} className="flex flex-col gap-2 rounded-[12px] border border-[#ECE9E1] p-3">
+                                    <ModelPhoto src={i.image} label={i.label} className="h-20 w-full" />
+                                    <div className="min-w-0">
+                                        <p className="truncate text-[13px] font-semibold" title={i.label}>{i.label.replace(/^(Toyota|Lexus) /, '')}</p>
+                                        <p className="flex items-baseline justify-between gap-2 tabular-nums">
+                                            <span className="text-[15px] font-semibold">{euro(t.total)}</span>
+                                            <span className="text-[12px] text-[#77746B]">{pct(comp.items[i.id]?.pct, 1)}</span>
+                                        </p>
+                                    </div>
+                                    <Bar value={t.total} max={max} />
+                                    {(t.lead > 0 || t.vendite > 0) && <p className="text-[12px] text-[#5A5850]">{int(t.lead)} lead · {int(t.vendite)} vendite</p>}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                ))}
+            </div>
+        </PaperSection>
+    );
+}
+
 function TotRow({ label, t, plan, strong, sub, total }: { label: string; t: Totals; plan: MarketingPlan; strong?: boolean; sub?: boolean; total?: boolean }) {
     return (
         <tr className={cn(paperTable.tr, total && 'border-t-2 border-[#DEDAD0] bg-[#FAF9F5]')}>
@@ -330,26 +367,48 @@ function useOrder(plan: MarketingPlan) {
     }, [plan]);
 }
 
-function TypePill({ a, plan }: { a: PlanActivity; plan: MarketingPlan }) {
-    if (a.type === 'push') return <Pill tone="yellow">PUSH</Pill>;
-    if (a.type === 'evento') return <Pill tone="green">Evento</Pill>;
-    if (a.type === 'presentazione') return <Pill tone="dark">Nuovo modello</Pill>;
-    if (a.type === 'servizio') return <Pill>{plan.serviceTypes.find((s) => s.id === a.serviceType)?.label ?? 'Service'}</Pill>;
-    if (a.type === 'mezzo') return <Pill tone="yellow">{plan.offlineMedia?.find((m) => m.id === a.medium)?.label ?? 'Mezzo'} · dai PUSH</Pill>;
-    return null;
+
+const TYPE_TONE: Record<string, { label: string; cls: string }> = {
+    mese: { label: 'Attività del mese', cls: 'bg-[#F3F1EA] text-[#5A5850]' },
+    push: { label: 'PUSH', cls: 'bg-[#FFD21F] text-[#0F0F0D]' },
+    mezzo: { label: 'Mezzo dai PUSH', cls: 'bg-[#FFF6D1] text-[#8A6A00]' },
+    evento: { label: 'Evento', cls: 'bg-[#E3F3EA] text-[#1F8A5B]' },
+    servizio: { label: 'Service', cls: 'bg-[#EAF0FB] text-[#2F5DA8]' },
+    presentazione: { label: 'Nuovo modello', cls: 'bg-[#0F0F0D] text-white' },
+};
+
+function typeLabel(a: PlanActivity, plan: MarketingPlan): string {
+    if (a.type === 'servizio') return plan.serviceTypes.find((x) => x.id === a.serviceType)?.label ?? 'Service';
+    if (a.type === 'mezzo') return plan.offlineMedia?.find((m) => m.id === a.medium)?.label ?? 'Mezzo';
+    return TYPE_TONE[a.type]?.label ?? a.type;
+}
+
+/** Barra online (scuro) / offline (giallo) di una riga. */
+function SplitBar({ online, offline, max }: { online: number; offline: number; max: number }) {
+    const w = (v: number) => (max > 0 ? `${Math.max(0, (v / max) * 100)}%` : '0%');
+    return (
+        <span className="flex h-1.5 w-full overflow-hidden rounded-full bg-[#ECE9E1]" aria-hidden>
+            <span className="h-full bg-[#0F0F0D]" style={{ width: w(online) }} />
+            <span className="h-full bg-[#F5C400]" style={{ width: w(offline) }} />
+        </span>
+    );
 }
 
 function Piano({ plan, comp, results, onSave }: { plan: MarketingPlan; comp: PlanComputation; results: Record<string, ActivityResult>; onSave: (id: string, f: ResultField, v: number | null) => void }) {
     const [mode, setMode] = React.useState<'modello' | 'mese'>('modello');
     const [itemId, setItemId] = React.useState(plan.items[0]?.id ?? '');
-    const [month, setMonth] = React.useState(() => {
-        const m = new Date().getFullYear() === plan.year ? new Date().getMonth() + 1 : 1;
-        return m;
-    });
+    const [month, setMonth] = React.useState(() => (new Date().getFullYear() === plan.year ? new Date().getMonth() + 1 : 1));
     const order = useOrder(plan);
     const periodsById = React.useMemo(() => new Map(plan.periods.map((p) => [p.id, p])), [plan]);
     const itemsById = React.useMemo(() => new Map(plan.items.map((i) => [i.id, i])), [plan]);
     const categories = React.useMemo(() => Array.from(new Set(plan.items.map((i) => i.category))), [plan]);
+    const itemTotal = React.useMemo(() => {
+        const m: Record<string, number> = {};
+        for (const a of plan.activities) m[a.itemId] = (m[a.itemId] ?? 0) + (comp.activities[a.id]?.total ?? 0);
+        return m;
+    }, [plan, comp]);
+    const MESI = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
+    const MESI_LUNGHI = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'];
 
     const rows = (mode === 'modello'
         ? plan.activities.filter((a) => a.itemId === itemId)
@@ -357,7 +416,27 @@ function Piano({ plan, comp, results, onSave }: { plan: MarketingPlan; comp: Pla
     ).slice().sort((a, b) => order(a) - order(b) || (mode === 'mese' ? plan.items.indexOf(itemsById.get(a.itemId)!) - plan.items.indexOf(itemsById.get(b.itemId)!) : 0));
     const t = totalsOf(rows, comp, results);
     const item = itemsById.get(itemId);
-    const MESI = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
+    const rowMax = Math.max(1, ...rows.map((a) => comp.activities[a.id]?.total ?? 0));
+
+    // Righe raggruppate per mese (per modello) o per modello (per mese)
+    const groups: { key: string; title: React.ReactNode; rows: PlanActivity[] }[] = [];
+    for (const a of rows) {
+        const key = mode === 'modello' ? String(a.period ? periodsById.get(a.period)?.month ?? 99 : 99) : a.itemId;
+        let g = groups.find((x) => x.key === key);
+        if (!g) {
+            const m = Number(key);
+            const it = itemsById.get(a.itemId);
+            g = {
+                key,
+                title: mode === 'modello'
+                    ? (m >= 1 && m <= 12 ? MESI_LUNGHI[m - 1] : 'Da definire')
+                    : <span className="flex items-center gap-3"><ModelPhoto src={it?.image} label={it?.label ?? ''} className="h-8 w-14" />{it?.label}</span>,
+                rows: [],
+            };
+            groups.push(g);
+        }
+        g.rows.push(a);
+    }
 
     return (
         <div className="flex flex-col gap-4">
@@ -371,18 +450,25 @@ function Piano({ plan, comp, results, onSave }: { plan: MarketingPlan; comp: Pla
                         ))}
                     </div>
                 )}
+                <div className="ml-auto flex flex-wrap items-center gap-1.5 text-[12px] text-[#5A5850]">
+                    {Object.entries(TYPE_TONE).filter(([k]) => plan.activities.some((a) => a.type === k)).map(([k, v]) => <span key={k} className={cn('rounded-full px-2 py-0.5 font-semibold', v.cls)}>{v.label}</span>)}
+                </div>
             </div>
-            <div className={cn('grid gap-5', mode === 'modello' && 'lg:grid-cols-[260px_1fr]')}>
+            <div className={cn('grid gap-5', mode === 'modello' && 'lg:grid-cols-[280px_1fr]')}>
                 {mode === 'modello' && (
-                    <nav aria-label="Modelli" className="flex max-h-[75vh] flex-col gap-3 overflow-y-auto rounded-[14px] border border-[#DEDAD0] bg-white p-2 lg:sticky lg:top-4 lg:self-start">
+                    <nav aria-label="Modelli" className="flex max-h-[80vh] flex-col gap-4 overflow-y-auto rounded-[14px] border border-[#DEDAD0] bg-white p-2 lg:sticky lg:top-4 lg:self-start">
                         {categories.map((c) => (
-                            <div key={c} className="flex flex-col">
+                            <div key={c} className="flex flex-col gap-0.5">
                                 <span className="px-2.5 pb-1 pt-1.5 text-[12px] font-semibold text-[#77746B]">{c}</span>
                                 {plan.items.filter((i) => i.category === c).map((i) => (
                                     <button key={i.id} type="button" onClick={() => setItemId(i.id)} aria-current={i.id === itemId ? 'true' : undefined}
-                                        className={cn('flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px]', i.id === itemId ? 'bg-[#0F0F0D] text-white' : 'hover:bg-[#F3F1EA]')}>
-                                        <span className="truncate">{i.label.replace(/^(Toyota|Lexus) /, '')}</span>
-                                        <span className={cn('shrink-0 tabular-nums text-[12px]', i.id === itemId ? 'text-[#DEDAD0]' : 'text-[#77746B]')}>{euro(totalsOf(plan.activities.filter((a) => a.itemId === i.id), comp, {}).total)}</span>
+                                        className={cn('flex items-center gap-2.5 rounded-[10px] px-2 py-1.5 text-left text-[13px] transition-colors',
+                                            i.id === itemId ? 'bg-[#FFF6D1] ring-1 ring-[#F5C400]' : 'hover:bg-[#F3F1EA]')}>
+                                        <ModelPhoto src={i.image} label={i.label} className="h-9 w-16 shrink-0" />
+                                        <span className="min-w-0 flex-1">
+                                            <span className="block truncate font-semibold">{i.label.replace(/^(Toyota|Lexus) /, '')}</span>
+                                            <span className="block tabular-nums text-[12px] text-[#77746B]">{euro(itemTotal[i.id])}</span>
+                                        </span>
                                     </button>
                                 ))}
                             </div>
@@ -391,71 +477,117 @@ function Piano({ plan, comp, results, onSave }: { plan: MarketingPlan; comp: Pla
                 )}
                 <div className="flex min-w-0 flex-col gap-4">
                     {mode === 'modello' && item && (
-                        <PaperSection title={item.label} description={`${plan.voci.find((v) => v.id === item.voce)?.label ?? ''} · ${pct(comp.items[item.id]?.pct, 1)} della voce · ${plan.channelGroups.find((g) => g.id === item.channelGroup)?.label ?? ''}`}>
+                        <section className="overflow-hidden rounded-[14px] border border-[#DEDAD0] bg-white">
+                            <div className="grid gap-5 p-5 md:grid-cols-[minmax(200px,320px)_1fr]">
+                                <div className="flex items-center justify-center rounded-[12px] bg-gradient-to-b from-[#FAF9F5] to-[#F3F1EA] p-3">
+                                    <ModelPhoto src={item.image} label={item.label} className="h-[150px] w-full" />
+                                </div>
+                                <div className="flex min-w-0 flex-col gap-4">
+                                    <div>
+                                        <h3 className="text-[24px] font-semibold leading-tight tracking-[-0.5px]">{item.label}</h3>
+                                        <p className="mt-1 flex flex-wrap gap-1.5 text-[12px]">
+                                            <Pill>{plan.voci.find((v) => v.id === item.voce)?.label}</Pill>
+                                            <Pill>{pct(comp.items[item.id]?.pct, 1)} della voce</Pill>
+                                            <Pill>{plan.channelGroups.find((g) => g.id === item.channelGroup)?.label}</Pill>
+                                            {item.companies.length > 0 && <Pill tone="yellow">solo {item.companies.map((c) => plan.companies.find((x) => x.id === c)?.name).join(', ')}</Pill>}
+                                        </p>
+                                    </div>
+                                    <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                                        {[
+                                            ['Preventivo', euro(t.total)],
+                                            ['Online', euro(t.online)],
+                                            ['Offline', euro(t.offline)],
+                                            ['Lead · vendite', `${int(t.lead)} · ${int(t.vendite)}`],
+                                        ].map(([k, v]) => (
+                                            <div key={k} className="rounded-[10px] border border-[#ECE9E1] px-3 py-2">
+                                                <dt className="text-[12px] text-[#77746B]">{k}</dt>
+                                                <dd className="text-lg font-semibold tabular-nums">{v}</dd>
+                                            </div>
+                                        ))}
+                                    </dl>
+                                    <SplitBar online={t.online} offline={t.offline} max={t.total} />
+                                    <p className="-mt-2 text-[12px] text-[#77746B]"><span className="mr-1 inline-block h-2 w-2 rounded-full bg-[#0F0F0D]" />online <span className="ml-3 mr-1 inline-block h-2 w-2 rounded-full bg-[#F5C400]" />offline{t.definitivoRows > 0 && ` · speso ${euro(t.definitivo)} su ${t.definitivoRows} attività`}</p>
+                                </div>
+                            </div>
                             {item.persona.length > 0 && (
-                                <dl className="grid gap-x-6 gap-y-3 text-[13px] sm:grid-cols-2 xl:grid-cols-3">
+                                <dl className="grid gap-x-6 gap-y-3 border-t border-[#ECE9E1] bg-[#FAF9F5] px-5 py-4 text-[13px] sm:grid-cols-2 xl:grid-cols-3">
                                     {item.persona.map((p) => (
                                         <div key={p.label} className="min-w-0"><dt className="font-semibold text-[#77746B]">{p.label}</dt><dd className="text-[#0F0F0D]">{p.text}</dd></div>
                                     ))}
                                 </dl>
                             )}
-                        </PaperSection>
+                        </section>
                     )}
-                    <StatRow>
-                        <StatTile label="Preventivo" value={euro(t.total)} sub={`${euro(t.online)} online · ${euro(t.offline)} offline`} />
-                        <StatTile label="Definitivo" value={t.definitivoRows ? euro(t.definitivo) : '—'} sub={`${t.definitivoRows} di ${t.rows} attività`} />
-                        <StatTile label="Lead · appuntamenti" value={`${int(t.lead)} · ${int(t.appuntamenti)}`} />
-                        <StatTile label="Vendite" value={int(t.vendite)} sub={t.lead > 0 ? `${euro((t.definitivoRows ? t.definitivo : t.total) / t.lead)} per lead` : undefined} />
-                    </StatRow>
+                    {mode === 'mese' && (
+                        <StatRow>
+                            <StatTile label={`${MESI_LUNGHI[month - 1]} · preventivo`} value={euro(t.total)} sub={`${euro(t.online)} online · ${euro(t.offline)} offline`} />
+                            <StatTile label="Definitivo" value={t.definitivoRows ? euro(t.definitivo) : '—'} sub={`${t.definitivoRows} di ${t.rows} attività`} />
+                            <StatTile label="Lead · appuntamenti" value={`${int(t.lead)} · ${int(t.appuntamenti)}`} />
+                            <StatTile label="Vendite" value={int(t.vendite)} />
+                        </StatRow>
+                    )}
                     <PaperSection flush>
                         <div className="overflow-x-auto">
-                            <table className={cn(paperTable.table, 'min-w-[980px]')}>
+                            <table className={cn(paperTable.table, 'min-w-[1000px]')}>
                                 <thead><tr>
-                                    <th className={cn(paperTable.th, 'w-[110px]')}>Quando</th>
+                                    <th className={cn(paperTable.th, 'w-[120px]')}>Quando</th>
                                     <th className={paperTable.th}>Attività</th>
-                                    <th className={cn(paperTable.th, 'w-[110px] text-right')}>Preventivo</th>
-                                    {RESULT_FIELDS.map((f) => <th key={f} className={cn(paperTable.th, 'w-[96px] text-right')}>{RESULT_LABEL[f].replace('Budget definitivo', 'Definitivo').replace('Lead ricevuti', 'Lead')}</th>)}
+                                    <th className={cn(paperTable.th, 'w-[130px] text-right')}>Preventivo</th>
+                                    {RESULT_FIELDS.map((f) => <th key={f} className={cn(paperTable.th, 'w-[92px] text-right')}>{RESULT_LABEL[f].replace('Budget definitivo', 'Definitivo').replace('Lead ricevuti', 'Lead')}</th>)}
                                 </tr></thead>
                                 <tbody>
                                     {rows.length === 0 && <tr><td colSpan={8} className="px-5 py-8 text-center text-[13px] text-[#77746B]">Nessuna attività in questo periodo.</td></tr>}
-                                    {rows.map((a) => {
-                                        const b = comp.activities[a.id];
-                                        const r = results[a.id] ?? {};
-                                        const p = a.period ? periodsById.get(a.period) : undefined;
-                                        const channelsTip = CHANNELS.filter((c) => b.channels[c.id] > 0).map((c) => `${c.label} ${euro(b.channels[c.id])}`).join(' · ');
-                                        const fromEvent = r.definitivo == null ? b.definitivoFromEvent : null;
+                                    {groups.map((g) => {
+                                        const gt = totalsOf(g.rows, comp, results);
                                         return (
-                                            <tr key={a.id} className={cn(paperTable.tr, a.type === 'push' && 'bg-[#FFFBEA]')}>
-                                                <td className="px-5 py-2 align-top text-[13px]">
-                                                    <span className="block font-semibold">{p ? p.label : 'Da definire'}</span>
-                                                    <span className="text-[12px] text-[#77746B]">{rangeLabel(a.from, a.to)}</span>
-                                                </td>
-                                                <td className="px-5 py-2 align-top">
-                                                    <span className="flex flex-wrap items-center gap-1.5">
-                                                        <TypePill a={a} plan={plan} />
-                                                        {mode === 'mese' && <span className="text-[12px] font-semibold text-[#77746B]">{itemsById.get(a.itemId)?.label}</span>}
-                                                    </span>
-                                                    <span className="block text-[13px] leading-snug">{a.text}</span>
-                                                </td>
-                                                <td className="px-5 py-2 text-right align-top tabular-nums" title={[`Online ${euro(b.online)}`, `Offline ${euro(b.offline)}`, channelsTip].filter(Boolean).join('\n')}>
-                                                    <span className="block font-semibold">{euro(b.total)}</span>
-                                                    <span className="text-[12px] text-[#77746B]">{b.online > 0 ? `${euro(b.online)} on` : 'offline'}</span>
-                                                </td>
-                                                {RESULT_FIELDS.map((f) => (
-                                                    <td key={f} className="px-2 py-2 align-top">
-                                                        <NumberCell label={`${RESULT_LABEL[f]}: ${a.text}`} value={r[f] ?? null}
-                                                            placeholder={f === 'definitivo' && fromEvent != null ? String(Math.round(fromEvent)) : undefined}
-                                                            onCommit={(v) => onSave(a.id, f, v)} />
-                                                    </td>
-                                                ))}
-                                            </tr>
+                                            <React.Fragment key={g.key}>
+                                                <tr className="border-t-2 border-[#DEDAD0] bg-[#FAF9F5]">
+                                                    <td colSpan={2} className="px-5 py-2 text-[13px] font-semibold">{g.title}</td>
+                                                    <td className="px-5 py-2 text-right text-[13px] font-semibold tabular-nums">{euro(gt.total)}</td>
+                                                    <td colSpan={5} className="px-5 py-2 text-right text-[12px] text-[#77746B]">{gt.lead || gt.vendite ? `${int(gt.lead)} lead · ${int(gt.vendite)} vendite` : ''}</td>
+                                                </tr>
+                                                {g.rows.map((a) => {
+                                                    const b = comp.activities[a.id];
+                                                    const r = results[a.id] ?? {};
+                                                    const p = a.period ? periodsById.get(a.period) : undefined;
+                                                    const channelsTip = CHANNELS.filter((c) => b.channels[c.id] > 0).map((c) => `${c.label} ${euro(b.channels[c.id])}`).join(' · ');
+                                                    const fromEvent = r.definitivo == null ? b.definitivoFromEvent : null;
+                                                    const tone = TYPE_TONE[a.type] ?? TYPE_TONE.mese;
+                                                    return (
+                                                        <tr key={a.id} className={cn(paperTable.tr, a.type === 'push' && 'bg-[#FFFBEA]')}>
+                                                            <td className="px-5 py-2.5 align-top text-[13px]">
+                                                                <span className="block font-semibold">{a.from ? rangeLabel(a.from, a.to) : (p?.label ?? 'Da definire')}</span>
+                                                                {p?.kind === 'push' && <span className="text-[12px] text-[#8A6A00]">{p.label}</span>}
+                                                            </td>
+                                                            <td className="px-5 py-2.5 align-top">
+                                                                <span className="flex flex-wrap items-center gap-1.5">
+                                                                    <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-semibold', tone.cls)}>{typeLabel(a, plan)}</span>
+                                                                    {mode === 'mese' && <span className="text-[12px] font-semibold text-[#77746B]">{itemsById.get(a.itemId)?.label}</span>}
+                                                                </span>
+                                                                <span className="mt-0.5 block text-[13px] leading-snug">{a.text}</span>
+                                                            </td>
+                                                            <td className="px-5 py-2.5 text-right align-top tabular-nums" title={[`Online ${euro(b.online)}`, `Offline ${euro(b.offline)}`, channelsTip].filter(Boolean).join('\n')}>
+                                                                <span className="block font-semibold">{euro(b.total)}</span>
+                                                                <span className="mt-1 block"><SplitBar online={b.online} offline={b.offline} max={rowMax} /></span>
+                                                            </td>
+                                                            {RESULT_FIELDS.map((f) => (
+                                                                <td key={f} className="px-1.5 py-2 align-top">
+                                                                    <NumberCell label={`${RESULT_LABEL[f]}: ${a.text}`} value={r[f] ?? null}
+                                                                        placeholder={f === 'definitivo' && fromEvent != null ? String(Math.round(fromEvent)) : undefined}
+                                                                        onCommit={(v) => onSave(a.id, f, v)} />
+                                                                </td>
+                                                            ))}
+                                                        </tr>
+                                                    );
+                                                })}
+                                            </React.Fragment>
                                         );
                                     })}
                                 </tbody>
                             </table>
                         </div>
                     </PaperSection>
-                    <p className="text-[12px] text-[#77746B]">I numeri si salvano quando esci dal campo. Il definitivo degli eventi, se non lo scrivi, viene dal budget definitivo dell&apos;evento diviso tra le sue attività.</p>
+                    <p className="text-[12px] text-[#77746B]">I numeri si salvano quando esci dal campo. Passa sopra il preventivo per vedere la divisione tra i canali. Il definitivo degli eventi, se non lo scrivi, viene dal budget definitivo dell&apos;evento diviso tra le sue attività.</p>
                 </div>
             </div>
         </div>

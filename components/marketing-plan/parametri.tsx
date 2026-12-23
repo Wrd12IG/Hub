@@ -8,7 +8,9 @@ import { PaperSection, paperBtn, paperTable } from '@/components/paper';
 import { cn } from '@/lib/utils';
 import { computePlan, serviceShare } from '@/lib/marketing-plan/engine';
 import { CHANNELS, type MarketingPlan } from '@/lib/marketing-plan/types';
-import { NumberCell, PctCell, euro, pct } from './ui';
+import { ModelPhoto, NumberCell, PctCell, euro, pct } from './ui';
+import { uploadFilesAndGetAttachments } from '@/lib/actions';
+import { useLayoutData } from '@/app/(app)/layout-context';
 
 /*
  * I parametri del piano (le «celle gialle» del foglio Excel): si cambiano qui, il budget di ogni attività si ricalcola
@@ -28,6 +30,20 @@ function Warn({ children }: { children: React.ReactNode }) {
 export function ParametriPiano({ clientId, plan, version, onSaved }: { clientId: string; plan: MarketingPlan; version: string | null; onSaved: (p: MarketingPlan, version: string) => void }) {
     const [draft, setDraft] = React.useState<MarketingPlan>(plan);
     const [saving, setSaving] = React.useState(false);
+    const [uploading, setUploading] = React.useState<string | null>(null);
+    const { currentUser } = useLayoutData();
+    const uploadPhoto = async (idx: number, file: File | undefined) => {
+        if (!file) return;
+        if (!file.type.startsWith('image/')) { toast.error('Serve un\'immagine (PNG, JPG, WEBP)'); return; }
+        if (file.size > 3 * 1024 * 1024) { toast.error('La foto deve pesare meno di 3 MB'); return; }
+        const it = draft.items[idx];
+        setUploading(it.id);
+        try {
+            const [att] = await uploadFilesAndGetAttachments([file], `clients/${clientId}/marketing-plan`, currentUser?.id ?? 'staff');
+            edit((p) => { p.items[idx].image = att.url; });
+            toast.success(`Foto di ${it.label} pronta: ricordati di salvare`);
+        } catch (e: any) { toast.error(e.message || 'Caricamento non riuscito'); } finally { setUploading(null); }
+    };
     React.useEffect(() => { setDraft(plan); }, [plan]);
     const comp = React.useMemo(() => computePlan(draft), [draft]);
     const before = React.useMemo(() => computePlan(plan), [plan]);
@@ -125,7 +141,16 @@ export function ParametriPiano({ clientId, plan, version, onSaved }: { clientId:
                                             const idx = draft.items.indexOf(it);
                                             return (
                                                 <tr key={it.id} className={paperTable.tr}>
-                                                    <td className={td}>{it.label}</td>
+                                                    <td className={td}>
+                                                        <span className="flex items-center gap-3">
+                                                            <label className="group relative shrink-0 cursor-pointer" title="Cambia la foto">
+                                                                <ModelPhoto src={it.image} label={it.label} className="h-9 w-16" />
+                                                                <span className="absolute inset-0 flex items-center justify-center rounded-md bg-[#0F0F0D]/60 text-[10px] font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100">{uploading === it.id ? '…' : 'Foto'}</span>
+                                                                <input type="file" accept="image/*" className="sr-only" aria-label={`Foto di ${it.label}`} onChange={(e) => { uploadPhoto(idx, e.target.files?.[0]); e.target.value = ''; }} />
+                                                            </label>
+                                                            {it.label}
+                                                        </span>
+                                                    </td>
                                                     <td className={cn(tdr, 'text-[#77746B]')}>{pct(it.basePct, 2)}</td>
                                                     <td className="w-[120px] px-3 py-2"><PctCell nullable label={`% scritta a mano ${it.label}`} placeholder="auto" value={it.pct} onChange={(x) => edit((p) => { p.items[idx].pct = x; })} /></td>
                                                     <td className={cn(tdr, typeof it.pct === 'number' && 'font-semibold')}>{pct(comp.items[it.id]?.pct, 2)}</td>

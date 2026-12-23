@@ -166,3 +166,14 @@ describe('mezzi pagati con i PUSH', () => {
     expect(c.activities.y1.total).toBeCloseTo(before.activities.y1.total)
   })
 })
+
+describe('foto dei modelli', () => {
+  it('accetta solo foto dell\'Hub o di Firebase Storage', async () => {
+    const { imageUrl } = await import('@/lib/marketing-plan/sanitize')
+    expect(imageUrl('/piani-marketing/sarco-2027/toyota-yaris.webp')).toBe('/piani-marketing/sarco-2027/toyota-yaris.webp')
+    expect(imageUrl('https://firebasestorage.googleapis.com/v0/b/x/o/a.png?alt=media')).toMatch(/^https:/)
+    expect(imageUrl('https://example.com/a.png')).toBeNull()
+    expect(imageUrl('javascript:alert(1)')).toBeNull()
+    expect(imageUrl('/piani-marketing/../x.webp')).toBeNull()
+  })
+})

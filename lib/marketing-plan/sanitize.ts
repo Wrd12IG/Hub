@@ -18,6 +18,14 @@ const id = (x: unknown): string => str(x, 80).replace(/[^a-zA-Z0-9_-]/g, '');
 
 export class PlanError extends Error {}
 
+/** Solo foto dell'Hub o di Firebase Storage: niente indirizzi esterni a caso. */
+export function imageUrl(x: unknown): string | null {
+    if (typeof x !== 'string' || x.length > 1000) return null;
+    if (/^\/piani-marketing\/[a-z0-9/_.-]+\.(webp|png|jpe?g)$/i.test(x) && !x.includes('..')) return x;
+    if (x.startsWith('https://firebasestorage.googleapis.com/')) return x;
+    return null;
+}
+
 export function sanitizePlan(raw: any): MarketingPlan {
     if (!raw || typeof raw !== 'object') throw new PlanError('Piano mancante');
     const year = Math.trunc(n(raw.year));
@@ -36,6 +44,7 @@ export function sanitizePlan(raw: any): MarketingPlan {
             pct: nOrNull(i.pct), basePct: n(i.basePct), channelGroup: id(i.channelGroup),
             companies: arr<unknown>(i.companies).map(id).filter(Boolean).slice(0, 10),
             persona: arr<any>(i.persona).slice(0, 12).map((p) => ({ label: str(p.label, 80), text: str(p.text, 600) })),
+            image: imageUrl(i.image),
         })).filter((i) => i.id),
         periods: arr<any>(raw.periods).slice(0, 40).map((p) => ({
             id: id(p.id), label: str(p.label, 60), kind: p.kind === 'push' ? 'push' as const : 'month' as const,
