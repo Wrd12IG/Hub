@@ -49,6 +49,8 @@ export interface PlanComputation {
     periodShare: Record<string, { online: number; offline: number }>;
     eventBudget: Record<string, number>;
     activities: Record<string, ActivityBudget>;
+    /** Le quote dei PUSH per mezzo usate: ricalcolate (pushMediaOrder) o quelle scritte (pushMediaShare). */
+    pushMediaShare: Record<string, Record<string, number>>;
 }
 
 const ZERO_CHANNELS = (): Record<ChannelId, number> => ({ meta: 0, google: 0, tiktok: 0, linkedin: 0 });
@@ -150,9 +152,10 @@ export function computePlan(plan: MarketingPlan): PlanComputation {
         if (!mediaOfItem.has(a.itemId)) mediaOfItem.set(a.itemId, new Set());
         mediaOfItem.get(a.itemId)!.add(a.medium);
     }
+    const pms = plan.pushMediaOrder?.length ? derivePushMediaShare(plan, items, periodShare) : (plan.pushMediaShare ?? {});
     const pushMedia = (itemId: string, medium: string) => {
         const g = groupOfCategory.get(itemsById.get(itemId)?.category ?? '');
-        return g ? num(plan.pushMediaShare?.[g]?.[medium]) : 0;
+        return g ? num(pms[g]?.[medium]) : 0;
     };
 
     const activities: Record<string, ActivityBudget> = {};
@@ -201,7 +204,45 @@ export function computePlan(plan: MarketingPlan): PlanComputation {
         activities[a.id] = { id: a.id, online, offline, total: online + offline, channels, companies, definitivoFromEvent };
     }
 
-    return { companyBudget, total, eventsTotal, eventsByCompany, voci, items, pctSum, periodShare, eventBudget, activities };
+    return { companyBudget, total, eventsTotal, eventsByCompany, voci, items, pctSum, periodShare, eventBudget, activities, pushMediaShare: pms };
+}
+
+/**
+ * Le quote dei PUSH per mezzo ricavate dalla sezione «offline per mezzo», come nel foglio di Sarco: per ogni gruppo e
+ * mezzo (nell'ordine di pushMediaOrder), la quota dell'offline dei PUSH dei modelli che hanno quel mezzo che serve a
+ * raggiungere la quota del mezzo sull'offline del gruppo, tolto quello che le attività del mese di quel mezzo spendono già.
+ * Mai sotto 0, e in tutto mai oltre il 100% dei PUSH.
+ */
+export function derivePushMediaShare(
+    plan: MarketingPlan,
+    items: Record<string, ItemBudget>,
+    periodShare: Record<string, { online: number; offline: number }>,
+): Record<string, Record<string, number>> {
+    const out: Record<string, Record<string, number>> = {};
+    const pushTotal = plan.periods.filter((p) => p.kind === 'push').reduce((s, p) => s + num(periodShare[p.id]?.offline), 0);
+    const media = plan.offlineMedia ?? [];
+    for (const g of plan.offlineGroups ?? []) {
+        const cats = new Set(g.categories);
+        const gItems = plan.items.filter((i) => cats.has(i.category));
+        const gIds = new Set(gItems.map((i) => i.id));
+        const base = gItems.reduce((s, i) => s + num(items[i.id]?.offline), 0);
+        const mix = plan.offlineMix?.[g.id] ?? {};
+        const mixSum = media.reduce((s, m) => s + num(mix[m.id]), 0);
+        out[g.id] = {};
+        let used = 0;
+        for (const m of plan.pushMediaOrder ?? []) {
+            const eligible = gItems.filter((i) => plan.activities.some((a) => a.type === 'mezzo' && a.medium === m && a.itemId === i.id));
+            const pool = pushTotal * eligible.reduce((s, i) => s + num(items[i.id]?.offline), 0);
+            const already = plan.activities
+                .filter((a) => a.type !== 'mezzo' && a.type !== 'push' && a.type !== 'evento' && a.medium === m && gIds.has(a.itemId) && a.period)
+                .reduce((s, a) => s + num(items[a.itemId]?.offline) * num(periodShare[a.period!]?.offline), 0);
+            const target = mixSum > 0 ? (num(mix[m]) / mixSum) * base : 0;
+            const v = pool > 0 ? Math.min(1 - used, Math.max(0, (target - already) / pool)) : 0;
+            out[g.id][m] = v;
+            used += v;
+        }
+    }
+    return out;
 }
 
 /* ───────────── Totali per la pagina ───────────── */

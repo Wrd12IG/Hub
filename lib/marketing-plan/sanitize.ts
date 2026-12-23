@@ -67,6 +67,7 @@ export function sanitizePlan(raw: any): MarketingPlan {
             type: TYPES.includes(a.type) ? a.type : 'mese', text: str(a.text, 400),
             serviceType: a.serviceType ? id(a.serviceType) : null, eventId: a.eventId ? id(a.eventId) : null,
             share: a.share === 'presentation' || a.share === 'rest' ? a.share : null,
+            ...(a.medium ? { medium: id(a.medium) } : {}),
             ...(a.type === 'mezzo' ? { medium: a.medium ? id(a.medium) : null, pushPeriods: arr<unknown>(a.pushPeriods).map(id).filter(Boolean).slice(0, 12) } : {}),
         })).filter((a) => a.id && a.itemId),
         ...(raw.note ? { note: str(raw.note, 1000) } : {}),
@@ -82,6 +83,8 @@ export function sanitizePlan(raw: any): MarketingPlan {
         plan.offlineMedia = media;
         plan.offlineGroups = groups;
         plan.offlineMix = Object.fromEntries(groups.map((g) => [g.id, Object.fromEntries(media.map((m) => [m.id, n(raw.offlineMix?.[g.id]?.[m.id])]))]));
+        const order = arr<unknown>(raw.pushMediaOrder).map(id).filter((m) => media.some((x) => x.id === m));
+        if (order.length) plan.pushMediaOrder = Array.from(new Set(order));
         if (raw.pushMediaShare && typeof raw.pushMediaShare === 'object') {
             plan.pushMediaShare = Object.fromEntries(groups.map((g) => [g.id, Object.fromEntries(media.map((m) => [m.id, n(raw.pushMediaShare?.[g.id]?.[m.id])]))]));
         }

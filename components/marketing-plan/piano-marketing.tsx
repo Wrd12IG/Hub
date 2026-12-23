@@ -380,6 +380,7 @@ const TYPE_TONE: Record<string, { label: string; cls: string }> = {
 function typeLabel(a: PlanActivity, plan: MarketingPlan): string {
     if (a.type === 'servizio') return plan.serviceTypes.find((x) => x.id === a.serviceType)?.label ?? 'Service';
     if (a.type === 'mezzo') return plan.offlineMedia?.find((m) => m.id === a.medium)?.label ?? 'Mezzo';
+    if (a.type === 'mese' && a.medium) return `Attività del mese · ${plan.offlineMedia?.find((m) => m.id === a.medium)?.label ?? a.medium}`;
     return TYPE_TONE[a.type]?.label ?? a.type;
 }
 
