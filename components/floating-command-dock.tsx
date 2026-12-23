@@ -74,7 +74,6 @@ const allNavItems: DockNavItem[] = [
     { href: '/calendari', icon: CalendarDays, label: 'Calendari condivisi', short: 'Condivisi', color: 'text-amber-500', group: 'lavoro', altHrefs: ['/calendar'] },
     // Clienti
     { href: '/clienti', icon: Users, label: 'Clienti', color: 'text-amber-500', group: 'clienti', altHrefs: ['/clients'] },
-    { href: '/clients', icon: Users, label: 'Clienti (classica)', short: 'Classica', color: 'text-cyan-500', group: 'clienti' },
     { href: '/briefs', icon: BookOpen, label: 'Brief', color: 'text-cyan-500', group: 'clienti' },
     { href: '/editorial-plan', icon: CalendarDays, label: 'Piano Editoriale', short: 'Piano', color: 'text-cyan-500', altHrefs: ['/import-editorial'], group: 'clienti' },
     { href: '/social-strategies', icon: Compass, label: 'Strategie Social', short: 'Strategie', color: 'text-cyan-500', group: 'clienti' },
