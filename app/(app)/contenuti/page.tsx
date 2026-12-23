@@ -649,6 +649,7 @@ function Pannello({ c, cliente, clienti, onClose, salva, duplica, elimina, spost
                         </label>
                         <div className={field}>Stato<StatoSelect value={c.status} onChange={(v) => salva(c.id, { status: v })} /></div>
                     </div>
+                    <CalendarioClienteToggle c={c} onChange={(v) => salva(c.id, { calendarioCliente: v } as Partial<Item>)} />
                     <label className={field}>Cliente
                         <select value={c.clientId} onChange={(e) => salva(c.id, { clientId: e.target.value })} className="h-9 rounded-md border border-[#DEDAD0] bg-white px-2 text-[13px] text-[#0F0F0D]">
                             {clienti.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
@@ -672,5 +673,21 @@ function Pannello({ c, cliente, clienti, onClose, salva, duplica, elimina, spost
                 </div>
             </aside>
         </Portal>
+    );
+}
+
+/** Mostrare il contenuto nel calendario del cliente (area cliente › Contenuti). Le bozze si vedono solo come segnaposto. */
+function CalendarioClienteToggle({ c, onChange }: { c: Item; onChange: (v: boolean) => void }) {
+    const bozza = (c.status || 'Bozza') === 'Bozza' && (c as any).approval?.status !== 'changes';
+    if (!bozza) return <p className="rounded-lg bg-white px-3 py-2 text-xs text-[#5A5850]">Il cliente lo vede già nel suo calendario, intero.</p>;
+    const on = (c as any).calendarioCliente === true;
+    return (
+        <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-[#DEDAD0] bg-white px-3 py-2.5">
+            <input type="checkbox" checked={on} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#0F0F0D]" />
+            <span className="flex flex-col gap-0.5">
+                <span className="text-[13px] font-semibold text-[#0F0F0D]">Mostra nel calendario del cliente</span>
+                <span className="text-xs text-[#77746B]">Da bozza vede solo giorno, titolo, formato e canali. Testi e grafiche quando glielo mandi da approvare.</span>
+            </span>
+        </label>
     );
 }
