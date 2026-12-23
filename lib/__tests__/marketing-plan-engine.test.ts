@@ -1,4 +1,4 @@
-import { computePlan, itemPercentages, roundThousands, serviceShare, totalsOf, unassigned } from '@/lib/marketing-plan/engine'
+import { campaignBreakdown, computePlan, itemPercentages, offlineBreakdown, roundThousands, serviceShare, totalsOf, unassigned } from '@/lib/marketing-plan/engine'
 import { sanitizePlan, sanitizeResult } from '@/lib/marketing-plan/sanitize'
 import type { MarketingPlan } from '@/lib/marketing-plan/types'
 
@@ -118,5 +118,27 @@ describe('marketing plan engine', () => {
     expect(() => sanitizePlan({ year: 1990, companies: [{ id: 'a' }] })).toThrow()
     expect(() => sanitizePlan({ ...plan(), activities: [plan().activities[0], plan().activities[0]] })).toThrow()
     expect(sanitizeResult({ lead: 4.4, vendite: -1, definitivo: '', altro: 3 })).toEqual({ lead: 4, definitivo: null })
+  })
+})
+
+describe('divisioni dell\'anno', () => {
+  it('online per tipo di campagna e offline per mezzo, con quote riproporzionate', () => {
+    const p = sanitizePlan({
+      ...plan(),
+      campaignTypes: [{ id: 'ao', label: 'Always On' }, { id: 'lead', label: 'Lead' }],
+      campaignMix: { meta: { ao: 0.5, lead: 0.5 }, google: { ao: 2, lead: 2 } },
+      offlineMedia: [{ id: 'vol', label: 'Volantini' }, { id: 'aff', label: 'Affissioni' }],
+      offlineGroups: [{ id: 'n', label: 'Nuove', categories: ['Nuove'] }],
+      offlineMix: { n: { vol: 0.25, aff: 0.75 } },
+    })
+    const c = computePlan(p)
+    const cb = campaignBreakdown(p, c)!
+    const meta = p.activities.reduce((s, a) => s + c.activities[a.id].channels.meta, 0)
+    expect(cb.byChannel.meta.ao).toBeCloseTo(meta / 2)
+    expect(cb.byChannel.google.ao).toBeCloseTo(cb.byChannel.google.lead)
+    const ob = offlineBreakdown(p, c)!
+    expect(ob.byGroup.n.events).toBeCloseTo(8000)
+    expect(ob.byGroup.n.media.aff).toBeCloseTo((ob.byGroup.n.offline - 8000) * 0.75)
+    expect(campaignBreakdown(plan(), c)).toBeNull()
   })
 })

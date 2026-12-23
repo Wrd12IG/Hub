@@ -244,6 +244,64 @@ export function ParametriPiano({ clientId, plan, version, onSaved }: { clientId:
                 </div>
             </PaperSection>
 
+            {draft.campaignTypes && draft.campaignTypes.length > 0 && (
+                <PaperSection title="9. Online per tipo di campagna" description="Quote di ogni canale tra i tipi di campagna: se non fanno 100% si riproporzionano" flush>
+                    <div className="overflow-x-auto">
+                        <table className={cn(paperTable.table, 'min-w-[640px]')}>
+                            <thead><tr><th className={th}>Canale</th>{draft.campaignTypes.map((t) => <th key={t.id} className={thr}>{t.label}</th>)}<th className={thr}>Somma</th></tr></thead>
+                            <tbody>
+                                {CHANNELS.map((c) => {
+                                    const mix = draft.campaignMix?.[c.id] ?? {};
+                                    const sum = draft.campaignTypes!.reduce((s2, t) => s2 + (mix[t.id] ?? 0), 0);
+                                    return (
+                                        <tr key={c.id} className={paperTable.tr}>
+                                            <td className={td}>{c.label}</td>
+                                            {draft.campaignTypes!.map((t) => (
+                                                <td key={t.id} className="w-[120px] px-2 py-1.5">
+                                                    <PctCell label={`${c.label} ${t.label}`} value={mix[t.id] ?? 0}
+                                                        onChange={(x) => edit((p) => { p.campaignMix = { ...(p.campaignMix ?? {}), [c.id]: { ...(p.campaignMix?.[c.id] ?? {}), [t.id]: x ?? 0 } }; })} />
+                                                </td>
+                                            ))}
+                                            <td className={cn(tdr, !near1(sum) && sum > 0 && 'text-[#8A6A00]')}>{pct(sum, 1)}</td>
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
+                    </div>
+                </PaperSection>
+            )}
+
+            {draft.offlineMedia && draft.offlineGroups && draft.offlineMedia.length > 0 && (
+                <PaperSection title="10. Offline per mezzo" description="Quote sull'offline di ogni gruppo, eventi esclusi: se non fanno 100% si riproporzionano" flush>
+                    <div className="overflow-x-auto">
+                        <table className={cn(paperTable.table, 'min-w-[640px]')}>
+                            <thead><tr><th className={th}>Mezzo</th>{draft.offlineGroups.map((g) => <th key={g.id} className={thr}>{g.label}</th>)}</tr></thead>
+                            <tbody>
+                                {draft.offlineMedia.map((m) => (
+                                    <tr key={m.id} className={paperTable.tr}>
+                                        <td className={td}>{m.label}</td>
+                                        {draft.offlineGroups!.map((g) => (
+                                            <td key={g.id} className="w-[130px] px-2 py-1.5">
+                                                <PctCell label={`${m.label} ${g.label}`} value={draft.offlineMix?.[g.id]?.[m.id] ?? 0}
+                                                    onChange={(x) => edit((p) => { p.offlineMix = { ...(p.offlineMix ?? {}), [g.id]: { ...(p.offlineMix?.[g.id] ?? {}), [m.id]: x ?? 0 } }; })} />
+                                            </td>
+                                        ))}
+                                    </tr>
+                                ))}
+                                <tr className={cn(paperTable.tr, 'bg-[#FAF9F5]')}>
+                                    <td className={cn(td, 'font-semibold')}>Somma</td>
+                                    {draft.offlineGroups.map((g) => {
+                                        const sum = draft.offlineMedia!.reduce((s2, m) => s2 + (draft.offlineMix?.[g.id]?.[m.id] ?? 0), 0);
+                                        return <td key={g.id} className={cn(tdr, !near1(sum) && sum > 0 && 'text-[#8A6A00]')}>{pct(sum, 1)}</td>;
+                                    })}
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </PaperSection>
+            )}
+
             {dirty && (
                 <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[#0F0F0D] bg-white px-5 py-3 shadow-lg">
                     <span className="text-sm">Modifiche non salvate · budget {euro(comp.total)}{delta !== 0 ? ` (${delta > 0 ? '+' : ''}${euro(delta)})` : ''}</span>
