@@ -1,3 +1,4 @@
+import { getUserAvatar } from '@/lib/utils';
 import { NextRequest, NextResponse } from 'next/server';
 import { Timestamp } from 'firebase-admin/firestore';
 import { adminDb } from '@/lib/firebase-admin';
@@ -52,7 +53,7 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
         ]);
         const members = people.filter((p) => p.exists).map((p) => {
             const d = p.data() as { name?: string; avatar?: string; role?: string; mansione?: string };
-            return { id: p.id, name: d.name ?? '', avatar: d.avatar ?? null, staff: d.role !== 'Cliente', mansione: d.mansione ?? null };
+            return { id: p.id, name: d.name ?? '', avatar: (d.role !== 'Cliente' ? getUserAvatar({ avatar: d.avatar, name: d.name }) : d.avatar) ?? null, staff: d.role !== 'Cliente', mansione: d.mansione ?? null };
         });
         const messages = msgs.docs
             .map((m) => { const d = m.data(); return { id: m.id, text: String(d.text ?? ''), senderId: String(d.senderId ?? d.userId ?? ''), timestamp: toIso(d.timestamp), deleted: !!d.deleted }; })

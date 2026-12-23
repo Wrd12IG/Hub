@@ -1,3 +1,4 @@
+import { getUserAvatar } from '@/lib/utils';
 import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase-admin';
 import { verifyAuth, unauthorizedResponse, denyUnlessClientAllowed } from '@/lib/api-auth';
@@ -28,7 +29,7 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
     const d = u.data() as { name?: string; email?: string; avatar?: string; mansione?: string; status?: string };
     if (d.status && d.status !== 'Attivo') return NextResponse.json({ referente: null });
     return NextResponse.json({
-      referente: { name: d.name ?? '', email: d.email ?? null, avatar: d.avatar ?? null, mansione: d.mansione ?? null },
+      referente: { name: d.name ?? '', email: d.email ?? null, avatar: getUserAvatar({ avatar: d.avatar, name: d.name }) ?? null, mansione: d.mansione ?? null },
     });
   } catch (error) {
     console.error('[referente GET]', error);
