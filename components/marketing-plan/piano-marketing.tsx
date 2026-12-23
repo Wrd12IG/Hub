@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { AlertTriangle, Download, Loader2 } from 'lucide-react';
+import { AlertTriangle, Download, Loader2, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
 import { authFetch } from '@/lib/client-api-auth';
 import { PaperEmpty, PaperSection, StatRow, StatTile, paperBtn, paperTable } from '@/components/paper';
@@ -58,6 +58,26 @@ export function PianoMarketing({ clientId, vista, cliente = false }: { clientId:
         }
     };
 
+    // Preventivo scritto a mano su una riga: si salva subito nel piano, le altre righe del modello si ricalcolano
+    const saveBudget = async (activityId: string, value: number | null) => {
+        if (!data?.plan) return;
+        const prev = data.plan;
+        const ab = { ...(prev.activityBudget ?? {}) };
+        if (value === null) delete ab[activityId]; else ab[activityId] = Math.max(0, value);
+        const next: MarketingPlan = { ...prev, activityBudget: ab };
+        if (Object.keys(ab).length === 0) delete next.activityBudget;
+        setData((d) => d && { ...d, plan: next });
+        try {
+            const res = await authFetch(`/api/clients/${clientId}/marketing-plan`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ plan: next, baseVersion: data.version }) });
+            const body = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(body?.error || `Errore ${res.status}`);
+            setData((d) => d && { ...d, version: body.version });
+        } catch (e: any) {
+            setData((d) => d && { ...d, plan: prev });
+            toast.error(e.message || 'Non salvato');
+        }
+    };
+
     const setVisible = async (v: boolean) => {
         try {
             const res = await authFetch(`/api/clients/${clientId}/marketing-plan`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ visibleToClient: v }) });
@@ -101,7 +121,7 @@ export function PianoMarketing({ clientId, vista, cliente = false }: { clientId:
                 </div>
             </div>
             {vista === 'riepilogo' && <Riepilogo plan={plan} comp={comp} results={data.results} />}
-            {vista === 'piano' && <Piano plan={plan} comp={comp} results={data.results} onSave={saveResult} />}
+            {vista === 'piano' && <Piano plan={plan} comp={comp} results={data.results} onSave={saveResult} onBudget={editable ? saveBudget : undefined} />}
             {vista === 'eventi' && <Eventi plan={plan} comp={comp} />}
             {vista === 'parametri' && (editable
                 ? <ParametriPiano clientId={clientId} plan={plan} version={data.version} onSaved={(p, version) => setData((d) => d && { ...d, plan: p, version })} />
@@ -120,6 +140,7 @@ function Riepilogo({ plan, comp, results }: { plan: MarketingPlan; comp: PlanCom
         ...plan.voci.filter((v) => plan.items.some((i) => i.voce === v.id) && Math.abs((comp.pctSum[v.id] ?? 0) - 1) > 0.0001)
             .map((v) => `Le percentuali dei modelli di «${v.label}» fanno ${pct(comp.pctSum[v.id], 2)}, non 100%.`),
         ...unassigned(plan, comp).map((u) => `${euro(u.online + u.offline)} di «${u.label}» non sono in nessuna attività (mesi senza attività per qualche modello).`),
+        ...comp.overBudget.map((o) => `I preventivi scritti a mano di «${o.kind === 'item' ? plan.items.find((i) => i.id === o.id)?.label : plan.events.find((e) => e.id === o.id)?.name}» superano il suo budget di ${euro(o.over)}.`),
     ];
 
     // Voci con le loro categorie
@@ -395,7 +416,7 @@ function SplitBar({ online, offline, max }: { online: number; offline: number; m
     );
 }
 
-function Piano({ plan, comp, results, onSave }: { plan: MarketingPlan; comp: PlanComputation; results: Record<string, ActivityResult>; onSave: (id: string, f: ResultField, v: number | null) => void }) {
+function Piano({ plan, comp, results, onSave, onBudget }: { plan: MarketingPlan; comp: PlanComputation; results: Record<string, ActivityResult>; onSave: (id: string, f: ResultField, v: number | null) => void; onBudget?: (id: string, v: number | null) => void }) {
     const [mode, setMode] = React.useState<'modello' | 'mese'>('modello');
     const [itemId, setItemId] = React.useState(plan.items[0]?.id ?? '');
     const [month, setMonth] = React.useState(() => (new Date().getFullYear() === plan.year ? new Date().getMonth() + 1 : 1));
@@ -418,6 +439,8 @@ function Piano({ plan, comp, results, onSave }: { plan: MarketingPlan; comp: Pla
     const t = totalsOf(rows, comp, results);
     const item = itemsById.get(itemId);
     const rowMax = Math.max(1, ...rows.map((a) => comp.activities[a.id]?.total ?? 0));
+    const manual = plan.activityBudget ?? {};
+    const itemOver = comp.overBudget.find((o) => o.kind === 'item' && o.id === itemId);
 
     // Righe raggruppate per mese (per modello) o per modello (per mese)
     const groups: { key: string; title: React.ReactNode; rows: PlanActivity[] }[] = [];
@@ -506,6 +529,7 @@ function Piano({ plan, comp, results, onSave }: { plan: MarketingPlan; comp: Pla
                                             </div>
                                         ))}
                                     </dl>
+                                    {itemOver && <p className="flex items-center gap-2 rounded-[10px] bg-[#FBEFEC] px-3 py-2 text-[13px] text-[#C4442A]"><AlertTriangle className="h-4 w-4 shrink-0" />I preventivi scritti a mano superano il budget del modello di {euro(itemOver.over)}: le altre attività sono a zero.</p>}
                                     <SplitBar online={t.online} offline={t.offline} max={t.total} />
                                     <p className="-mt-2 text-[12px] text-[#77746B]"><span className="mr-1 inline-block h-2 w-2 rounded-full bg-[#0F0F0D]" />online <span className="ml-3 mr-1 inline-block h-2 w-2 rounded-full bg-[#F5C400]" />offline{t.definitivoRows > 0 && ` · speso ${euro(t.definitivo)} su ${t.definitivoRows} attività`}</p>
                                 </div>
@@ -567,8 +591,21 @@ function Piano({ plan, comp, results, onSave }: { plan: MarketingPlan; comp: Pla
                                                                 </span>
                                                                 <span className="mt-0.5 block text-[13px] leading-snug">{a.text}</span>
                                                             </td>
-                                                            <td className="px-5 py-2.5 text-right align-top tabular-nums" title={[`Online ${euro(b.online)}`, `Offline ${euro(b.offline)}`, channelsTip].filter(Boolean).join('\n')}>
-                                                                <span className="block font-semibold">{euro(b.total)}</span>
+                                                            <td className="px-3 py-2 text-right align-top tabular-nums" title={[`Online ${euro(b.online)}`, `Offline ${euro(b.offline)}`, channelsTip].filter(Boolean).join('\n')}>
+                                                                {onBudget ? (
+                                                                    <span className="flex items-center gap-1">
+                                                                        <span className="relative flex-1">
+                                                                            <NumberCell label={`Preventivo: ${a.text}`} value={Math.round(b.total)}
+                                                                                onCommit={(v) => onBudget(a.id, v)}
+                                                                                className={cn('pr-5 font-semibold', manual[a.id] !== undefined ? 'border-[#F5C400] bg-[#FFF6D1]' : '')} />
+                                                                            <span aria-hidden className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[12px] text-[#77746B]">€</span>
+                                                                        </span>
+                                                                        {manual[a.id] !== undefined && (
+                                                                            <button type="button" onClick={() => onBudget(a.id, null)} title="Torna al valore calcolato"
+                                                                                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[#8A6A00] hover:bg-[#FFF6D1]"><RotateCcw className="h-3.5 w-3.5" /></button>
+                                                                        )}
+                                                                    </span>
+                                                                ) : <span className="block font-semibold">{euro(b.total)}</span>}
                                                                 <span className="mt-1 block"><SplitBar online={b.online} offline={b.offline} max={rowMax} /></span>
                                                             </td>
                                                             {RESULT_FIELDS.map((f) => (
@@ -588,7 +625,7 @@ function Piano({ plan, comp, results, onSave }: { plan: MarketingPlan; comp: Pla
                             </table>
                         </div>
                     </PaperSection>
-                    <p className="text-[12px] text-[#77746B]">I numeri si salvano quando esci dal campo. Passa sopra il preventivo per vedere la divisione tra i canali. Il definitivo degli eventi, se non lo scrivi, viene dal budget definitivo dell&apos;evento diviso tra le sue attività.</p>
+                    <p className="text-[12px] text-[#77746B]">{onBudget ? 'Puoi cambiare il preventivo di ogni attività: il budget del modello resta quello dei Parametri e le altre attività si dividono il resto in proporzione (le righe scritte a mano sono gialle, ↺ le riporta al calcolo). ' : ''}I numeri si salvano quando esci dal campo. Passa sopra il preventivo per vedere la divisione tra i canali. Il definitivo degli eventi, se non lo scrivi, viene dal budget definitivo dell&apos;evento diviso tra le sue attività.</p>
                 </div>
             </div>
         </div>

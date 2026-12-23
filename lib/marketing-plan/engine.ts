@@ -51,6 +51,8 @@ export interface PlanComputation {
     activities: Record<string, ActivityBudget>;
     /** Le quote dei PUSH per mezzo usate: ricalcolate (pushMediaOrder) o quelle scritte (pushMediaShare). */
     pushMediaShare: Record<string, Record<string, number>>;
+    /** Modelli o eventi dove i preventivi scritti a mano superano il loro budget (euro in più). */
+    overBudget: { kind: 'item' | 'event'; id: string; over: number }[];
 }
 
 const ZERO_CHANNELS = (): Record<ChannelId, number> => ({ meta: 0, google: 0, tiktok: 0, linkedin: 0 });
@@ -204,7 +206,60 @@ export function computePlan(plan: MarketingPlan): PlanComputation {
         activities[a.id] = { id: a.id, online, offline, total: online + offline, channels, companies, definitivoFromEvent };
     }
 
-    return { companyBudget, total, eventsTotal, eventsByCompany, voci, items, pctSum, periodShare, eventBudget, activities, pushMediaShare: pms };
+    const overBudget = applyManualBudgets(plan, activities);
+    return { companyBudget, total, eventsTotal, eventsByCompany, voci, items, pctSum, periodShare, eventBudget, activities, pushMediaShare: pms, overBudget };
+}
+
+/** Porta una riga a un nuovo totale tenendo le proporzioni tra online/offline, canali e aziende. */
+function scaleTo(b: ActivityBudget, value: number, fallbackCompanies: Record<string, number>) {
+    if (b.total > 0) {
+        const k = value / b.total;
+        b.online *= k;
+        b.offline *= k;
+        for (const ch of CHANNELS) b.channels[ch.id] *= k;
+        for (const c of Object.keys(b.companies)) b.companies[c] *= k;
+        if (b.definitivoFromEvent !== null) b.definitivoFromEvent *= k;
+    } else {
+        // Una riga senza budget calcolato (es. senza data): quello che scrivi va tutto offline
+        b.offline = value;
+        b.online = 0;
+        const tot = Object.values(fallbackCompanies).reduce((s, x) => s + x, 0);
+        for (const [c, v] of Object.entries(fallbackCompanies)) b.companies[c] = tot > 0 ? (value * v) / tot : 0;
+    }
+    b.total = b.online + b.offline;
+}
+
+/**
+ * I preventivi scritti a mano: ogni riga scritta prende il suo valore, le altre righe dello stesso modello (eventi
+ * esclusi) — o dello stesso evento — si dividono in proporzione quello che resta del budget del gruppo.
+ */
+export function applyManualBudgets(plan: MarketingPlan, activities: Record<string, ActivityBudget>): PlanComputation['overBudget'] {
+    const manual = plan.activityBudget ?? {};
+    const over: PlanComputation['overBudget'] = [];
+    if (Object.keys(manual).length === 0) return over;
+    const groups = new Map<string, { kind: 'item' | 'event'; id: string; rows: PlanActivity[] }>();
+    for (const a of plan.activities) {
+        const key = a.type === 'evento' && a.eventId ? `e:${a.eventId}` : `i:${a.itemId}`;
+        if (!groups.has(key)) groups.set(key, { kind: key.startsWith('e:') ? 'event' : 'item', id: key.slice(2), rows: [] });
+        groups.get(key)!.rows.push(a);
+    }
+    for (const g of Array.from(groups.values())) {
+        const fixed = g.rows.filter((a) => typeof manual[a.id] === 'number');
+        if (fixed.length === 0) continue;
+        const budget = g.rows.reduce((s, a) => s + (activities[a.id]?.total ?? 0), 0);
+        const fixedSum = fixed.reduce((s, a) => s + Math.max(0, num(manual[a.id])), 0);
+        const free = g.rows.filter((a) => typeof manual[a.id] !== 'number');
+        const freeSum = free.reduce((s, a) => s + (activities[a.id]?.total ?? 0), 0);
+        const left = Math.max(0, budget - fixedSum);
+        const companiesOf = (a: PlanActivity) => {
+            const sib = g.rows.find((x) => (activities[x.id]?.total ?? 0) > 0);
+            return sib ? activities[sib.id].companies : {};
+        };
+        for (const a of fixed) scaleTo(activities[a.id], Math.max(0, num(manual[a.id])), companiesOf(a));
+        for (const a of free) scaleTo(activities[a.id], freeSum > 0 ? ((activities[a.id]?.total ?? 0) * left) / freeSum : 0, {});
+        if (fixedSum - budget > 0.5) over.push({ kind: g.kind, id: g.id, over: fixedSum - budget });
+    }
+    return over;
 }
 
 /**

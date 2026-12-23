@@ -95,6 +95,11 @@ export function sanitizePlan(raw: any): MarketingPlan {
     }
     const ids = new Set<string>();
     for (const a of plan.activities) { if (ids.has(a.id)) throw new PlanError(`Attività ripetuta: ${a.id}`); ids.add(a.id); }
+    if (raw.activityBudget && typeof raw.activityBudget === 'object') {
+        const ab: Record<string, number> = {};
+        for (const [k, v] of Object.entries(raw.activityBudget)) if (ids.has(k) && typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < 1e9) ab[k] = Math.round(v * 100) / 100;
+        if (Object.keys(ab).length) plan.activityBudget = ab;
+    }
     return plan;
 }
 
