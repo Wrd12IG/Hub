@@ -236,3 +236,31 @@ describe('preventivi scritti a mano', () => {
     expect(sanitizePlan({ ...plan(), activityBudget: { nonce: 5, x1: -3 } }).activityBudget).toBeUndefined()
   })
 })
+
+describe('proposta dell\'AI', () => {
+  it('prompt con modelli, mesi e storico; lettura che riproporziona e scarta id sconosciuti; applicazione delle scelte', async () => {
+    const { buildProposalPrompt, normalizeProposal, applyProposal } = await import('@/lib/marketing-plan/ai')
+    const p = sanitizePlan(plan())
+    const c = computePlan(p)
+    const { prompt } = buildProposalPrompt(p, c, { clientName: 'Prova', focus: ['items', 'months'], notes: 'spingere X', leads: [{ month: '2026-01', lead: 10, vendite: 2 }] })
+    expect(prompt).toContain('id=x')
+    expect(prompt).toContain('id=m01')
+    expect(prompt).toContain('2026-01: 10 lead')
+    expect(prompt).toContain('spingere X')
+    const raw = { summary: 'ok', items: [{ id: 'x', pct: 80, reason: 'più richiesto' }, { id: 'y', pct: 40 }, { id: 'boh', pct: 50 }], months: [{ id: 'm01', weight: 30 }, { id: 'm02', weight: 10 }], warnings: ['manca il venduto'] }
+    const pr = normalizeProposal(raw, p, c, ['items', 'months'])
+    const nuove = pr.items.find((v) => v.voce === 'nuove')!
+    expect(nuove.rows.map((r) => r.id)).toEqual(['x', 'y'])
+    expect(nuove.rows[0].proposed).toBeCloseTo(80 / 120)
+    expect(pr.months.find((m) => m.id === 'm01')!.proposed).toBeCloseTo(0.75)
+    expect(pr.items.some((v) => v.voce === 'service')).toBe(false) // una sola voce di service: niente da dividere
+    // applico solo X e gennaio: X scritta a mano, febbraio riproporzionato perché i pesi facciano 100%
+    const next = applyProposal(p, pr, new Set(['item:x', 'month:m01']))
+    expect(next.items.find((i) => i.id === 'x')!.pct).toBeCloseTo(80 / 120, 5)
+    expect(next.items.find((i) => i.id === 'y')!.pct).toBeNull()
+    const w = next.periods.filter((x) => x.kind === 'month').map((x) => x.weight!)
+    expect(w[0]).toBeCloseTo(0.75)
+    expect(w[0] + w[1]).toBeCloseTo(1)
+    expect(p.items.find((i) => i.id === 'x')!.pct).toBeNull() // il piano di partenza non cambia
+  })
+})
