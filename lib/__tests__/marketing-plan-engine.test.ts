@@ -142,3 +142,38 @@ describe('divisioni dell\'anno', () => {
     expect(campaignBreakdown(plan(), c)).toBeNull()
   })
 })
+
+describe('mezzi pagati con i PUSH', () => {
+  it('il mezzo prende la sua quota dell\'offline dei PUSH, il PUSH tiene il resto, il totale non cambia', () => {
+    const base = plan()
+    const p = sanitizePlan({
+      ...base,
+      offlineMedia: [{ id: 'vol', label: 'Volantini' }],
+      offlineGroups: [{ id: 'n', label: 'Nuove', categories: ['Nuove'] }],
+      offlineMix: { n: { vol: 1 } },
+      pushMediaShare: { n: { vol: 0.3 } },
+      activities: [...base.activities, { id: 'm1', itemId: 'x', period: 'm02', from: null, to: null, type: 'mezzo', text: 'Volantini PUSH', medium: 'vol', pushPeriods: ['push1'] }],
+    })
+    const before = computePlan(sanitizePlan(base))
+    const c = computePlan(p)
+    expect(c.activities.m1.online).toBe(0)
+    expect(c.activities.m1.offline).toBeCloseTo(before.activities.x4.offline * 0.3)
+    expect(c.activities.x4.offline).toBeCloseTo(before.activities.x4.offline * 0.7)
+    expect(c.activities.x4.online).toBeCloseTo(before.activities.x4.online)
+    const sum = (k: typeof c) => Object.values(k.activities).reduce((s, b) => s + b.total, 0)
+    expect(sum(c)).toBeCloseTo(sum(before))
+    // Y non ha attività di volantini: il suo PUSH (se ci fosse) non cederebbe niente
+    expect(c.activities.y1.total).toBeCloseTo(before.activities.y1.total)
+  })
+})
+
+describe('foto dei modelli', () => {
+  it('accetta solo foto dell\'Hub o di Firebase Storage', async () => {
+    const { imageUrl } = await import('@/lib/marketing-plan/sanitize')
+    expect(imageUrl('/piani-marketing/sarco-2027/toyota-yaris.webp')).toBe('/piani-marketing/sarco-2027/toyota-yaris.webp')
+    expect(imageUrl('https://firebasestorage.googleapis.com/v0/b/x/o/a.png?alt=media')).toMatch(/^https:/)
+    expect(imageUrl('https://example.com/a.png')).toBeNull()
+    expect(imageUrl('javascript:alert(1)')).toBeNull()
+    expect(imageUrl('/piani-marketing/../x.webp')).toBeNull()
+  })
+})
