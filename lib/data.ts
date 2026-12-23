@@ -640,6 +640,8 @@ export interface EditorialContent {
     /** Ultimo avviso mandato per questo contenuto («fermo prima di uscire»): serve a non ripeterlo ad ogni giro della cron. */
     publishAlert?: { kind: string; at: string };
     approval?: ContentApproval;
+    /** Lo staff lo mostra nel calendario del cliente anche da bozza (solo data, titolo, formato e canali). */
+    calendarioCliente?: boolean;
     createdAt?: string;
     updatedAt?: string;
 }

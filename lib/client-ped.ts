@@ -30,6 +30,8 @@ export interface ClientPedItem {
     approval: { status: 'requested' | 'approved' | 'changes'; comment: string | null; respondedBy: string | null; respondedAt: string | null } | null;
     /** Dove è uscito, per i contenuti pubblicati (solo link, mai errori). */
     published: { channel: string; url: string | null }[];
+    /** Bozza messa nel calendario dallo staff: il cliente vede solo data, titolo, formato e canali (testi e grafiche no). */
+    anteprima: boolean;
 }
 
 const https = (u?: string | null) => (u && /^https:\/\//i.test(u) ? u : null);
@@ -44,19 +46,32 @@ export const PED_VISIBILE_AI_CLIENTI = true;
  * Le bozze del team non si vedono: il cliente vede ciò che gli è stato mandato (o lo ha già deciso). Una bozza torna a
  * essere visibile solo se è tornata indietro per le sue modifiche, così sa che la richiesta è presa in carico.
  */
-export function isVisibleToClient(c: Pick<EditorialContent, 'status' | 'approval'>): boolean {
-    return c.status !== 'Bozza' || c.approval?.status === 'changes';
+export function isVisibleToClient(c: Pick<EditorialContent, 'status' | 'approval' | 'calendarioCliente'>): boolean {
+    return c.status !== 'Bozza' || c.approval?.status === 'changes' || c.calendarioCliente === true;
+}
+
+/** Visibile solo perché lo staff l'ha messo nel calendario: una bozza che il cliente non ha ancora ricevuto. */
+function soloCalendario(c: Pick<EditorialContent, 'status' | 'approval'>): boolean {
+    return c.status === 'Bozza' && c.approval?.status !== 'changes';
 }
 
 export function toClientPedItem(c: EditorialContent): ClientPedItem {
     const channels = Object.keys(CHANNEL_LABEL).filter((k) => !!(c as any)[k]).map((k) => CHANNEL_LABEL[k]);
+    const titolo = (c.focus || '').trim() || (c.topic || '').trim();
+    if (soloCalendario(c)) {
+        return {
+            id: c.id, topic: titolo, format: c.format || '', status: 'In preparazione', publicationDate: c.publicationDate || null,
+            copy: '', hashtags: '', mentions: '', storyLink: '', imageUrls: [], storyMedia: [], videoUrl: null, coverUrl: null,
+            channels, awaitingClient: false, approval: null, published: [], anteprima: true,
+        };
+    }
     const published = Object.entries(c.publishResults || {})
         .filter(([, st]) => st?.status === 'published')
         .map(([k, st]) => ({ channel: CHANNEL_LABEL[k] || k, url: https(st?.postUrl) }));
     const a = c.approval;
     return {
         id: c.id,
-        topic: c.topic || '',
+        topic: titolo,
         format: c.format || '',
         status: c.status || '',
         publicationDate: c.publicationDate || null,
@@ -72,6 +87,7 @@ export function toClientPedItem(c: EditorialContent): ClientPedItem {
         awaitingClient: a?.status === 'requested',
         approval: a ? { status: a.status, comment: a.comment || null, respondedBy: a.respondedBy || null, respondedAt: a.respondedAt || null } : null,
         published,
+        anteprima: false,
     };
 }
 

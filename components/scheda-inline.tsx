@@ -15,6 +15,8 @@ import { cn, getInitials, getUserAvatar } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { NewTaskButton } from '@/components/new-task-button';
 import { chiuso, giornoDi, titoloDi } from '@/lib/contenuti';
+import { updateEditorialContent } from '@/lib/actions';
+import { toast } from 'sonner';
 
 /*
  * Le sezioni Lavoro e Contenuti della scheda cliente, disegnate dentro la scheda invece di rimandare ad altre pagine:
@@ -167,6 +169,22 @@ export function ContenutiInline({ clientId }: { clientId: string }) {
     const changes = inMonth.filter((c) => (c as any).approval?.status === 'changes').length;
     const noMedia = inMonth.filter((c) => !chiuso(c.status) && !(c.imageUrls?.length) && !(c as any).videoUrl).length;
     const label = new Intl.DateTimeFormat('it-IT', { month: 'long', year: 'numeric' }).format(new Date(`${month}-15T12:00:00`));
+    // Calendario del cliente: le bozze ci vanno solo se lo decidiamo noi (calendarioCliente); il resto lo vede già
+    const bozzaNascosta = (c: EditorialContent) => (c.status || 'Bozza') === 'Bozza' && (c as any).approval?.status !== 'changes';
+    const nelCalendario = (c: EditorialContent) => !bozzaNascosta(c) || c.calendarioCliente === true;
+    const daMostrare = inMonth.filter((c) => !nelCalendario(c));
+    const [salvando, setSalvando] = useState(false);
+    const mostraMese = async (on: boolean) => {
+        const target = on ? daMostrare : inMonth.filter((c) => bozzaNascosta(c) && c.calendarioCliente);
+        if (!target.length) return;
+        setSalvando(true);
+        try {
+            await Promise.all(target.map((c) => updateEditorialContent(c.id, { calendarioCliente: on })));
+            const ids = new Set(target.map((c) => c.id));
+            setItems((prev) => (prev ?? []).map((c) => (ids.has(c.id) ? { ...c, calendarioCliente: on } : c)));
+            toast.success(on ? `${target.length} ${target.length === 1 ? 'contenuto messo' : 'contenuti messi'} nel calendario del cliente` : 'Bozze tolte dal calendario del cliente');
+        } catch (e: any) { toast.error(e?.message || 'Non riuscito'); } finally { setSalvando(false); }
+    };
     const byDay: { day: string; list: EditorialContent[] }[] = [];
     for (const c of inMonth) { const d = giornoDi(c.publicationDate) ?? ''; const g = byDay.find((x) => x.day === d); if (g) g.list.push(c); else byDay.push({ day: d, list: [c] }); }
 
@@ -185,6 +203,9 @@ export function ContenutiInline({ clientId }: { clientId: string }) {
                 <span className="text-sm"><b className={cn('text-2xl font-semibold', changes > 0 && 'text-[#C4442A]')}>{changes}</b> <span className="text-[#5A5850]">con modifiche</span></span>
                 <span className="text-sm"><b className={cn('text-2xl font-semibold', noMedia > 0 && 'text-[#8A6A00]')}>{noMedia}</b> <span className="text-[#5A5850]">senza grafica</span></span>
                 <span className="flex-1" />
+                {items && inMonth.length > 0 && (daMostrare.length > 0
+                    ? <button type="button" disabled={salvando} onClick={() => mostraMese(true)} title="Le bozze le vede solo con giorno, titolo, formato e canali" className="inline-flex h-9 items-center rounded-[10px] border border-[#DEDAD0] bg-white px-3.5 text-[13px] font-semibold hover:bg-[#FAF9F5] disabled:opacity-60">Mostra il mese al cliente ({daMostrare.length})</button>
+                    : <button type="button" disabled={salvando} onClick={() => mostraMese(false)} title="Toglie dal calendario del cliente le bozze che ci avevi messo" className="inline-flex h-9 items-center gap-1.5 rounded-[10px] px-2 text-[13px] font-semibold text-[#1F8A5B] hover:bg-[#E3F3EA] disabled:opacity-60"><span aria-hidden className="h-2 w-2 rounded-full bg-[#1F8A5B]" />Il cliente vede tutto il mese</button>)}
                 <Link href={pianoHref} className="inline-flex h-9 items-center rounded-[10px] bg-[#FFD21F] px-3.5 text-[13px] font-semibold text-[#0F0F0D] hover:bg-[#F0C30F]">Apri il piano editoriale</Link>
             </div>
 
@@ -206,7 +227,10 @@ export function ContenutiInline({ clientId }: { clientId: string }) {
                                             <span className="truncate text-sm font-semibold">{titoloDi(c)}</span>
                                             <span className="truncate text-xs text-[#77746B]">{[c.format, c.status].filter(Boolean).join(' · ')}{(c as any).approval?.comment ? ` · «${(c as any).approval.comment}»` : ''}</span>
                                         </span>
-                                        {ap && <span className={cn('whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-bold', ap.cls)}>{ap.label}</span>}
+                                        <span className="flex items-center gap-1.5">
+                                            {!nelCalendario(c) && <span className="whitespace-nowrap rounded-full bg-[#F3F1EA] px-2 py-0.5 text-[11px] font-semibold text-[#77746B]" title="Il cliente non lo vede nel suo calendario">nascosto al cliente</span>}
+                                            {ap && <span className={cn('whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-bold', ap.cls)}>{ap.label}</span>}
+                                        </span>
                                     </Link>
                                 );
                             })}
