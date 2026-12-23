@@ -132,10 +132,10 @@ export function ParametriPiano({ clientId, plan, version, onSaved }: { clientId:
                 {!near1(vociSum) && <Warn>Le quote delle voci fanno {pct(vociSum, 2)}: devono fare 100%, altrimenti una parte del budget resta fuori.</Warn>}
             </PaperSection>
 
-            <PaperSection title="3. Per modello" description="Lascia vuota la % scritta a mano per usare quella di partenza: il resto della voce si riproporziona da solo" flush>
+            <PaperSection title="3. Per modello" description="Quanta parte della sua voce (Auto nuove, Usato, Service) va a ogni modello. Parti dalla quota del foglio; se ne scrivi una tua, gli altri modelli della voce si riproporzionano da soli per tornare al 100%" flush>
                 <div className="overflow-x-auto">
                     <table className={cn(paperTable.table, 'min-w-[900px]')}>
-                        <thead><tr><th className={th}>Modello</th><th className={thr}>Di partenza</th><th className={thr}>Scritta a mano</th><th className={thr}>Usata</th><th className={th}>Canali</th><th className={thr}>Budget</th>{draft.companies.map((c) => <th key={c.id} className={thr}>{c.name}</th>)}</tr></thead>
+                        <thead><tr><th className={th}>Modello</th><th className={thr} title="La percentuale della voce che il foglio Excel dava al modello"><span className="block">Quota dal foglio</span><span className="block text-[11px] font-normal normal-case text-[#77746B]">proposta di partenza</span></th><th className={thr} title="Scrivi una percentuale per decidere tu la quota del modello; lascia vuoto per usare quella del foglio"><span className="block">La tua quota</span><span className="block text-[11px] font-normal normal-case text-[#77746B]">vuoto = quella del foglio</span></th><th className={thr} title="La percentuale con cui si calcola il budget: la tua, oppure quella del foglio riproporzionata"><span className="block">Quota usata</span><span className="block text-[11px] font-normal normal-case text-[#77746B]">quella che conta</span></th><th className={th}>Canali</th><th className={thr}>Budget</th>{draft.companies.map((c) => <th key={c.id} className={thr}>{c.name}</th>)}</tr></thead>
                         <tbody>
                             {draft.voci.map((v) => {
                                 const its = draft.items.filter((i) => i.voce === v.id);
@@ -168,7 +168,7 @@ export function ParametriPiano({ clientId, plan, version, onSaved }: { clientId:
                                                         </span>
                                                     </td>
                                                     <td className={cn(tdr, 'text-[#77746B]')}>{pct(it.basePct, 2)}</td>
-                                                    <td className="w-[120px] px-3 py-2"><PctCell nullable label={`% scritta a mano ${it.label}`} placeholder="auto" value={it.pct} onChange={(x) => edit((p) => { p.items[idx].pct = x; })} /></td>
+                                                    <td className="w-[120px] px-3 py-2"><PctCell nullable label={`% scritta a mano ${it.label}`} placeholder="dal foglio" value={it.pct} onChange={(x) => edit((p) => { p.items[idx].pct = x; })} /></td>
                                                     <td className={cn(tdr, typeof it.pct === 'number' && 'font-semibold')}>{pct(comp.items[it.id]?.pct, 2)}</td>
                                                     <td className="px-3 py-2">
                                                         <ChannelPicker groups={draft.channelGroups} value={it.channelGroup} label={it.label} onChange={(g) => edit((p) => { p.items[idx].channelGroup = g; })} />
