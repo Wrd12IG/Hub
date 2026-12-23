@@ -31,7 +31,7 @@ export function buildProposalPrompt(
 ): { system: string; prompt: string } {
     const system = [
         'Sei un consulente di marketing per concessionarie auto in Italia e prepari la divisione iniziale del budget marketing annuale.',
-        'Proponi numeri ragionati, con un motivo breve e concreto per ognuno (massimo 140 caratteri, in italiano, senza gergo).',
+        'Proponi numeri ragionati, con un motivo breve e concreto per ognuno (massimo 90 caratteri, in italiano, senza gergo). Risposta compatta: niente testo fuori dal JSON.',
         'Basati solo su: i modelli e le loro buyer persona, i lanci e le presentazioni nel piano, la stagionalità del mercato auto italiano, lo storico di lead e vendite se c\'è, le note dello staff.',
         'Non inventare dati di vendita o immatricolazioni: se un\'informazione manca, dillo negli avvisi invece di supporla.',
     ].join(' ');
@@ -74,7 +74,7 @@ export function buildProposalPrompt(
     const want: string[] = [];
     if (opts.focus.includes('items')) want.push('"items": [{"id": "<id del modello>", "pct": <quota nella sua voce, 0-100>, "reason": "<motivo>"}] per TUTTI i modelli elencati');
     if (opts.focus.includes('months')) want.push('"months": [{"id": "<id del mese>", "weight": <0-100>, "reason": "<motivo>"}] per tutti i 12 mesi');
-    lines.push('', `Rispondi con un oggetto JSON: {"summary": "<3-4 frasi sulla logica della proposta>", ${want.join(', ')}, "warnings": ["<cosa manca o va verificato>"]}.`);
+    lines.push('', `Rispondi con un oggetto JSON: {"summary": "<2-3 frasi sulla logica della proposta>", ${want.join(', ')}, "warnings": ["<cosa manca o va verificato, al massimo 4>"]}.`);
     return { system, prompt: lines.join('\n') };
 }
 
