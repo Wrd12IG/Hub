@@ -28,6 +28,9 @@ export function paginaNuovaPer(pathname: string, search = ''): string | null {
     if (pathname === '/clients' || pathname === '/clients/') return '/clienti';
     const scheda = /^\/clients\/([^/]+)\/?$/.exec(pathname);
     if (scheda) return `/clienti/${scheda[1]}`;
+    // Il PED classico di un cliente (link da pubblicazioni, storie, segnalibri): il piano editoriale nuovo filtrato su di lui
+    const ped = /^\/clients\/([^/]+)\/editorial-plan\/?$/.exec(pathname);
+    if (ped) return `/contenuti?vista=mese&cliente=${encodeURIComponent(ped[1])}`;
     const q = new URLSearchParams(search);
     if (q.get('vista') === 'classica') return null;
     if (pathname === '/dashboard') return '/oggi';
