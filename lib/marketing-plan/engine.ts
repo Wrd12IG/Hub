@@ -244,3 +244,75 @@ export function unassigned(plan: MarketingPlan, comp: PlanComputation): { voce: 
     }
     return out;
 }
+
+/* ───────────── Divisioni dell'anno: online per tipo di campagna, offline per mezzo ───────────── */
+
+export interface CampaignBreakdown {
+    /** canale → tipo → euro */
+    byChannel: Record<string, Record<string, number>>;
+    channelTotal: Record<string, number>;
+    /** tipo → euro, tutti i canali */
+    typeTotal: Record<string, number>;
+    total: number;
+}
+
+/** L'online dell'anno di ogni canale diviso tra i tipi di campagna (quote riproporzionate se non fanno 100%). */
+export function campaignBreakdown(plan: MarketingPlan, comp: PlanComputation): CampaignBreakdown | null {
+    const types = plan.campaignTypes ?? [];
+    if (types.length === 0) return null;
+    const byChannel: CampaignBreakdown['byChannel'] = {};
+    const channelTotal: Record<string, number> = {};
+    const typeTotal: Record<string, number> = Object.fromEntries(types.map((t) => [t.id, 0]));
+    let total = 0;
+    for (const ch of CHANNELS) {
+        const amount = plan.activities.reduce((s, a) => s + (comp.activities[a.id]?.channels[ch.id] ?? 0), 0);
+        const mix = plan.campaignMix?.[ch.id] ?? {};
+        const sum = types.reduce((s, t) => s + num(mix[t.id]), 0);
+        channelTotal[ch.id] = amount;
+        byChannel[ch.id] = {};
+        for (const t of types) {
+            const v = sum > 0 ? (amount * num(mix[t.id])) / sum : 0;
+            byChannel[ch.id][t.id] = v;
+            typeTotal[t.id] += v;
+            total += v;
+        }
+    }
+    return { byChannel, channelTotal, typeTotal, total };
+}
+
+export interface OfflineBreakdown {
+    /** gruppo → { eventi, mezzo → euro } */
+    byGroup: Record<string, { offline: number; events: number; media: Record<string, number> }>;
+    mediaTotal: Record<string, number>;
+    eventsTotal: number;
+    total: number;
+}
+
+/** L'offline dell'anno di ogni gruppo (es. auto nuove, usato): gli eventi a parte, il resto diviso tra i mezzi. */
+export function offlineBreakdown(plan: MarketingPlan, comp: PlanComputation): OfflineBreakdown | null {
+    const media = plan.offlineMedia ?? [];
+    const groups = plan.offlineGroups ?? [];
+    if (media.length === 0 || groups.length === 0) return null;
+    const catOf = new Map(plan.items.map((i) => [i.id, i.category]));
+    const byGroup: OfflineBreakdown['byGroup'] = {};
+    const mediaTotal: Record<string, number> = Object.fromEntries(media.map((m) => [m.id, 0]));
+    let eventsTotal = 0;
+    let total = 0;
+    for (const g of groups) {
+        const cats = new Set(g.categories);
+        const acts = plan.activities.filter((a) => cats.has(catOf.get(a.itemId) ?? ''));
+        const offline = acts.reduce((s, a) => s + (comp.activities[a.id]?.offline ?? 0), 0);
+        const events = acts.filter((a) => a.type === 'evento').reduce((s, a) => s + (comp.activities[a.id]?.offline ?? 0), 0);
+        const mix = plan.offlineMix?.[g.id] ?? {};
+        const sum = media.reduce((s, m) => s + num(mix[m.id]), 0);
+        const m: Record<string, number> = {};
+        for (const x of media) {
+            m[x.id] = sum > 0 ? ((offline - events) * num(mix[x.id])) / sum : 0;
+            mediaTotal[x.id] += m[x.id];
+        }
+        byGroup[g.id] = { offline, events, media: m };
+        eventsTotal += events;
+        total += offline;
+    }
+    return { byGroup, mediaTotal, eventsTotal, total };
+}

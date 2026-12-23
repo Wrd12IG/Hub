@@ -7,7 +7,7 @@ import { authFetch } from '@/lib/client-api-auth';
 import { PaperEmpty, PaperSection, StatRow, StatTile, paperBtn, paperTable } from '@/components/paper';
 import { Segmented } from '@/components/filter-bar';
 import { cn } from '@/lib/utils';
-import { computePlan, rowDefinitivo, totalsOf, unassigned, type PlanComputation, type Totals } from '@/lib/marketing-plan/engine';
+import { campaignBreakdown, computePlan, offlineBreakdown, rowDefinitivo, totalsOf, unassigned, type PlanComputation, type Totals } from '@/lib/marketing-plan/engine';
 import { CHANNELS, RESULT_FIELDS, RESULT_LABEL, type ActivityResult, type MarketingPlan, type PlanActivity, type ResultField } from '@/lib/marketing-plan/types';
 import { Bar, NumberCell, Pill, euro, int, pct, rangeLabel } from './ui';
 import { ParametriPiano } from './parametri';
@@ -229,6 +229,78 @@ function Riepilogo({ plan, comp, results }: { plan: MarketingPlan; comp: PlanCom
                     </div>
                 </PaperSection>
             </div>
+            <Divisioni plan={plan} comp={comp} />
+        </div>
+    );
+}
+
+/** Online per tipo di campagna e offline per mezzo, sull'anno (sezioni 9 e 10 del foglio). */
+function Divisioni({ plan, comp }: { plan: MarketingPlan; comp: PlanComputation }) {
+    const cb = campaignBreakdown(plan, comp);
+    const ob = offlineBreakdown(plan, comp);
+    if (!cb && !ob) return null;
+    const r = 'px-5 py-2.5 text-right tabular-nums';
+    return (
+        <div className="grid grid-cols-1 gap-5 2xl:grid-cols-2">
+            {cb && (
+                <PaperSection title="Online per tipo di campagna" description="L'online dell'anno di ogni canale diviso tra i tipi di campagna" flush>
+                    <div className="overflow-x-auto">
+                        <table className={cn(paperTable.table, 'min-w-[640px]')}>
+                            <thead><tr>
+                                <th className={paperTable.th}>Canale</th>
+                                {plan.campaignTypes!.map((t) => <th key={t.id} className={cn(paperTable.th, 'text-right')}>{t.label}</th>)}
+                                <th className={cn(paperTable.th, 'text-right')}>Totale</th>
+                            </tr></thead>
+                            <tbody>
+                                {CHANNELS.filter((c) => cb.channelTotal[c.id] > 0).map((c) => (
+                                    <tr key={c.id} className={paperTable.tr}>
+                                        <td className="px-5 py-2.5">{c.label}</td>
+                                        {plan.campaignTypes!.map((t) => <td key={t.id} className={r}>{cb.byChannel[c.id][t.id] ? euro(cb.byChannel[c.id][t.id]) : '—'}</td>)}
+                                        <td className={cn(r, 'font-semibold')}>{euro(cb.channelTotal[c.id])}</td>
+                                    </tr>
+                                ))}
+                                <tr className={cn(paperTable.tr, 'border-t-2 border-[#DEDAD0] bg-[#FAF9F5]')}>
+                                    <td className="px-5 py-2.5 font-semibold">Totale</td>
+                                    {plan.campaignTypes!.map((t) => <td key={t.id} className={cn(r, 'font-semibold')}>{euro(cb.typeTotal[t.id])}<span className="block text-[12px] font-normal text-[#77746B]">{pct(cb.total ? cb.typeTotal[t.id] / cb.total : 0, 0)}</span></td>)}
+                                    <td className={cn(r, 'font-semibold')}>{euro(cb.total)}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </PaperSection>
+            )}
+            {ob && (
+                <PaperSection title="Offline per mezzo" description="L'offline dell'anno: gli eventi a parte, il resto diviso tra i mezzi" flush>
+                    <div className="overflow-x-auto">
+                        <table className={cn(paperTable.table, 'min-w-[640px]')}>
+                            <thead><tr>
+                                <th className={paperTable.th}>Mezzo</th>
+                                {plan.offlineGroups!.map((g) => <th key={g.id} className={cn(paperTable.th, 'text-right')}>{g.label}</th>)}
+                                <th className={cn(paperTable.th, 'text-right')}>Totale</th>
+                            </tr></thead>
+                            <tbody>
+                                <tr className={paperTable.tr}>
+                                    <td className="px-5 py-2.5 text-[#5A5850]">Eventi sul territorio</td>
+                                    {plan.offlineGroups!.map((g) => <td key={g.id} className={cn(r, 'text-[#5A5850]')}>{euro(ob.byGroup[g.id].events)}</td>)}
+                                    <td className={cn(r, 'text-[#5A5850]')}>{euro(ob.eventsTotal)}</td>
+                                </tr>
+                                {plan.offlineMedia!.map((m) => (
+                                    <tr key={m.id} className={paperTable.tr}>
+                                        <td className="px-5 py-2.5">{m.label}</td>
+                                        {plan.offlineGroups!.map((g) => <td key={g.id} className={r}>{ob.byGroup[g.id].media[m.id] ? euro(ob.byGroup[g.id].media[m.id]) : '—'}</td>)}
+                                        <td className={cn(r, 'font-semibold')}>{euro(ob.mediaTotal[m.id])}</td>
+                                    </tr>
+                                ))}
+                                <tr className={cn(paperTable.tr, 'border-t-2 border-[#DEDAD0] bg-[#FAF9F5]')}>
+                                    <td className="px-5 py-2.5 font-semibold">Totale</td>
+                                    {plan.offlineGroups!.map((g) => <td key={g.id} className={cn(r, 'font-semibold')}>{euro(ob.byGroup[g.id].offline)}</td>)}
+                                    <td className={cn(r, 'font-semibold')}>{euro(ob.total)}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </PaperSection>
+            )}
         </div>
     );
 }

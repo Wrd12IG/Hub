@@ -137,6 +137,15 @@ export interface MarketingPlan {
     presentationShare: number;
     events: PlanEvent[];
     activities: PlanActivity[];
+    /** Come si divide l'online di ogni canale tra i tipi di campagna (Always On, Raccolta lead…). Le quote di un canale
+     *  che non fanno 100% si riproporzionano. Facoltativo. */
+    campaignTypes?: { id: string; label: string }[];
+    campaignMix?: Partial<Record<ChannelId, Record<string, number>>>;
+    /** Come si divide l'offline (eventi esclusi) di ogni gruppo di categorie tra i mezzi (volantini, affissioni…).
+     *  Le quote di un gruppo si riproporzionano se non fanno 100%. Facoltativo. */
+    offlineMedia?: { id: string; label: string }[];
+    offlineGroups?: { id: string; label: string; categories: string[] }[];
+    offlineMix?: Record<string, Record<string, number>>;
     note?: string;
 }
 

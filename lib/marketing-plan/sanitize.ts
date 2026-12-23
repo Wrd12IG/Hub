@@ -61,6 +61,18 @@ export function sanitizePlan(raw: any): MarketingPlan {
         })).filter((a) => a.id && a.itemId),
         ...(raw.note ? { note: str(raw.note, 1000) } : {}),
     };
+    const types = arr<any>(raw.campaignTypes).slice(0, 12).map((t) => ({ id: id(t.id), label: str(t.label, 80) })).filter((t) => t.id);
+    if (types.length) {
+        plan.campaignTypes = types;
+        plan.campaignMix = Object.fromEntries(CH.map((c) => [c, Object.fromEntries(types.map((t) => [t.id, n(raw.campaignMix?.[c]?.[t.id])]))]));
+    }
+    const media = arr<any>(raw.offlineMedia).slice(0, 20).map((m) => ({ id: id(m.id), label: str(m.label, 80) })).filter((m) => m.id);
+    const groups = arr<any>(raw.offlineGroups).slice(0, 20).map((g) => ({ id: id(g.id), label: str(g.label, 80), categories: arr<unknown>(g.categories).map((c) => str(c, 120)).filter(Boolean).slice(0, 20) })).filter((g) => g.id);
+    if (media.length && groups.length) {
+        plan.offlineMedia = media;
+        plan.offlineGroups = groups;
+        plan.offlineMix = Object.fromEntries(groups.map((g) => [g.id, Object.fromEntries(media.map((m) => [m.id, n(raw.offlineMix?.[g.id]?.[m.id])]))]));
+    }
     for (let m = 1; m <= 12; m++) {
         const src = raw.serviceMix?.[String(m)] ?? {};
         plan.serviceMix[String(m)] = Object.fromEntries(plan.serviceTypes.filter((s) => !s.rest).map((s) => [s.id, n(src[s.id])]));
