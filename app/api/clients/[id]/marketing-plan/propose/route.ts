@@ -12,7 +12,7 @@ import { askClaudeJson, isClaudeConfigured } from '@/lib/claude';
 import { loadMonthTotals } from '@/lib/dealer-kpi/firestore-store';
 import { computePlan } from '@/lib/marketing-plan/engine';
 import { sanitizePlan } from '@/lib/marketing-plan/sanitize';
-import { buildProposalPrompt, normalizeProposal, type LeadMonth, type ProposalFocus } from '@/lib/marketing-plan/ai';
+import { buildProposalPrompt, normalizeProposal, type LeadMonth, type Proposal, type ProposalFocus } from '@/lib/marketing-plan/ai';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -45,16 +45,34 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
         leads = months.slice(-24).map((m: any) => ({ month: String(m.month), lead: Number(m.byType?.lead) || 0, vendite: Number(m.byType?.vendita) || 0 }));
     } catch { /* storico non disponibile */ }
 
-    const { system, prompt } = buildProposalPrompt(plan, comp, { clientName: clientSnap.data()?.name || 'Concessionario', focus, notes, leads });
+    // Una richiesta per ciascuna parte, in parallelo: una sola risposta con 30 modelli e 12 mesi supera il limite e
+    // arriva tagliata (visto in produzione il 23/12/2026)
+    const clientName = clientSnap.data()?.name || 'Concessionario';
+    const ask = async (part: ProposalFocus) => {
+        const { system, prompt } = buildProposalPrompt(plan, comp, { clientName, focus: [part], notes, leads });
+        const raw = await askClaudeJson<any>({ system, prompt, maxTokens: 8000, timeoutMs: 55_000, ...(body?.webSearch ? { webSearch: { maxUses: 2 } } : {}) });
+        return { raw, proposal: normalizeProposal(raw, plan, comp, [part]) };
+    };
     try {
-        const raw = await askClaudeJson<any>({ system, prompt, maxTokens: 4500, timeoutMs: 55_000, ...(body?.webSearch ? { webSearch: { maxUses: 2 } } : {}) });
-        const proposal = normalizeProposal(raw, plan, comp, focus);
+        const settled = await Promise.allSettled(focus.map(ask));
+        const ok = settled.filter((r): r is PromiseFulfilledResult<Awaited<ReturnType<typeof ask>>> => r.status === 'fulfilled').map((r) => r.value);
+        for (const r of settled) if (r.status === 'rejected') console.error('[marketing-plan propose] parte non riuscita', (r.reason as Error)?.message);
+        const proposal: Proposal = {
+            summary: ok.map((o) => o.proposal.summary).filter(Boolean).join(' '),
+            items: ok.flatMap((o) => o.proposal.items),
+            months: ok.flatMap((o) => o.proposal.months),
+            warnings: Array.from(new Set(ok.flatMap((o) => o.proposal.warnings))).slice(0, 8),
+        };
         if (proposal.items.length === 0 && proposal.months.length === 0) {
             // Per capire la forma della risposta senza scrivere i contenuti nel log
-            const shape = raw && typeof raw === 'object' ? Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, Array.isArray(v) ? `array(${v.length}) ${JSON.stringify(v[0] ?? null).slice(0, 160)}` : typeof v])) : typeof raw;
-            console.error('[marketing-plan propose] risposta senza proposte', JSON.stringify(shape));
+            for (const o of ok) {
+                const raw = o.raw;
+                const shape = raw && typeof raw === 'object' ? Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, Array.isArray(v) ? `array(${v.length})` : typeof v])) : typeof raw;
+                console.error('[marketing-plan propose] risposta senza proposte', JSON.stringify(shape));
+            }
             return NextResponse.json({ error: 'L\'AI non ha restituito una proposta utilizzabile: riprova.' }, { status: 502 });
         }
+        if (ok.length < focus.length) proposal.warnings.unshift('Una parte della proposta non è arrivata: richiedila di nuovo per averla.');
         return NextResponse.json({ proposal, usedLeads: leads.length });
     } catch (e) {
         console.error('[marketing-plan propose]', (e as Error)?.message);
