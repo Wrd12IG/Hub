@@ -177,3 +177,32 @@ describe('foto dei modelli', () => {
     expect(imageUrl('/piani-marketing/../x.webp')).toBeNull()
   })
 })
+
+describe('quote dei PUSH per mezzo ricalcolate', () => {
+  it('raggiungono la quota del mezzo, tolto quello che il mese spende già, senza superare il 100%', () => {
+    const base = plan()
+    const p = sanitizePlan({
+      ...base,
+      offlineMedia: [{ id: 'vol', label: 'Volantini' }, { id: 'radio', label: 'Radio' }, { id: 'altro', label: 'Altro' }],
+      offlineGroups: [{ id: 'n', label: 'Nuove', categories: ['Nuove'] }],
+      offlineMix: { n: { vol: 0.5, radio: 0.9, altro: 0.6 } }, // fanno 2: si riproporzionano
+      pushMediaOrder: ['vol', 'radio'],
+      activities: [
+        ...base.activities.map((a) => (a.id === 'x1' ? { ...a, medium: 'vol' } : a)),
+        { id: 'm1', itemId: 'x', period: 'm02', from: null, to: null, type: 'mezzo', text: 'Volantini', medium: 'vol', pushPeriods: ['push1'] },
+        { id: 'm2', itemId: 'x', period: 'm02', from: null, to: null, type: 'mezzo', text: 'Radio', medium: 'radio', pushPeriods: ['push1'] },
+      ],
+    })
+    const c = computePlan(p)
+    const xOff = c.items.x.offline, yOff = c.items.y.offline
+    const pool = xOff * 0.5 // solo X ha i mezzi; PUSH = 50% dell'offline
+    const already = xOff * c.periodShare.m01.offline
+    const vol = Math.min(1, Math.max(0, (0.25 * (xOff + yOff) - already) / pool))
+    expect(c.pushMediaShare.n.vol).toBeCloseTo(vol)
+    expect(c.pushMediaShare.n.radio).toBeCloseTo(Math.min(1 - vol, (0.45 * (xOff + yOff)) / pool))
+    expect(c.pushMediaShare.n.vol + c.pushMediaShare.n.radio).toBeLessThanOrEqual(1 + 1e-12)
+    // con pushMediaOrder le quote scritte non contano
+    const q = sanitizePlan({ ...p, pushMediaShare: { n: { vol: 0.01, radio: 0.01 } } })
+    expect(computePlan(q).pushMediaShare.n.vol).toBeCloseTo(vol)
+  })
+})

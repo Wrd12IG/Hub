@@ -115,7 +115,8 @@ export interface PlanActivity {
     eventId?: string | null;
     /** Le attività del mese che dividono il budget con una presentazione prendono il resto. */
     share?: 'presentation' | 'rest' | null;
-    /** Solo mezzo: il mezzo offline (id di offlineMedia: volantini, radio…) */
+    /** Il mezzo offline (id di offlineMedia: volantini, radio…). Per le attività «mezzo» è il mezzo che pagano; per
+     *  le attività del mese dice che quell'attività conta già come quel mezzo (es. volantini di gennaio). */
     medium?: string | null;
     /** Solo mezzo: i PUSH di cui usa una quota dell'offline (uno o più). */
     pushPeriods?: string[] | null;
@@ -155,6 +156,9 @@ export interface MarketingPlan {
     /** Quota dell'offline dei PUSH di ogni gruppo che va a un mezzo (giornali, volantini…): la prendono le attività
      *  «mezzo» del modello, e i suoi PUSH tengono il resto. Facoltativo. */
     pushMediaShare?: Record<string, Record<string, number>>;
+    /** Se c'è, le quote dei PUSH per mezzo si ricalcolano dalla sezione «offline per mezzo» (offlineMix), in
+     *  quest'ordine (il primo mezzo ha la precedenza), e pushMediaShare non si usa. */
+    pushMediaOrder?: string[];
     note?: string;
 }
 
