@@ -82,7 +82,7 @@ export const paperBtn = {
 /** Classi per tabelle carta: intestazioni piccole grigie, righe divise da #ECE9E1. */
 export const paperTable = {
     table: 'w-full border-collapse text-sm',
-    th: 'px-5 py-2.5 text-left text-[12px] font-semibold text-[#77746B]',
+    th: 'px-5 py-3 text-left text-[12px] font-semibold text-[#3F3D37] bg-[#F3F1EA] border-b border-[#DEDAD0]',
     tr: 'border-t border-[#ECE9E1]',
     td: 'px-5 py-3 align-middle',
 } as const;

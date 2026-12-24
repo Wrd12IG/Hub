@@ -3329,6 +3329,9 @@ thead th[class], thead th, [role="columnheader"][class] {
   color: hsl(var(--muted-foreground));
   vertical-align: bottom;
 }
+/* Intestazioni che si staccano dalle righe: fascia chiara, testo più scuro, filo sotto. */
+thead { background: hsl(var(--muted)); }
+thead th[class], thead th { color: hsl(var(--foreground) / 0.72); border-bottom: 1px solid hsl(var(--border)); padding-top: 0.7rem; padding-bottom: 0.7rem; }
 thead th[class] *, [role="columnheader"][class] * { font-weight: inherit; text-transform: none; letter-spacing: 0; font-size: inherit; color: inherit; }
 tbody td[class], tbody td { font-variant-numeric: tabular-nums; }
 tfoot td[class], tr[data-total] td[class] { font-weight: 600; }
