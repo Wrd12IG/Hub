@@ -3329,6 +3329,6 @@ thead th[class], thead th, [role="columnheader"][class] {
   color: hsl(var(--muted-foreground));
   vertical-align: bottom;
 }
-thead th[class] *, [role="columnheader"][class] * { font-weight: inherit; }
+thead th[class] *, [role="columnheader"][class] * { font-weight: inherit; text-transform: none; letter-spacing: 0; font-size: inherit; color: inherit; }
 tbody td[class], tbody td { font-variant-numeric: tabular-nums; }
 tfoot td[class], tr[data-total] td[class] { font-weight: 600; }
