@@ -46,6 +46,8 @@ describe('crea il piano con l\'AI', () => {
     expect(new Set(plan.events.map((e) => e.company)).size).toBe(2)
     expect(plan.items.find((i) => i.label === 'RAV4')?.companies).toEqual(['societa-1'])
     expect(plan.toVerify).toEqual(['Date della fiera'])
+    // i veicoli commerciali prendono il 10% delle auto nuove, anche se da soli nel loro gruppo
+    expect(c.items.proace.pct).toBeCloseTo(0.1)
   })
 
   it('radio e tv solo con budget alto', () => {
