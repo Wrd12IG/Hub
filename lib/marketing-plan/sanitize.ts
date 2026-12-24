@@ -104,6 +104,16 @@ export function sanitizePlan(raw: any): MarketingPlan {
         for (const [k, v] of Object.entries(raw.activityBudget)) if (ids.has(k) && typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < 1e9) ab[k] = Math.round(v * 100) / 100;
         if (Object.keys(ab).length) plan.activityBudget = ab;
     }
+    if (raw.fixedBudgets && typeof raw.fixedBudgets === 'object') {
+        const fb: NonNullable<MarketingPlan['fixedBudgets']> = {};
+        const ok = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < 1e9;
+        for (const [k, v] of Object.entries<any>(raw.fixedBudgets)) {
+            if (!ids.has(k) || !v || typeof v !== 'object') continue;
+            fb[k] = { online: ok(v.online) ? v.online : 0, offline: ok(v.offline) ? v.offline : 0, channels: Object.fromEntries(CH.filter((c) => ok(v.channels?.[c])).map((c) => [c, v.channels[c]])) };
+        }
+        if (Object.keys(fb).length) plan.fixedBudgets = fb;
+    }
+    if (raw.importedFrom) plan.importedFrom = str(raw.importedFrom, 200);
     return plan;
 }
 

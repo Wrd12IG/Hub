@@ -122,6 +122,8 @@ export interface PlanActivity {
     pushPeriods?: string[] | null;
 }
 
+export interface FixedBudget { online: number; offline: number; channels: Partial<Record<ChannelId, number>> }
+
 export interface MarketingPlan {
     year: number;
     title: string;
@@ -163,6 +165,11 @@ export interface MarketingPlan {
      *  le altre attività dello stesso modello (o evento) si dividono il resto in proporzione. */
     activityBudget?: Record<string, number>;
     note?: string;
+    /** Piano caricato da un foglio Excel con formule sue: il budget di ogni riga è quello del foglio (online, offline,
+     *  canali) e i parametri non lo ricalcolano. Voci, modelli ed eventi si sommano dalle righe. */
+    fixedBudgets?: Record<string, FixedBudget>;
+    /** Nome del file da cui è stato caricato. */
+    importedFrom?: string;
     /** Piano creato con l'AI: cosa confermare con il cliente e le fonti della ricerca. */
     toVerify?: string[];
     sources?: { title: string; url: string }[];
