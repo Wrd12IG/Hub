@@ -134,8 +134,8 @@ function Tabella({ title, rows, prefix, selected, toggle }: { title: string; row
                             <tr key={r.id} className={paperTable.tr}>
                                 <td className="px-5 py-2"><input type="checkbox" aria-label={r.label} checked={selected.has(k)} onChange={() => toggle(k)} className="h-4 w-4 accent-[#0F0F0D]" /></td>
                                 <td className="px-5 py-2 text-[13px] font-semibold">{r.label}</td>
-                                <td className="px-5 py-2 text-right tabular-nums text-[13px] text-[#77746B]">{pct(r.current, 1)}</td>
-                                <td className="px-5 py-2 text-right tabular-nums text-[13px]">
+                                <td className="px-5 py-2 text-right [font-variant-numeric:tabular-nums] text-[13px] text-[#77746B]">{pct(r.current, 1)}</td>
+                                <td className="px-5 py-2 text-right [font-variant-numeric:tabular-nums] text-[13px]">
                                     <span className="font-semibold">{pct(r.proposed, 1)}</span>
                                     {Math.abs(d) >= 0.0005 && <span className={cn('ml-1.5 text-[12px]', d > 0 ? 'text-[#1F8A5B]' : 'text-[#C4442A]')}>{d > 0 ? '+' : ''}{(d * 100).toFixed(1).replace('.', ',')}</span>}
                                 </td>
@@ -206,8 +206,8 @@ export function ProponiPreventivi({ clientId, plan, itemId, onApply, onClose }: 
                                         <tr key={r.id} className={paperTable.tr}>
                                             <td className="px-5 py-2"><input type="checkbox" aria-label={r.label} checked={selected.has(r.id)} onChange={() => setSelected((s) => { const n = new Set(s); if (n.has(r.id)) n.delete(r.id); else n.add(r.id); return n; })} className="h-4 w-4 accent-[#0F0F0D]" /></td>
                                             <td className="px-5 py-2 text-[13px]">{r.label}</td>
-                                            <td className="px-5 py-2 text-right tabular-nums text-[13px] text-[#77746B]">{euro(r.current)}</td>
-                                            <td className="px-5 py-2 text-right tabular-nums text-[13px]"><span className="font-semibold">{euro(r.proposed)}</span>{Math.abs(d) >= 1 && <span className={cn('ml-1.5 text-[12px]', d > 0 ? 'text-[#1F8A5B]' : 'text-[#C4442A]')}>{d > 0 ? '+' : ''}{Math.round(d).toLocaleString('it-IT')}</span>}</td>
+                                            <td className="px-5 py-2 text-right [font-variant-numeric:tabular-nums] text-[13px] text-[#77746B]">{euro(r.current)}</td>
+                                            <td className="px-5 py-2 text-right [font-variant-numeric:tabular-nums] text-[13px]"><span className="font-semibold">{euro(r.proposed)}</span>{Math.abs(d) >= 1 && <span className={cn('ml-1.5 text-[12px]', d > 0 ? 'text-[#1F8A5B]' : 'text-[#C4442A]')}>{d > 0 ? '+' : ''}{Math.round(d).toLocaleString('it-IT')}</span>}</td>
                                             <td className="px-5 py-2 text-[13px] text-[#5A5850]">{r.reason}</td>
                                         </tr>
                                     );
