@@ -3309,3 +3309,26 @@ html[data-paper-ui] [data-ui="menu"]:focus, html[data-paper-ui] [data-ui="menu"]
     .wa-msg-actions:focus-within,
     .wa-msg-actions:has([data-state='open']) { opacity: 1; }
 }
+
+/* ============================================
+   Gerarchia di titoli e tabelle (dicembre 2026)
+   Una sola regola per tutto l'Hub: i titoli pesano 600, mai 700/800; le intestazioni delle tabelle sono piccole,
+   in grassetto leggero e grigie, così si distinguono dai dati senza gridare;
+   i numeri sono allineati in colonna. Specificità (0,1,x) per vincere le classi sparse
+   (font-medium, font-bold, text-[11px]…) che ogni tabella aveva messo a modo suo.
+   ============================================ */
+:is(h1, h2, h3, h4)[class], :is(h1, h2, h3, h4) { font-weight: 600; }
+[data-ui="card-title"][class] { font-weight: 600; }
+
+thead th[class], thead th, [role="columnheader"][class] {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0;
+  text-transform: none;
+  color: hsl(var(--muted-foreground));
+  vertical-align: bottom;
+}
+thead th[class] *, [role="columnheader"][class] * { font-weight: inherit; }
+tbody td[class], tbody td { font-variant-numeric: tabular-nums; }
+tfoot td[class], tr[data-total] td[class] { font-weight: 600; }
