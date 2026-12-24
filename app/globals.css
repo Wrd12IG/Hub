@@ -3332,3 +3332,10 @@ thead th[class], thead th, [role="columnheader"][class] {
 thead th[class] *, [role="columnheader"][class] * { font-weight: inherit; text-transform: none; letter-spacing: 0; font-size: inherit; color: inherit; }
 tbody td[class], tbody td { font-variant-numeric: tabular-nums; }
 tfoot td[class], tr[data-total] td[class] { font-weight: 600; }
+
+/* Numeri nelle tabelle: stesso carattere del testo (cifre a larghezza fissa), non il monospazio DM Mono.
+   Nelle tabelle il mono pesava più delle etichette e dei titoli e rompeva la gerarchia; resta solo nei KPI grandi. */
+tbody td.tabular-nums, tbody td .tabular-nums, tfoot td.tabular-nums, tbody td.num, tbody td .num {
+  font-family: inherit;
+  letter-spacing: 0;
+}
