@@ -72,6 +72,10 @@ export function sanitizePlan(raw: any): MarketingPlan {
         })).filter((a) => a.id && a.itemId),
         ...(raw.note ? { note: str(raw.note, 1000) } : {}),
     };
+    const toVerify = arr<unknown>(raw.toVerify).map((t) => str(t, 300)).filter(Boolean).slice(0, 12);
+    if (toVerify.length) plan.toVerify = toVerify;
+    const sources = arr<any>(raw.sources).map((s) => ({ title: str(s?.title, 160), url: str(s?.url, 600) })).filter((s) => /^https?:\/\//.test(s.url)).slice(0, 30);
+    if (sources.length) plan.sources = sources;
     const types = arr<any>(raw.campaignTypes).slice(0, 12).map((t) => ({ id: id(t.id), label: str(t.label, 80) })).filter((t) => t.id);
     if (types.length) {
         plan.campaignTypes = types;

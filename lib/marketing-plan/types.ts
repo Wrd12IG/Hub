@@ -163,6 +163,9 @@ export interface MarketingPlan {
      *  le altre attività dello stesso modello (o evento) si dividono il resto in proporzione. */
     activityBudget?: Record<string, number>;
     note?: string;
+    /** Piano creato con l'AI: cosa confermare con il cliente e le fonti della ricerca. */
+    toVerify?: string[];
+    sources?: { title: string; url: string }[];
 }
 
 /** I risultati di una riga del piano, compilati a mano (staff o concessionario). */
