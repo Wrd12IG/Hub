@@ -13,6 +13,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { adminDb } from '@/lib/firebase-admin';
 import { denyUnlessClientAllowed, denyUnlessStaff, getAppUser, isStaffUser, unauthorizedResponse, verifyAuth } from '@/lib/api-auth';
 import { PlanError, sanitizePlan } from '@/lib/marketing-plan/sanitize';
+import { deriveFixedParams } from '@/lib/marketing-plan/engine';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,7 +38,8 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
         const data = planSnap.data();
         return NextResponse.json({
             years,
-            plan: data?.plan ?? null,
+            // Un piano caricato da Excel arriva con i parametri ricavati dalle sue righe, così si possono cambiare
+            plan: data?.plan?.fixedBudgets && !data.plan.fixedBase ? deriveFixedParams(data.plan) : data?.plan ?? null,
             version: data?.updatedAt ?? null,
             updatedBy: data?.updatedByName ?? null,
             results: resSnap.data()?.rows ?? {},

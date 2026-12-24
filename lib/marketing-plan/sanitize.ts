@@ -114,6 +114,20 @@ export function sanitizePlan(raw: any): MarketingPlan {
         if (Object.keys(fb).length) plan.fixedBudgets = fb;
     }
     if (raw.importedFrom) plan.importedFrom = str(raw.importedFrom, 200);
+    if (plan.fixedBudgets && raw.fixedBase && typeof raw.fixedBase === 'object') {
+        const b = raw.fixedBase;
+        const map = (o: any) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).slice(0, 400).map(([k, v]) => [id(k) || k.slice(0, 80), n(v)]));
+        const map2 = (o: any) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).slice(0, 200).map(([k, v]) => [k.slice(0, 80), map(v)]));
+        plan.fixedBase = {
+            eventsShare: n(b.eventsShare), events: map(b.events),
+            voci: Object.fromEntries(Object.entries<any>(b.voci ?? {}).slice(0, 40).map(([k, v]) => [k.slice(0, 80), { online: n(v?.online), offline: n(v?.offline) }])),
+            items: Object.fromEntries(Object.entries<any>(b.items ?? {}).slice(0, 400).map(([k, v]) => [k.slice(0, 80), { basePct: n(v?.basePct), off: n(v?.off) }])),
+            weights: map(b.weights), pushOnline: n(b.pushOnline), pushOffline: n(b.pushOffline),
+            channelGroups: map2(b.channelGroups), presentationShare: n(b.presentationShare),
+            serviceMix: map2(b.serviceMix), offlineMix: map2(b.offlineMix),
+            companies: Object.fromEntries(Object.entries<any>(b.companies ?? {}).slice(0, 20).map(([k, v]) => [k.slice(0, 80), { revenue: n(v?.revenue), pct: n(v?.pct) }])),
+        };
+    }
     return plan;
 }
 

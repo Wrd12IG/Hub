@@ -122,6 +122,21 @@ export interface PlanActivity {
     pushPeriods?: string[] | null;
 }
 
+export interface FixedBase {
+    eventsShare: number;
+    events: Record<string, number>;
+    voci: Record<string, { online: number; offline: number }>;
+    items: Record<string, { basePct: number; off: number }>;
+    weights: Record<string, number>;
+    pushOnline: number;
+    pushOffline: number;
+    channelGroups: Record<string, Partial<Record<ChannelId, number>>>;
+    presentationShare: number;
+    serviceMix: Record<string, Record<string, number>>;
+    offlineMix: Record<string, Record<string, number>>;
+    companies: Record<string, { revenue: number; pct: number }>;
+}
+
 export interface FixedBudget { online: number; offline: number; channels: Partial<Record<ChannelId, number>> }
 
 export interface MarketingPlan {
@@ -168,6 +183,9 @@ export interface MarketingPlan {
     /** Piano caricato da un foglio Excel con formule sue: il budget di ogni riga è quello del foglio (online, offline,
      *  canali) e i parametri non lo ricalcolano. Voci, modelli ed eventi si sommano dalle righe. */
     fixedBudgets?: Record<string, FixedBudget>;
+    /** I parametri ricavati dalle righe del foglio quando è stato caricato: cambiando i parametri, le righe si
+     *  riproporzionano rispetto a questi (lib/marketing-plan/engine.ts, deriveFixedParams). */
+    fixedBase?: FixedBase;
     /** Nome del file da cui è stato caricato. */
     importedFrom?: string;
     /** Piano creato con l'AI: cosa confermare con il cliente e le fonti della ricerca. */
