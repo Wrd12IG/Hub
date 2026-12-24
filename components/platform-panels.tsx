@@ -36,13 +36,68 @@ function Delta({ cur, prev, k, days = 30, neutral }: { cur: unknown; prev: Recor
     return <span className={cn('text-xs font-semibold', !solid || Math.abs(d) < 2 ? 'text-[#77746B]' : good ? 'text-[#1F8A5B]' : 'text-[#C4442A]')} title={solid ? `rispetto ai ${days} giorni prima (erano ${typeof p === 'number' ? p.toLocaleString('it-IT', { maximumFractionDigits: 2 }) : '—'})` : 'base troppo piccola per un giudizio'}>{txt}</span>;
 }
 
-function Bars({ p, k }: { p: PlatformReport; k: string }) {
-    const days = (p.daily ?? []).map((r) => ({ date: String(r.date), v: Number(r[k]) || 0 })).slice(-30);
+type DayRow = Record<string, unknown> & { date: string };
+
+/** Le righe per giorno del pannello: `daily` se c'è, altrimenti la serie di Meta/Google Ads (results = lead). */
+function dayRows(p: PlatformReport): DayRow[] {
+    if (p.daily?.length) return p.daily.map((r) => ({ ...r, date: String(r.date) }));
+    return (p.series ?? []).map((d) => ({ date: d.date, spend: d.spend, leads: d.results, results: d.results, clicks: d.clicks, impressions: d.impressions }));
+}
+
+function Bars({ rows, k, unit }: { rows: DayRow[]; k: string; unit?: string }) {
+    const days = rows.map((r) => ({ date: r.date, v: Number(r[k]) || 0 })).slice(-90);
     if (days.length < 5 || days.every((d) => d.v === 0)) return null;
     const max = Math.max(...days.map((d) => d.v), 1);
+    const tot = days.reduce((s, d) => s + d.v, 0);
+    const fmtV = (v: number) => (unit === 'euro' ? `${v.toLocaleString('it-IT', { maximumFractionDigits: v >= 100 ? 0 : 2 })} €` : v.toLocaleString('it-IT', { maximumFractionDigits: 1 }));
+    const best = days.reduce((a, d) => (d.v > a.v ? d : a), days[0]);
+    const dl = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' });
     return (
-        <div className="mt-3 flex h-14 items-end gap-[2px]" aria-hidden="true">
-            {days.map((d) => <span key={d.date} title={`${d.date}: ${d.v.toLocaleString('it-IT')}`} className="flex-1 rounded-t-[2px] bg-[#FFD21F]" style={{ height: `${Math.max(2, (d.v / max) * 100)}%`, opacity: 0.85 }} />)}
+        <div className="mt-3 flex flex-col gap-1">
+            <div className="flex h-20 items-end gap-[2px]" role="img" aria-label={`Andamento giorno per giorno: picco ${fmtV(best.v)} il ${dl(best.date)}`}>
+                {days.map((d) => <span key={d.date} title={`${dl(d.date)}: ${fmtV(d.v)}`} className="flex-1 rounded-t-[2px] bg-[#FFD21F] hover:bg-[#F5C400]" style={{ height: `${Math.max(2, (d.v / max) * 100)}%` }} />)}
+            </div>
+            <div className="flex justify-between text-[11px] tabular-nums text-[#77746B]">
+                <span>{dl(days[0].date)}</span>
+                <span>picco {fmtV(best.v)} il {dl(best.date)} · media {fmtV(tot / days.length)} al giorno</span>
+                <span>{dl(days[days.length - 1].date)}</span>
+            </div>
+        </div>
+    );
+}
+
+const eur = (v: number) => `${v.toLocaleString('it-IT', { maximumFractionDigits: v >= 100 ? 0 : 2 })} €`;
+
+/** Meta Ads: le campagne del periodo, dalla più costosa, con spesa, lead e costo per lead. */
+function Campagne({ list }: { list: NonNullable<PlatformReport['campaigns']> }) {
+    const [all, setAll] = React.useState(false);
+    const shown = all ? list : list.slice(0, 6);
+    const max = Math.max(1, ...list.map((c) => c.spend));
+    return (
+        <div className="mt-4 border-t border-[#ECE9E1] pt-3">
+            <p className="mb-2 text-xs font-semibold text-[#5A5850]">Campagne del periodo</p>
+            <div className="overflow-x-auto">
+                <table className="w-full min-w-[460px] text-[13px]">
+                    <thead><tr className="text-left text-[11px] text-[#77746B]">
+                        <th className="pb-1.5 font-medium">Campagna</th><th className="pb-1.5 text-right font-medium">Spesa</th><th className="pb-1.5 text-right font-medium">Lead</th><th className="pb-1.5 text-right font-medium">Costo per lead</th><th className="pb-1.5 text-right font-medium">Click</th>
+                    </tr></thead>
+                    <tbody>
+                        {shown.map((c) => (
+                            <tr key={c.name} className="border-t border-[#F3F1EA]">
+                                <td className="max-w-[260px] py-1.5 pr-3">
+                                    <span className="block truncate" title={c.name}>{c.name}</span>
+                                    <span className="mt-1 block h-1 rounded-full bg-[#ECE9E1]"><span className="block h-full rounded-full bg-[#FFD21F]" style={{ width: `${(c.spend / max) * 100}%` }} /></span>
+                                </td>
+                                <td className="py-1.5 text-right tabular-nums">{eur(c.spend)}</td>
+                                <td className="py-1.5 text-right tabular-nums font-semibold">{c.leads ? c.leads.toLocaleString('it-IT') : '—'}</td>
+                                <td className="py-1.5 text-right tabular-nums">{c.leads ? eur(c.spend / c.leads) : '—'}</td>
+                                <td className="py-1.5 text-right tabular-nums text-[#5A5850]">{c.clicks ? c.clicks.toLocaleString('it-IT') : '—'}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+            {list.length > 6 && <button type="button" onClick={() => setAll(!all)} className="mt-2 text-xs font-semibold text-[#8A6A00] hover:underline">{all ? 'Mostra meno' : `Mostra tutte le ${list.length} campagne`}</button>}
         </div>
     );
 }
@@ -52,9 +107,11 @@ function Panel({ p, days, forClient }: { p: PlatformReport; days: number; forCli
     const cur = p.rows?.[0] ?? {};
     const prev = p.previousRows?.[0];
     // Al cliente non si mostrano voci sempre a zero (es. «Revenue 0 €» per chi non vende online).
-    const metrics = def.metrics.filter((m) => typeof cur[m.key] === 'number' && !(forClient && cur[m.key] === 0 && !prev?.[m.key])).slice(0, 4);
-    const chartKey = def.chart?.find((c) => !c.stock && (p.daily ?? []).some((r) => Number(r[c.key]) > 0))?.key;
-    const chartLabel = def.chart?.find((c) => c.key === chartKey)?.label;
+    const metrics = def.metrics.filter((m) => typeof cur[m.key] === 'number' && !(forClient && cur[m.key] === 0 && !prev?.[m.key])).slice(0, 8);
+    const rows = dayRows(p);
+    const charts = (def.chart ?? []).filter((c) => !c.stock && rows.some((r) => Number(r[c.key]) > 0));
+    const [chartKey, setChartKey] = React.useState<string | undefined>(undefined);
+    const chart = charts.find((c) => c.key === chartKey) ?? charts[0];
     return (
         <section aria-label={def.label} className={cn(card, 'flex flex-col p-5')}>
             <div className="flex items-baseline justify-between gap-3">
@@ -73,7 +130,23 @@ function Panel({ p, days, forClient }: { p: PlatformReport; days: number; forCli
                     {metrics.length === 0 && <p className="col-span-full text-sm text-[#77746B]">Nessun dato nel periodo.</p>}
                 </div>
             )}
-            {chartKey && <><Bars p={p} k={chartKey} /><span className="mt-1 text-[11px] text-[#77746B]">{chartLabel}, giorno per giorno</span></>}
+            {chart && (
+                <div className="mt-4 border-t border-[#ECE9E1] pt-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-[#5A5850]">{chart.label}, giorno per giorno</span>
+                        {charts.length > 1 && (
+                            <div className="inline-flex flex-wrap gap-1" role="group" aria-label="Metrica del grafico">
+                                {charts.map((c) => (
+                                    <button key={c.key} type="button" aria-pressed={c.key === chart.key} onClick={() => setChartKey(c.key)}
+                                        className={cn('rounded-full px-2.5 py-0.5 text-[11px] font-semibold', c.key === chart.key ? 'bg-[#0F0F0D] text-white' : 'bg-[#F3F1EA] text-[#5A5850] hover:text-[#0F0F0D]')}>{c.label}</button>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                    <Bars rows={rows} k={chart.key} unit={(chart as { unit?: string }).unit} />
+                </div>
+            )}
+            {p.platform === 'facebook' && (p.campaigns?.length ?? 0) > 0 && <Campagne list={p.campaigns!} />}
         </section>
     );
 }
@@ -88,7 +161,9 @@ export function PlatformPanels({ clientId, platforms, notConnectedHint, report: 
     const list = (report.platforms ?? []).filter((p) => platforms.includes(p.platform));
     const shown = list.filter((p) => p.connected || (p.rows?.length ?? 0) > 0 || p.error);
     const missing = platforms.filter((k) => !list.some((p) => p.platform === k && (p.connected || p.rows?.length)));
-    const ordered = platforms.flatMap((k) => shown.filter((p) => p.platform === k));
+    const ordered = platforms.flatMap((k) => shown.filter((p) => p.platform === k))
+        // Al cliente non si mostra un riquadro vuoto (es. una sede senza dati nel periodo, con il codice al posto del nome)
+        .filter((p) => !forClient || p.error || Object.values(p.rows?.[0] ?? {}).some((v) => typeof v === 'number' && v !== 0));
 
     return (
         <div className="flex flex-col gap-4">
