@@ -225,7 +225,70 @@ export function computePlan(plan: MarketingPlan): PlanComputation {
         }
     }
 
+    if (plan.fixedBudgets && Object.keys(plan.fixedBudgets).length) {
+        return fixedComputation(plan, activities, companyBudget, periodShare, pms);
+    }
     const overBudget = applyManualBudgets(plan, activities);
+    return { companyBudget, total, eventsTotal, eventsByCompany, voci, items, pctSum, periodShare, eventBudget, activities, pushMediaShare: pms, overBudget };
+}
+
+/**
+ * Piano caricato da un foglio Excel con formule sue (fixedBudgets): ogni riga ha il budget del foglio, e budget totale,
+ * aziende, voci, modelli ed eventi sono le somme delle righe, così riepilogo e controlli tornano con il foglio.
+ */
+function fixedComputation(
+    plan: MarketingPlan,
+    computed: Record<string, ActivityBudget>,
+    companyBudget0: Record<string, number>,
+    periodShare: PlanComputation['periodShare'],
+    pms: Record<string, Record<string, number>>,
+): PlanComputation {
+    const fixed = plan.fixedBudgets ?? {};
+    const base = Object.values(companyBudget0).reduce((s, x) => s + x, 0);
+    const ratio = (cid: string) => (base > 0 ? companyBudget0[cid] / base : 1 / Math.max(1, plan.companies.length));
+    const activities: Record<string, ActivityBudget> = {};
+    for (const a of plan.activities) {
+        const f = fixed[a.id];
+        const channels = ZERO_CHANNELS();
+        for (const ch of CHANNELS) channels[ch.id] = num(f?.channels?.[ch.id]);
+        const online = f ? num(f.online) : 0;
+        const offline = f ? num(f.offline) : 0;
+        const companies: Record<string, number> = {};
+        const ev = a.type === 'evento' ? plan.events.find((e) => e.id === a.eventId) : undefined;
+        for (const c of plan.companies) companies[c.id] = ev ? (c.id === ev.company ? online + offline : 0) : (online + offline) * ratio(c.id);
+        activities[a.id] = { id: a.id, online, offline, total: online + offline, channels, companies, definitivoFromEvent: computed[a.id]?.definitivoFromEvent ?? null };
+    }
+    const overBudget = applyManualBudgets(plan, activities);
+    const sum = (rows: PlanActivity[], k: 'online' | 'offline') => rows.reduce((s, a) => s + (activities[a.id]?.[k] ?? 0), 0);
+    const total = plan.activities.reduce((s, a) => s + (activities[a.id]?.total ?? 0), 0);
+    const companyBudget: Record<string, number> = {};
+    for (const c of plan.companies) companyBudget[c.id] = plan.activities.reduce((s, a) => s + (activities[a.id]?.companies[c.id] ?? 0), 0);
+    const evRows = plan.activities.filter((a) => a.type === 'evento');
+    const eventsTotal = evRows.reduce((s, a) => s + activities[a.id].total, 0);
+    const eventsByCompany: Record<string, number> = {};
+    for (const c of plan.companies) eventsByCompany[c.id] = evRows.reduce((s, a) => s + (activities[a.id].companies[c.id] ?? 0), 0);
+    const eventBudget: Record<string, number> = {};
+    for (const e of plan.events) eventBudget[e.id] = evRows.filter((a) => a.eventId === e.id).reduce((s, a) => s + activities[a.id].total, 0);
+    const items: Record<string, ItemBudget> = {};
+    const voci: PlanComputation['voci'] = {};
+    const pctSum: Record<string, number> = {};
+    for (const v of plan.voci) {
+        const vItems = plan.items.filter((i) => i.voce === v.id);
+        const vRows = plan.activities.filter((a) => a.type !== 'evento' && vItems.some((i) => i.id === a.itemId));
+        const vTotal = sum(vRows, 'online') + sum(vRows, 'offline');
+        const vc: Record<string, number> = {};
+        for (const c of plan.companies) vc[c.id] = vRows.reduce((s, a) => s + (activities[a.id].companies[c.id] ?? 0), 0);
+        voci[v.id] = { online: sum(vRows, 'online'), offline: sum(vRows, 'offline'), total: vTotal, companies: vc };
+        for (const i of vItems) {
+            const rows = vRows.filter((a) => a.itemId === i.id);
+            const io = sum(rows, 'online');
+            const ioff = sum(rows, 'offline');
+            const ic: Record<string, number> = {};
+            for (const c of plan.companies) ic[c.id] = rows.reduce((s, a) => s + (activities[a.id].companies[c.id] ?? 0), 0);
+            items[i.id] = { pct: vTotal > 0 ? (io + ioff) / vTotal : 0, online: io, offline: ioff, total: io + ioff, companies: ic };
+        }
+        pctSum[v.id] = vItems.length ? 1 : 0;
+    }
     return { companyBudget, total, eventsTotal, eventsByCompany, voci, items, pctSum, periodShare, eventBudget, activities, pushMediaShare: pms, overBudget };
 }
 

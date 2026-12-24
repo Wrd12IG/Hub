@@ -288,3 +288,19 @@ describe('attività aggiunte o duplicate', () => {
     expect(c.activities['x1-copia'].total).toBeCloseTo(before.activities.x1.total / 2)
   })
 })
+
+describe('piano caricato da Excel (fixedBudgets)', () => {
+  it('usa i budget del foglio riga per riga e somma voci, modelli ed eventi', () => {
+    const p = plan()
+    p.fixedBudgets = Object.fromEntries(p.activities.map((a, i) => [a.id, { online: 100 * (i + 1), offline: 10, channels: { meta: 100 * (i + 1) } }]))
+    const c = computePlan(sanitizePlan(p))
+    const sum = p.activities.reduce((s, _a, i) => s + 100 * (i + 1) + 10, 0)
+    expect(c.total).toBeCloseTo(sum)
+    expect(c.activities.x1.online).toBe(100)
+    expect(c.activities.x1.channels.meta).toBe(100)
+    expect(c.eventBudget.fiera).toBeCloseTo(c.activities.e1.total + c.activities.e2.total)
+    expect(c.activities.e1.companies.b).toBeCloseTo(c.activities.e1.total)
+    expect(unassigned(p, c)).toEqual([])
+    expect(c.items.x.total + c.items.y.total).toBeCloseTo(c.voci.nuove.total)
+  })
+})
