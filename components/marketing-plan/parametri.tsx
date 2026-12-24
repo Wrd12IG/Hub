@@ -77,22 +77,15 @@ export function ParametriPiano({ clientId, plan, version, onSaved }: { clientId:
     const weights = draft.periods.filter((p) => p.kind === 'month').reduce((s, p) => s + (p.weight ?? 0), 0);
     const delta = comp.total - before.total;
 
-    if (plan.fixedBudgets) {
-        return (
-            <PaperSection title="Parametri" description={plan.importedFrom ? `Piano caricato dal foglio «${plan.importedFrom}»` : 'Piano caricato da un foglio Excel'}>
-                <p className="max-w-3xl text-sm leading-relaxed text-[#5A5850]">
-                    Questo piano ha i budget del foglio Excel riga per riga, con le sue formule: qui non si ricalcola. Per cambiare un budget scrivi il
-                    preventivo sulla riga in «Attività e risultati» (le altre righe dello stesso modello si ridividono il resto), oppure cambia il foglio e
-                    ricaricalo.
-                </p>
-            </PaperSection>
-        );
-    }
-
     return (
         <div className="flex flex-col gap-5 pb-20">
             <ProponiAI clientId={clientId} plan={draft} onApply={setDraft} />
 
+            {plan.fixedBudgets && (
+                <p className="rounded-[12px] border border-[#ECE9E1] bg-white px-4 py-3 text-[13px] text-[#5A5850]">
+                    Piano caricato dal foglio {plan.importedFrom ? `«${plan.importedFrom}»` : 'Excel'}: i parametri qui sotto partono dalle sue righe. Se ne cambi uno, le righe interessate si riproporzionano tenendo le differenze del foglio tra un&apos;attività e l&apos;altra.
+                </p>
+            )}
             <p className="text-[13px] text-[#5A5850]">Cambi i numeri qui e il budget di ogni attività si ricalcola. Le percentuali si scrivono intere: 15 vuol dire 15%.</p>
 
             <PaperSection title="1. Quanto spendere" description="Il budget di ogni azienda è una quota del fatturato, arrotondata alle migliaia" flush>

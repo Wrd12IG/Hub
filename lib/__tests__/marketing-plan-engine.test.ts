@@ -1,4 +1,4 @@
-import { campaignBreakdown, computePlan, itemPercentages, offlineBreakdown, roundThousands, serviceShare, totalsOf, unassigned } from '@/lib/marketing-plan/engine'
+import { campaignBreakdown, computePlan, deriveFixedParams, itemPercentages, offlineBreakdown, roundThousands, serviceShare, totalsOf, unassigned } from '@/lib/marketing-plan/engine'
 import { sanitizePlan, sanitizeResult } from '@/lib/marketing-plan/sanitize'
 import type { MarketingPlan } from '@/lib/marketing-plan/types'
 
@@ -302,5 +302,23 @@ describe('piano caricato da Excel (fixedBudgets)', () => {
     expect(c.activities.e1.companies.b).toBeCloseTo(c.activities.e1.total)
     expect(unassigned(p, c)).toEqual([])
     expect(c.items.x.total + c.items.y.total).toBeCloseTo(c.voci.nuove.total)
+  })
+})
+
+describe('piano da Excel modificabile', () => {
+  it('i parametri ricavati tornano le righe; cambiandoli le righe si riproporzionano', () => {
+    const p = plan()
+    p.fixedBudgets = Object.fromEntries(p.activities.filter((a) => a.period).map((a, i) => [a.id, { online: 100 * (i + 1), offline: 20, channels: { meta: 60 * (i + 1), google: 40 * (i + 1) } }]))
+    const d = deriveFixedParams(sanitizePlan(p))
+    const c = computePlan(d)
+    expect(c.activities.x1.online).toBeCloseTo(100)
+    expect(c.activities.x1.channels.meta).toBeCloseTo(60)
+    const q = structuredClone(d)
+    q.companies[0].pct *= 2
+    q.items.find((i) => i.id === 'x')!.pct = 0.5
+    const e = computePlan(q)
+    expect(Object.values(e.activities).reduce((s, a) => s + a.total, 0)).toBeCloseTo(e.total)
+    expect(e.items.x.online).toBeCloseTo(e.voci.nuove.online * 0.5)
+    expect(e.total).toBeGreaterThan(c.total)
   })
 })
