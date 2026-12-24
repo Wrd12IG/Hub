@@ -304,7 +304,7 @@ export function buildCalendarPrompt(input: CreateInput, research: Research, conf
         ...groups.map((g) => `- ${g.id}: ${g.label} (${confirm.products.filter((p) => g.categories.includes(p.group)).map((p) => p.name).slice(0, 12).join(', ')})`),
         '',
         `MEZZI OFFLINE possibili (id): ${media.map((m) => `${m.id} = ${m.label}`).join('; ')}.`,
-        'Per ogni gruppo: 12 attività dei mesi (gennaio→dicembre) con il mezzo offline usato se c\'è (uno degli id, oppure null), e 4 attività dei weekend PUSH (marzo, giugno, settembre, dicembre).',
+        'Per ogni gruppo: 12 attività dei mesi (gennaio→dicembre) con il mezzo offline usato se c\'è (uno degli id, oppure null), e 4 attività dei weekend PUSH (marzo, giugno, settembre, dicembre). Le frasi valgono per tutti i prodotti del gruppo: non nominare un modello o prodotto preciso.',
         `SERVICE: per ogni tipo (${serviceTypes.map((s) => `${s.id} = ${s.label}`).join('; ')}) una frase su cosa si fa tutto l'anno.`,
         'EVENTI: per ogni evento, i gruppi che ci partecipano (id).',
         ...confirm.events.map((e) => `- ${e.name} (${e.place}${e.from ? `, ${e.from}` : ''})`),
@@ -397,11 +397,18 @@ export function assemblePlan(input: CreateInput, research: Research, confirm: Cr
             companies: ps?.companies ?? [], persona: ps?.persona ?? PERSONA_LABELS.map((label) => ({ label, text: 'da confermare' })), image: null,
         };
     });
-    // basePct come frazione della voce
+    // basePct come frazione della voce: i pesi dell'AI valgono dentro il gruppo; i gruppi di una voce si dividono la
+    // voce (i veicoli commerciali il 10% delle auto nuove, altrimenti in parti uguali)
     for (const v of voci) {
         const its = items.filter((i) => i.voce === v.id);
-        const s = its.reduce((a, i) => a + i.basePct, 0) || 1;
-        for (const i of its) i.basePct = i.basePct / s;
+        const gids = Array.from(new Set(its.map((i) => groupOfCat.get(i.category) ?? 'nuove')));
+        const fixed = gids.length > 1 && gids.includes('commerciali') ? 0.1 : null;
+        for (const gid of gids) {
+            const gi = its.filter((i) => (groupOfCat.get(i.category) ?? 'nuove') === gid);
+            const share = fixed === null ? 1 / gids.length : gid === 'commerciali' ? fixed : (1 - fixed) / (gids.length - 1);
+            const s = gi.reduce((a, i) => a + i.basePct, 0) || 1;
+            for (const i of gi) i.basePct = (i.basePct / s) * share;
+        }
     }
 
     const allowed = mediaAllowed(confirm.budget);
@@ -449,12 +456,14 @@ export function assemblePlan(input: CreateInput, research: Research, confirm: Cr
             add({ itemId: it.id, period: monthId(PUSH_MONTHS[0]), type: 'mezzo', medium: m, pushPeriods: pushIds, text: `${label}: ${it.label} per i weekend PUSH` });
         }
     }
-    // Eventi: una riga per il prodotto più spinto di ogni gruppo indicato (o del primo gruppo)
+    // Eventi: una riga per gruppo indicato (o il primo gruppo), sui prodotti del gruppo a turno partendo dal più spinto
+    const turn: Record<string, number> = {};
     for (const e of events) {
         const gs = (cal.eventGroups[e.src.toLowerCase()]?.length ? cal.eventGroups[e.src.toLowerCase()] : [groups.find((g) => g.id !== 'service')?.id ?? groups[0]?.id]).filter(Boolean) as string[];
         const m = monthOf(e.from);
         for (const g of gs) {
-            const top = items.filter((i) => groupOfCat.get(i.category) === g).sort((a, b) => b.basePct - a.basePct)[0];
+            const gi = items.filter((i) => groupOfCat.get(i.category) === g).sort((a, b) => b.basePct - a.basePct);
+            const top = gi.length ? gi[(turn[g] = (turn[g] ?? -1) + 1) % gi.length] : undefined;
             if (top) add({ itemId: top.id, period: m ? monthId(m) : null, from: e.from, to: e.to, type: 'evento', eventId: e.id, text: `${e.src}: ${top.label} in esposizione` });
         }
     }
