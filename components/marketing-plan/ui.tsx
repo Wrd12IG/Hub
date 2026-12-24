@@ -17,7 +17,7 @@ export function rangeLabel(from: string | null, to: string | null): string {
     return `${dayLabel(from)} – ${dayLabel(to)}`;
 }
 
-const inputCls = 'h-8 w-full rounded-lg border border-[#DEDAD0] bg-white px-2 text-right text-[13px] tabular-nums text-[#0F0F0D] placeholder:text-[#B8B5AC] focus:border-[#0F0F0D] focus:outline-none disabled:bg-[#FAF9F5] disabled:text-[#77746B]';
+const inputCls = 'h-8 w-full rounded-lg border border-[#DEDAD0] bg-white px-2 text-right text-[13px] [font-variant-numeric:tabular-nums] text-[#0F0F0D] placeholder:text-[#B8B5AC] focus:border-[#0F0F0D] focus:outline-none disabled:bg-[#FAF9F5] disabled:text-[#77746B]';
 
 /** Un numero che si salva quando esci dal campo. Vuoto = null. */
 export function NumberCell({ value, onCommit, placeholder, disabled, label, step, className }: {

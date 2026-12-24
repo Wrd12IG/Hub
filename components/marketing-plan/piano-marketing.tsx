@@ -192,7 +192,7 @@ function Riepilogo({ plan, comp, results }: { plan: MarketingPlan; comp: PlanCom
                 <div className="flex flex-col gap-4">
                     <div>
                         <p className="text-[13px] font-semibold text-[#77746B]">Budget marketing {plan.year}</p>
-                        <p className="mt-1 text-[44px] font-semibold leading-none tracking-[-1.5px] tabular-nums">{euro(comp.total)}</p>
+                        <p className="mt-1 text-[44px] font-semibold leading-none tracking-[-1.5px] [font-variant-numeric:tabular-nums]">{euro(comp.total)}</p>
                         {revenue > 0 && <p className="mt-3 text-sm text-[#5A5850]">È lo <strong className="text-[#0F0F0D]">{pct(comp.total / revenue, 2)}</strong> del fatturato ({euro(revenue)}).</p>}
                     </div>
                 </div>
@@ -255,7 +255,7 @@ function Riepilogo({ plan, comp, results }: { plan: MarketingPlan; comp: PlanCom
                 <div className="grid grid-cols-1 gap-x-8 gap-y-3 md:grid-cols-2">
                     {[...CHANNELS.map((c) => ({ label: c.label, v: all.channels[c.id] })), { label: 'Offline (eventi compresi)', v: all.offline }].filter((r) => r.v > 0).map((r) => (
                         <div key={r.label} className="grid grid-cols-[1fr_auto_auto] items-center gap-x-3 gap-y-1 text-sm">
-                            <span>{r.label}</span><span className="tabular-nums font-semibold">{euro(r.v)}</span><span className="w-10 text-right text-[12px] tabular-nums text-[#77746B]">{pct(r.v / total, 0)}</span>
+                            <span>{r.label}</span><span className="[font-variant-numeric:tabular-nums] font-semibold">{euro(r.v)}</span><span className="w-10 text-right text-[12px] [font-variant-numeric:tabular-nums] text-[#77746B]">{pct(r.v / total, 0)}</span>
                             <span className="col-span-3"><Bar value={r.v} max={channelMax} /></span>
                         </div>
                     ))}
@@ -283,8 +283,8 @@ function Composizione({ title, parts, total }: { title: string; parts: { label: 
                     <p key={p.label} className="flex items-baseline gap-2 text-[13px]">
                         <span aria-hidden className="h-2.5 w-2.5 shrink-0 translate-y-[1px] rounded-full" style={{ background: p.color }} />
                         <span className="text-[#5A5850]">{p.label}</span>
-                        <span className="font-semibold tabular-nums">{euro(p.value)}</span>
-                        <span className="text-[12px] tabular-nums text-[#77746B]">{pct(p.value / total, 0)}{p.note ? ` · ${p.note}` : ''}</span>
+                        <span className="font-semibold [font-variant-numeric:tabular-nums]">{euro(p.value)}</span>
+                        <span className="text-[12px] [font-variant-numeric:tabular-nums] text-[#77746B]">{pct(p.value / total, 0)}{p.note ? ` · ${p.note}` : ''}</span>
                     </p>
                 ))}
             </div>
@@ -305,13 +305,13 @@ function MesePerMese({ months, hasResults }: { months: { p: PlanPeriod; t: Total
                         const push = p.kind === 'push';
                         return (
                             <div key={p.id} className={cn('flex flex-1 flex-col items-center gap-1.5 rounded-[10px] px-0.5 pb-1.5 pt-2', push && 'bg-[#FFFBEA]')} title={`${p.label}: ${euro(t.total)} (online ${euro(t.online)}, offline ${euro(t.offline)})`}>
-                                <span className="text-[11px] font-semibold tabular-nums">{kEuro(t.total)}</span>
+                                <span className="text-[11px] font-semibold [font-variant-numeric:tabular-nums]">{kEuro(t.total)}</span>
                                 <div className="flex h-40 w-full max-w-[34px] flex-col justify-end overflow-hidden rounded-t-[6px]">
                                     <span className="w-full bg-[#F5C400]" style={{ height: `${(t.offline / max) * 100}%` }} />
                                     <span className="w-full bg-[#0F0F0D]" style={{ height: `${(t.online / max) * 100}%` }} />
                                 </div>
                                 <span className={cn('whitespace-nowrap text-[11px]', push ? 'font-semibold text-[#8A6A00]' : 'text-[#5A5850]')}>{push ? p.label : p.label.slice(0, 3)}</span>
-                                {hasResults && <span className="text-[10px] tabular-nums text-[#77746B]">{t.lead ? `${int(t.lead)} lead` : '—'}</span>}
+                                {hasResults && <span className="text-[10px] [font-variant-numeric:tabular-nums] text-[#77746B]">{t.lead ? `${int(t.lead)} lead` : '—'}</span>}
                             </div>
                         );
                     })}
@@ -326,7 +326,7 @@ function Divisioni({ plan, comp }: { plan: MarketingPlan; comp: PlanComputation 
     const cb = campaignBreakdown(plan, comp);
     const ob = offlineBreakdown(plan, comp);
     if (!cb && !ob) return null;
-    const r = 'px-5 py-2.5 text-right tabular-nums';
+    const r = 'px-5 py-2.5 text-right [font-variant-numeric:tabular-nums]';
     return (
         <div className="grid grid-cols-1 gap-5 2xl:grid-cols-2">
             {cb && (
@@ -410,7 +410,7 @@ function Modelli({ plan, comp, results }: { plan: MarketingPlan; comp: PlanCompu
                                     <ModelPhoto src={i.image} label={i.label} className="h-20 w-full" />
                                     <div className="min-w-0">
                                         <p className="truncate text-[13px] font-semibold" title={i.label}>{i.label.replace(/^(Toyota|Lexus) /, '')}</p>
-                                        <p className="flex items-baseline justify-between gap-2 tabular-nums">
+                                        <p className="flex items-baseline justify-between gap-2 [font-variant-numeric:tabular-nums]">
                                             <span className="text-[15px] font-semibold">{euro(t.total)}</span>
                                             <span className="text-[12px] text-[#77746B]">{pct(comp.items[i.id]?.pct, 1)}</span>
                                         </p>
@@ -429,28 +429,37 @@ function Modelli({ plan, comp, results }: { plan: MarketingPlan; comp: PlanCompu
 
 function TotRow({ label, t, plan, strong, sub, isTotal, total, color, results }: { label: string; t: Totals; plan: MarketingPlan; strong?: boolean; sub?: boolean; isTotal?: boolean; total: number; color?: string; results: boolean }) {
     const share = t.total / (total || 1);
+    // Tre livelli: voce (etichetta e totale in semi-grassetto, il resto normale), sotto-voce (più piccola, grigia,
+    // rientrata), totale (tutto in grassetto su fondo chiaro). Così si legge prima la voce, poi il dettaglio.
+    const level = isTotal ? 'total' : sub ? 'sub' : 'voce';
+    const cell = 'px-5 text-right [font-variant-numeric:tabular-nums]';
+    const pad = level === 'sub' ? 'py-2' : 'py-3';
+    const num = level === 'total' ? 'font-semibold text-[#0F0F0D]' : level === 'sub' ? 'text-[13px] text-[#77746B]' : 'text-[#5A5850]';
+    const main = level === 'total' ? 'font-bold text-[#0F0F0D]' : level === 'sub' ? 'text-[13px] text-[#5A5850]' : 'font-semibold text-[#0F0F0D]';
+    void strong;
     return (
-        <tr className={cn(paperTable.tr, isTotal && 'border-t-2 border-[#DEDAD0] bg-[#FAF9F5]')}>
-            <td className={cn('px-5 py-2.5', strong && 'font-semibold', sub && 'pl-11 font-normal text-[#5A5850]')}>
+        <tr className={cn(paperTable.tr, level === 'total' && 'border-t-2 border-[#0F0F0D]/15 bg-[#FAF9F5]', level === 'voce' && 'border-t-[#DEDAD0]')}>
+            <td className={cn('px-5', pad, level === 'sub' ? 'pl-[46px] text-[13px] text-[#5A5850]' : level === 'total' ? 'font-bold text-[#0F0F0D]' : 'font-semibold text-[#0F0F0D]')}>
                 <span className="flex items-center gap-2.5">
-                    {color && !sub && <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: color }} />}
+                    {color && level === 'voce' && <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: color }} />}
+                    {level === 'sub' && <span aria-hidden className="-ml-4 mr-0.5 h-3 w-2.5 shrink-0 self-start rounded-bl-[4px] border-b border-l border-[#C9C5BA]" />}
                     {label}
                 </span>
             </td>
-            <td className="px-5 py-2.5">
-                {!isTotal && (
+            <td className={cn('px-5', pad)}>
+                {level !== 'total' && (
                     <span className="flex items-center gap-2">
-                        <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#ECE9E1]"><span className="block h-full rounded-full" style={{ width: `${share * 100}%`, background: color ?? '#0F0F0D', opacity: sub ? 0.45 : 1 }} /></span>
-                        <span className="w-9 text-right text-[12px] tabular-nums text-[#77746B]">{pct(share, 0)}</span>
+                        <span className={cn('flex-1 overflow-hidden rounded-full bg-[#ECE9E1]', level === 'sub' ? 'h-1' : 'h-1.5')}><span className="block h-full rounded-full" style={{ width: `${share * 100}%`, background: color ?? '#0F0F0D', opacity: level === 'sub' ? 0.45 : 1 }} /></span>
+                        <span className={cn('w-9 text-right text-[12px] [font-variant-numeric:tabular-nums]', level === 'sub' ? 'text-[#77746B]' : 'font-semibold text-[#5A5850]')}>{pct(share, 0)}</span>
                     </span>
                 )}
             </td>
-            <td className={cn('px-5 py-2.5 text-right tabular-nums', strong && 'font-semibold')}>{euro(t.total)}</td>
-            <td className="px-5 py-2.5 text-right tabular-nums text-[#5A5850]">{t.online ? euro(t.online) : '—'}</td>
-            <td className="px-5 py-2.5 text-right tabular-nums text-[#5A5850]">{t.offline ? euro(t.offline) : '—'}</td>
-            {plan.companies.length > 1 && plan.companies.map((c) => <td key={c.id} className="px-5 py-2.5 text-right tabular-nums text-[#5A5850]">{t.companies[c.id] ? euro(t.companies[c.id]) : '—'}</td>)}
-            {results && <td className="px-5 py-2.5 text-right tabular-nums">{t.lead ? int(t.lead) : '—'}</td>}
-            {results && <td className="px-5 py-2.5 text-right tabular-nums">{t.vendite ? int(t.vendite) : '—'}</td>}
+            <td className={cn(cell, pad, main)}>{euro(t.total)}</td>
+            <td className={cn(cell, pad, num)}>{t.online ? euro(t.online) : '—'}</td>
+            <td className={cn(cell, pad, num)}>{t.offline ? euro(t.offline) : '—'}</td>
+            {plan.companies.length > 1 && plan.companies.map((c) => <td key={c.id} className={cn(cell, pad, num)}>{t.companies[c.id] ? euro(t.companies[c.id]) : '—'}</td>)}
+            {results && <td className={cn(cell, pad, num)}>{t.lead ? int(t.lead) : '—'}</td>}
+            {results && <td className={cn(cell, pad, num)}>{t.vendite ? int(t.vendite) : '—'}</td>}
         </tr>
     );
 }
@@ -602,7 +611,7 @@ function Piano({ clientId, plan, comp, results, onSave, onBudgets, onEdit }: {
                                         <ModelPhoto src={i.image} label={i.label} className="h-9 w-16 shrink-0" />
                                         <span className="min-w-0 flex-1">
                                             <span className="block truncate font-semibold">{i.label.replace(/^(Toyota|Lexus) /, '')}</span>
-                                            <span className="block tabular-nums text-[12px] text-[#77746B]">{euro(itemTotal[i.id])}</span>
+                                            <span className="block [font-variant-numeric:tabular-nums] text-[12px] text-[#77746B]">{euro(itemTotal[i.id])}</span>
                                         </span>
                                     </button>
                                 ))}
@@ -636,7 +645,7 @@ function Piano({ clientId, plan, comp, results, onSave, onBudgets, onEdit }: {
                                         ].map(([k, v]) => (
                                             <div key={k} className="rounded-[10px] border border-[#ECE9E1] px-3 py-2">
                                                 <dt className="text-[12px] text-[#77746B]">{k}</dt>
-                                                <dd className="text-lg font-semibold tabular-nums">{v}</dd>
+                                                <dd className="text-lg font-semibold [font-variant-numeric:tabular-nums]">{v}</dd>
                                             </div>
                                         ))}
                                     </dl>
@@ -706,7 +715,7 @@ function Piano({ clientId, plan, comp, results, onSave, onBudgets, onEdit }: {
                                                             )}
                                                         </span>
                                                     </td>
-                                                    <td className="px-5 py-2 text-right text-[13px] font-semibold tabular-nums">{euro(gt.total)}</td>
+                                                    <td className="px-5 py-2 text-right text-[13px] font-semibold [font-variant-numeric:tabular-nums]">{euro(gt.total)}</td>
                                                     <td colSpan={5} className="px-5 py-2 text-right text-[12px] text-[#77746B]">{gt.lead || gt.vendite ? `${int(gt.lead)} lead · ${int(gt.vendite)} vendite` : ''}</td>
                                                 </tr>
                                                 {g.rows.map((a) => {
@@ -761,7 +770,7 @@ function Piano({ clientId, plan, comp, results, onSave, onBudgets, onEdit }: {
                                                                     ? <div className="mt-1"><TextCell multiline label={`Testo dell'attività`} value={a.text} onCommit={(v) => editAct(a.id, (x) => { x.text = v || 'Attività'; })} /></div>
                                                                     : <span className="mt-0.5 block text-[13px] leading-snug">{a.text}</span>}
                                                             </td>
-                                                            <td className="px-3 py-2 text-right align-top tabular-nums" title={[`Online ${euro(b.online)}`, `Offline ${euro(b.offline)}`, channelsTip].filter(Boolean).join('\n')}>
+                                                            <td className="px-3 py-2 text-right align-top [font-variant-numeric:tabular-nums]" title={[`Online ${euro(b.online)}`, `Offline ${euro(b.offline)}`, channelsTip].filter(Boolean).join('\n')}>
                                                                 {onBudget ? (
                                                                     <span className="flex items-center gap-1">
                                                                         <span className="relative flex-1">
@@ -880,9 +889,9 @@ function Eventi({ plan, comp, onEdit }: { plan: MarketingPlan; comp: PlanComputa
                                 </td>
                                 <td className="w-[110px] px-3 py-2 align-top"><TextCell label="Presenze" value={e.attendance} onCommit={(v) => editEv(e.id, (x) => { x.attendance = v; })} /></td>
                                 <td className="w-[110px] px-3 py-2 align-top"><PctCell label={`Quota ${e.name}`} value={e.quota} onChange={(x) => editEv(e.id, (y) => { y.quota = x ?? 0; })} /></td>
-                                <td className="px-5 py-2.5 text-right align-top tabular-nums font-semibold">{euro(comp.eventBudget[e.id])}</td>
+                                <td className="px-5 py-2.5 text-right align-top [font-variant-numeric:tabular-nums] font-semibold">{euro(comp.eventBudget[e.id])}</td>
                                 <td className="w-[130px] px-3 py-2 align-top"><NumberCell label={`Definitivo ${e.name}`} value={e.definitivo} placeholder="—" onCommit={(x) => editEv(e.id, (y) => { y.definitivo = x; })} /></td>
-                                <td className="px-5 py-2.5 text-right align-top tabular-nums text-[13px]">{rowsOf(e.id).length}</td>
+                                <td className="px-5 py-2.5 text-right align-top [font-variant-numeric:tabular-nums] text-[13px]">{rowsOf(e.id).length}</td>
                             </tr>
                         ) : (
                             <tr key={e.id} className={paperTable.tr}>
@@ -895,11 +904,11 @@ function Eventi({ plan, comp, onEdit }: { plan: MarketingPlan; comp: PlanComputa
                                     <Pill tone={/conferm/i.test(e.dateStatus) && !/da conf/i.test(e.dateStatus) ? 'green' : 'yellow'}>{e.dateStatus || 'da confermare'}</Pill>
                                 </td>
                                 <td className="px-5 py-2.5 text-[13px]">{company(e.company)}</td>
-                                <td className="px-5 py-2.5 text-right tabular-nums text-[13px]">{/^\d+$/.test(e.attendance) ? int(Number(e.attendance)) : e.attendance || '—'}</td>
-                                <td className="px-5 py-2.5 text-right tabular-nums text-[13px]">{pct(e.quota, 1)}</td>
-                                <td className="px-5 py-2.5 text-right tabular-nums font-semibold">{euro(comp.eventBudget[e.id])}</td>
-                                <td className="px-5 py-2.5 text-right tabular-nums">{euro(e.definitivo)}</td>
-                                <td className="px-5 py-2.5 text-right tabular-nums text-[13px]">{rowsOf(e.id).length}</td>
+                                <td className="px-5 py-2.5 text-right [font-variant-numeric:tabular-nums] text-[13px]">{/^\d+$/.test(e.attendance) ? int(Number(e.attendance)) : e.attendance || '—'}</td>
+                                <td className="px-5 py-2.5 text-right [font-variant-numeric:tabular-nums] text-[13px]">{pct(e.quota, 1)}</td>
+                                <td className="px-5 py-2.5 text-right [font-variant-numeric:tabular-nums] font-semibold">{euro(comp.eventBudget[e.id])}</td>
+                                <td className="px-5 py-2.5 text-right [font-variant-numeric:tabular-nums]">{euro(e.definitivo)}</td>
+                                <td className="px-5 py-2.5 text-right [font-variant-numeric:tabular-nums] text-[13px]">{rowsOf(e.id).length}</td>
                             </tr>
                         ))}
                     </tbody>

@@ -24,7 +24,7 @@ import { useLayoutData } from '@/app/(app)/layout-context';
 const th = paperTable.th;
 const thr = cn(paperTable.th, 'text-right');
 const td = 'px-5 py-2 align-middle';
-const tdr = 'px-5 py-2 text-right tabular-nums align-middle';
+const tdr = 'px-5 py-2 text-right [font-variant-numeric:tabular-nums] align-middle';
 const near1 = (x: number) => Math.abs(x - 1) < 0.0001;
 
 function Warn({ children }: { children: React.ReactNode }) {
@@ -416,7 +416,7 @@ function ChannelChips({ g }: { g: ChannelGroup }) {
     return (
         <span className="flex flex-wrap gap-1">
             {on.map((c) => (
-                <span key={c.id} className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold text-white tabular-nums" style={{ background: CHANNEL_COLOR[c.id] }}>
+                <span key={c.id} className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold text-white [font-variant-numeric:tabular-nums]" style={{ background: CHANNEL_COLOR[c.id] }}>
                     {CHANNEL_SHORT[c.id]} {Math.round((g.shares[c.id] ?? 0) * 100)}%
                 </span>
             ))}
