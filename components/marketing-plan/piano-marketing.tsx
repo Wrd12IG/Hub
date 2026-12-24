@@ -12,6 +12,7 @@ import { CHANNELS, RESULT_FIELDS, RESULT_LABEL, type ActivityResult, type Market
 import { Bar, DateCell, ModelPhoto, NumberCell, PctCell, Pill, TextCell, euro, int, pct, rangeLabel, selectCls } from './ui';
 import { ProponiPreventivi } from './proponi-ai';
 import { ParametriPiano } from './parametri';
+import { CreaPianoAI } from './crea-piano-ai';
 
 /*
  * Il piano marketing annuale di un concessionario (lib/marketing-plan): riepilogo del budget, attività per modello o per
@@ -27,6 +28,7 @@ export function PianoMarketing({ clientId, vista, cliente = false }: { clientId:
     const [data, setData] = React.useState<Payload | null>(null);
     const [error, setError] = React.useState<string | null>(null);
     const [year, setYear] = React.useState<number | null>(null);
+    const [creating, setCreating] = React.useState(false);
 
     const load = React.useCallback(async (y?: number | null) => {
         setError(null);
@@ -105,15 +107,18 @@ export function PianoMarketing({ clientId, vista, cliente = false }: { clientId:
 
     if (error) return <PaperSection><PaperEmpty action={<button type="button" className={paperBtn.secondary} onClick={() => load(year)}>Riprova</button>}>{error}</PaperEmpty></PaperSection>;
     if (!data) return <div className="flex items-center gap-2 py-10 text-sm text-[#5A5850]"><Loader2 className="h-4 w-4 animate-spin" />Sto aprendo il piano…</div>;
+    const created = (y: number) => { setCreating(false); load(y); };
     if (!plan || !comp) {
+        if (data.canEdit && !cliente) return <CreaPianoAI clientId={clientId} onCreated={created} />;
         return (
             <PaperSection>
-                <PaperEmpty>{cliente ? 'Il piano marketing non è ancora pronto.' : 'Questo cliente non ha ancora un piano marketing. Per ora il piano si carica da un foglio Excel: mandalo e lo importiamo.'}</PaperEmpty>
+                <PaperEmpty>Il piano marketing non è ancora pronto.</PaperEmpty>
             </PaperSection>
         );
     }
 
     const editable = data.canEdit && !cliente;
+    if (editable && creating) return <CreaPianoAI clientId={clientId} onCreated={created} onClose={() => setCreating(false)} />;
     return (
         <div className="flex flex-col gap-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -134,14 +139,34 @@ export function PianoMarketing({ clientId, vista, cliente = false }: { clientId:
                         <Segmented options={data.years.map((y) => ({ value: String(y), label: String(y) }))} value={String(plan.year)} onChange={(v) => load(Number(v))} />
                     )}
                     <button type="button" className={paperBtn.secondary} onClick={() => downloadCsv(plan, comp, data.results)}><Download className="h-4 w-4" />Scarica CSV</button>
+                    {editable && <button type="button" className={paperBtn.secondary} onClick={() => setCreating(true)}><Sparkles className="h-4 w-4" />Nuovo piano con l&apos;AI</button>}
                 </div>
             </div>
+            {vista === 'riepilogo' && editable && <DaVerificare plan={plan} />}
             {vista === 'riepilogo' && <Riepilogo plan={plan} comp={comp} results={data.results} />}
             {vista === 'piano' && <Piano clientId={clientId} plan={plan} comp={comp} results={data.results} onSave={saveResult} onBudgets={editable ? saveBudgets : undefined} onEdit={editable ? savePlan : undefined} />}
             {vista === 'eventi' && <Eventi plan={plan} comp={comp} onEdit={editable ? savePlan : undefined} />}
             {vista === 'parametri' && (editable
                 ? <ParametriPiano clientId={clientId} plan={plan} version={data.version} onSaved={(p, version) => setData((d) => d && { ...d, plan: p, version })} />
                 : <PaperSection><PaperEmpty>I parametri li cambia lo staff.</PaperEmpty></PaperSection>)}
+        </div>
+    );
+}
+
+/** Solo staff: per un piano creato con l'AI, cosa confermare con il cliente e le fonti della ricerca. */
+function DaVerificare({ plan }: { plan: MarketingPlan }) {
+    if (!plan.toVerify?.length && !plan.sources?.length) return null;
+    return (
+        <div className="flex flex-col gap-2 rounded-[14px] border border-[#F5C400] bg-[#FFF6D1] px-5 py-4 text-[13px]">
+            <p className="font-semibold text-[#0F0F0D]">Da verificare con il cliente</p>
+            {plan.toVerify?.length ? <ul className="flex flex-col gap-1">{plan.toVerify.map((t) => <li key={t}>· {t}</li>)}</ul> : null}
+            {plan.sources?.length ? (
+                <details>
+                    <summary className="cursor-pointer text-[#5A5850]">Fonti della ricerca ({plan.sources.length})</summary>
+                    <ul className="mt-1 flex flex-col gap-0.5 pl-4">{plan.sources.map((s) => <li key={s.url}><a href={s.url} target="_blank" rel="noreferrer" className="underline">{s.title || s.url}</a></li>)}</ul>
+                </details>
+            ) : null}
+            <p className="text-[12px] text-[#77746B]">Lo vede solo lo staff.</p>
         </div>
     );
 }
@@ -193,7 +218,7 @@ function Riepilogo({ plan, comp, results }: { plan: MarketingPlan; comp: PlanCom
                     <div>
                         <p className="text-[13px] font-semibold text-[#77746B]">Budget marketing {plan.year}</p>
                         <p className="mt-1 text-[44px] font-semibold leading-none tracking-[-1.5px] [font-variant-numeric:tabular-nums]">{euro(comp.total)}</p>
-                        {revenue > 0 && <p className="mt-3 text-sm text-[#5A5850]">È lo <strong className="text-[#0F0F0D]">{pct(comp.total / revenue, 2)}</strong> del fatturato ({euro(revenue)}).</p>}
+                        {revenue > 0 && plan.companies.every((c) => c.pct < 1) && <p className="mt-3 text-sm text-[#5A5850]">È lo <strong className="text-[#0F0F0D]">{pct(comp.total / revenue, 2)}</strong> del fatturato ({euro(revenue)}).</p>}
                     </div>
                 </div>
                 <div className="flex flex-col gap-5">
