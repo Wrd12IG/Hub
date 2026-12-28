@@ -35,3 +35,15 @@ describe('sezioni della scheda cliente', () => {
         for (const sz of SEZIONI) if (sz.viste) expect(sz.viste[0].page).toBeUndefined();
     });
 });
+
+import { paginaNuovaPer } from '@/lib/nuova-interfaccia'
+describe('pagine vecchie del cliente', () => {
+  it('aprono la sotto-scheda nella scheda nuova', () => {
+    expect(paginaNuovaPer('/clients/abc/meta-ads')).toBe('/clienti/abc?sezione=campagne&vista=meta')
+    expect(paginaNuovaPer('/clients/abc/google-ads/')).toBe('/clienti/abc?sezione=campagne&vista=google')
+  })
+  it('lasciano stare le sottopagine e la vista classica', () => {
+    expect(paginaNuovaPer('/clients/abc/meta-ads/new')).toBeNull()
+    expect(paginaNuovaPer('/clients/abc/meta-ads', '?vista=classica')).toBeNull()
+  })
+})

@@ -7,6 +7,8 @@
  */
 
 /** Chiave in localStorage: '1' = nuova interfaccia su tutte le pagine staff. Assente = classica (tranne il Cruscotto). */
+import { vistaPerPagina } from './scheda-sezioni';
+
 export const NUOVA_INTERFACCIA_KEY = 'hub:nuova-interfaccia';
 
 /**
@@ -33,6 +35,13 @@ export function paginaNuovaPer(pathname: string, search = ''): string | null {
     if (ped) return `/contenuti?vista=mese&cliente=${encodeURIComponent(ped[1])}`;
     const q = new URLSearchParams(search);
     if (q.get('vista') === 'classica') return null;
+    // Le pagine di dettaglio del cliente che hanno una sotto-scheda nella scheda nuova (Meta Ads, Google Ads, Instagram…):
+    // da un link vecchio o dal menu si apre la sotto-scheda, non la pagina da sola con la grafica vecchia
+    const sotto = /^\/clients\/([^/]+)\/([^/]+)\/?$/.exec(pathname);
+    if (sotto) {
+        const dove = vistaPerPagina(sotto[2]);
+        if (dove) return `/clienti/${sotto[1]}?sezione=${dove.sezione}&vista=${dove.vista}`;
+    }
     if (pathname === '/dashboard') return '/oggi';
     // L'elenco e il Gantt classici non ci sono più nel menu: chi ci arriva (link vecchi, segnalibri) va alla Lavagna
     if (pathname === '/tasks') {

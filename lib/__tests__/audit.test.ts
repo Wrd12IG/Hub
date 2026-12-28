@@ -83,3 +83,8 @@ describe('offerte scadute', () => {
     expect(expiredOffers('Recensione del 05/11/2026 molto bella.', today)).toHaveLength(0)
   })
 })
+describe('offerte scadute: parole intere', () => {
+  it('non scambia «Centro» per «entro»', () => {
+    expect(expiredOffers('Elio Cazzaro, fondatore di Centro CarCazzaro 12 Ottobre 2026 In memoria', new Date(2026, 11, 28))).toHaveLength(0)
+  })
+})

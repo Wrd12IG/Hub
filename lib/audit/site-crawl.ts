@@ -154,7 +154,7 @@ const MESI: Record<string, number> = { gennaio: 1, febbraio: 2, marzo: 3, aprile
  */
 export function expiredOffers(text: string, today = new Date()): { text: string; date: string }[] {
     const out: { text: string; date: string }[] = [];
-    const re = /(valid[aoei]|fino al|fino a|entro il|entro|scade|scadenza|termina|offerta|promo(?:zione)?)[^.!?\n]{0,50}?\b(\d{1,2})(?:[\/.-](\d{1,2})[\/.-](\d{2,4})|\s+(gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)\s+(\d{4}))/gi;
+    const re = /\b(valid[aoei]|fino al|fino a|entro il|entro|scade|scadenza|termina|offerta|promo(?:zione)?)\b[^.!?\n]{0,50}?\b(\d{1,2})(?:[\/.-](\d{1,2})[\/.-](\d{2,4})|\s+(gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)\s+(\d{4}))/gi;
     const t0 = today.getTime();
     for (const m of Array.from(text.matchAll(re))) {
         const d = Number(m[2]);
