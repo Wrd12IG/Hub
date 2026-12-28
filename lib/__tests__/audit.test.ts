@@ -23,9 +23,10 @@ describe('audit SEO e AI', () => {
   })
   it('controlli e punteggi', () => {
     const home = page('<html><head><title>Home</title></head><body><h1>a</h1></body></html>')
-    const c = siteControls({ url: 'https://x.it/', origin: 'https://x.it', https: true, robotsTxt: 'User-agent: ClaudeBot\nDisallow: /', llmsTxt: null, sitemapUrls: 0, sitemapFound: false, pages: [home], errors: [] }, null)
+    const c = siteControls({ url: 'https://x.it/', origin: 'https://x.it', https: true, robotsTxt: 'User-agent: ClaudeBot\nDisallow: /', llmsTxt: null, sitemapUrls: 0, sitemapFound: false, pages: [home], broken: [{ url: 'https://x.it/a', status: 404, from: 'https://x.it/' }], linksChecked: 3, errors: [] }, null)
     expect(c.find((x) => x.id === 'ai-crawlers')?.status).toBe('fail')
     expect(c.find((x) => x.id === 'schema-org')?.status).toBe('fail')
+    expect(c.find((x) => x.id === 'broken-links')?.status).toBe('fail')
     expect(scoreOf(c).score).toBeLessThan(60)
     expect(geoScore({ technical: 50, schema: null })).toBe(50)
   })
@@ -66,5 +67,19 @@ describe('risposta AI', () => {
   it('prende l\'oggetto con la chiave attesa anche se il JSON intero non è valido', () => {
     const t = '{"summary":"Le campagne "Dacia" spendono","actions":[{"title":"A","why":"b"}]} {"summary":"ok","actions":[]}'
     expect(parseJsonWithKey(t, 'summary').summary).toBe('ok')
+  })
+})
+
+import { expiredOffers } from '@/lib/audit/site-crawl'
+describe('offerte scadute', () => {
+  const today = new Date(2026, 11, 28)
+  it('trova le scadenze passate vicino a parole da offerta', () => {
+    expect(expiredOffers('Promozione valida fino al 31/03/2026 per infissi.', today)[0].date).toBe('2026-03-31')
+    expect(expiredOffers('Offerta valida fino al 2 novembre 2026.', today)[0].date).toBe('2026-11-02')
+  })
+  it('ignora date future e requisiti vecchi', () => {
+    expect(expiredOffers('Promo valida fino al 31/12/2026.', today)).toHaveLength(0)
+    expect(expiredOffers('Per auto immatricolate entro il 31/12/2022.', today)).toHaveLength(0)
+    expect(expiredOffers('Recensione del 05/11/2026 molto bella.', today)).toHaveLength(0)
   })
 })

@@ -125,6 +125,10 @@ export function siteControls(site: SiteData, psi: PageSpeed | null): Control[] {
     }
     const quotable = ok.filter((x) => x.questionHeadings >= 1 && x.words >= 400);
     add({ id: 'answers', area: 'ai', severity: 'medium', status: quotable.length ? 'pass' : 'fail', title: 'Risposte pronte da citare', detail: quotable.length ? `${quotable.length} pagine hanno titoli a domanda con testo sotto.` : 'Nessuna pagina ha titoli a domanda seguiti da una risposta: le AI citano blocchi così.', fix: 'Aggiungi sezioni «domanda → risposta di 2-3 frasi» con numeri e fatti (prezzi, tempi, garanzie).' });
+    // Link rotti e offerte scadute
+    add({ id: 'broken-links', area: 'tecnica', severity: 'high', status: site.broken.length ? 'fail' : 'pass', title: 'Link e immagini rotti', detail: site.broken.length ? `${site.broken.length} link o immagini del sito non si aprono (su ${site.linksChecked} controllati). Es.: ${site.broken.slice(0, 3).map((b) => `${b.url.replace(site.origin, '')} (${b.status}, da ${b.from.replace(site.origin, '') || '/'})`).join('; ')}.` : `Nessun link rotto tra i ${site.linksChecked} controllati.`, fix: 'Correggi i link verso la pagina giusta o toglili; ricarica le immagini mancanti. L\'elenco completo è sotto.' });
+    const exp = ok.flatMap((x) => x.expired.map((e) => ({ ...e, url: x.url })));
+    add({ id: 'expired-offers', area: 'contenuti', severity: 'high', status: exp.length ? 'fail' : 'pass', title: 'Offerte e scadenze passate', detail: exp.length ? `${exp.length} frasi con una scadenza già passata. Es.: «${exp[0].text}» (${exp[0].url.replace(site.origin, '') || '/'}).` : 'Nelle pagine lette nessuna offerta con la scadenza passata.', fix: 'Aggiorna o togli le offerte scadute (o metti la pagina in bozza). L\'elenco completo è sotto.' });
     // Velocità (PageSpeed, se c'è)
     if (psi) {
         add({ id: 'perf', area: 'tecnica', severity: 'high', status: psi.performance === null ? 'unknown' : psi.performance >= 50 ? 'pass' : 'fail', title: 'Velocità su mobile', detail: psi.performance === null ? 'PageSpeed non ha risposto.' : `Prestazioni Lighthouse ${psi.performance}/100${psi.lcpMs ? `, LCP ${(psi.lcpMs / 1000).toFixed(1)} s` : ''}.`, fix: 'Comprimi le immagini (WebP), togli script inutili, attiva la cache.', geo: 'technical' });
@@ -260,6 +264,8 @@ export interface SeoGeoReport {
     controls: Control[];
     ai: AiJudgement | null;
     pageList: { url: string; status: number; title: string; words: number }[];
+    broken: { url: string; status: number; from: string }[];
+    expired: { url: string; text: string; date: string }[];
     errors: string[];
 }
 
@@ -275,6 +281,8 @@ export function assembleReport(site: SiteData, controls: Control[], ai: AiJudgem
         kind: 'seo-geo', url: site.url, ranAt: new Date().toISOString(), ranBy, pagesRead: site.pages.length,
         seo: scoreOf(seoControls), geo: { score: geoScore(categories), categories }, controls, ai,
         pageList: site.pages.map((p) => ({ url: p.url, status: p.status, title: p.title.slice(0, 160), words: p.words })),
+        broken: site.broken,
+        expired: site.pages.flatMap((p) => p.expired.map((e) => ({ url: p.url, ...e }))),
         errors: site.errors.slice(0, 10),
     };
 }
