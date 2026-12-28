@@ -35,9 +35,15 @@ export interface PageData {
     hasAddress: boolean;
     /** Testo principale accorciato, per il giudizio dell'AI (citabilità, E-E-A-T). */
     excerpt: string;
+    /** Link interni e immagini del sito trovati nella pagina (per il controllo dei link rotti). */
+    links: string[];
+    /** Frasi con una data di scadenza già passata («valida fino al 31/03/2026»). */
+    expired: { text: string; date: string }[];
     /** Quanto testo c'è già nell'HTML (se è quasi vuoto, il sito si disegna con JavaScript e i crawler AI non lo leggono). */
     serverText: boolean;
 }
+
+export interface BrokenLink { url: string; status: number; from: string }
 
 export interface SiteData {
     url: string;
@@ -48,6 +54,8 @@ export interface SiteData {
     sitemapUrls: number;
     sitemapFound: boolean;
     pages: PageData[];
+    broken: BrokenLink[];
+    linksChecked: number;
     errors: string[];
 }
 
@@ -94,12 +102,17 @@ export function parsePage(url: string, status: number, ms: number, html: string,
     const imgs = Array.from(body.matchAll(/<img\b[^>]*>/gi)).map((m) => m[0]);
     let internal = 0;
     let external = 0;
+    const links = new Set<string>();
     for (const m of Array.from(body.matchAll(/<a\b[^>]*href\s*=\s*["']([^"'#]+)["']/gi))) {
         try {
             const u = new URL(decode(m[1]), url);
             if (!/^https?:$/.test(u.protocol)) continue;
-            if (u.origin === origin) internal++; else external++;
+            if (u.origin === origin) { internal++; u.hash = ''; if (!/\/wp-(admin|login)|\?(add-to-cart|replytocom)=|\/feed\/?$|mailto:|tel:/i.test(u.href)) links.add(u.href); } else external++;
         } catch { /* link non valido */ }
+    }
+    for (const t of imgs) {
+        const src = attr(t, 'src');
+        try { const u = new URL(src, url); if (u.origin === origin && !/^data:/.test(src)) links.add(u.href); } catch { /* immagine senza src valido */ }
     }
     const canonicalTag = html.match(/<link[^>]+rel\s*=\s*["']canonical["'][^>]*>/i)?.[0];
     return {
@@ -126,8 +139,38 @@ export function parsePage(url: string, status: number, ms: number, html: string,
         hasPhone: /(\+39[\s.]?)?\b0\d{1,3}[\s./-]?\d{5,8}\b|\b3\d{2}[\s./-]?\d{6,7}\b|tel:/i.test(allText + html.slice(0, 0)) || /href\s*=\s*["']tel:/i.test(html),
         hasAddress: /\b(via|viale|piazza|corso|largo|strada)\s+[A-ZÀ-Ü][^,]{2,40},?\s*\d{1,4}/i.test(allText) || /"streetAddress"/i.test(html),
         excerpt: text.slice(0, 1800),
+        links: Array.from(links).slice(0, 200),
+        expired: expiredOffers(allText),
         serverText: allText.split(/\s+/).length >= 80,
     };
+}
+
+const MESI: Record<string, number> = { gennaio: 1, febbraio: 2, marzo: 3, aprile: 4, maggio: 5, giugno: 6, luglio: 7, agosto: 8, settembre: 9, ottobre: 10, novembre: 11, dicembre: 12 };
+
+/**
+ * Le frasi che annunciano una scadenza già passata: «valida fino al 31/03/2026», «promo entro il 2 novembre 2026».
+ * Solo vicino a parole da offerta, e solo date degli ultimi 18 mesi (le date più vecchie di solito sono requisiti,
+ * come «immatricolate entro il 31/12/2022»). Pura.
+ */
+export function expiredOffers(text: string, today = new Date()): { text: string; date: string }[] {
+    const out: { text: string; date: string }[] = [];
+    const re = /(valid[aoei]|fino al|fino a|entro il|entro|scade|scadenza|termina|offerta|promo(?:zione)?)[^.!?\n]{0,50}?\b(\d{1,2})(?:[\/.-](\d{1,2})[\/.-](\d{2,4})|\s+(gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)\s+(\d{4}))/gi;
+    const t0 = today.getTime();
+    for (const m of Array.from(text.matchAll(re))) {
+        const d = Number(m[2]);
+        const mo = m[3] ? Number(m[3]) : MESI[(m[5] ?? '').toLowerCase()];
+        let y = Number(m[4] ?? m[6]);
+        if (y < 100) y += 2000;
+        if (!d || !mo || d > 31 || mo > 12 || !y) continue;
+        const when = new Date(y, mo - 1, d, 23, 59).getTime();
+        if (when >= t0 || t0 - when > 548 * 86_400_000) continue;
+        const iso = `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const at = m.index ?? 0;
+        const snip = text.slice(Math.max(0, at - 60), at + m[0].length + 30).replace(/\s+/g, ' ').trim();
+        if (!out.some((x) => x.date === iso && x.text === snip)) out.push({ text: snip, date: iso });
+        if (out.length >= 5) break;
+    }
+    return out;
 }
 
 function sameSite(u: URL, origin: string) {
@@ -196,5 +239,29 @@ export async function crawlSite(rawUrl: string): Promise<SiteData> {
         }));
         for (const p of batch) if (p) pages.push(p);
     }
-    return { url: finalUrl.href, origin, https: finalUrl.protocol === 'https:', robotsTxt, llmsTxt, sitemapUrls: sm.urls.length, sitemapFound: sm.found, pages, errors };
+    const { broken, checked } = await checkLinks(pages);
+    return { url: finalUrl.href, origin, https: finalUrl.protocol === 'https:', robotsTxt, llmsTxt, sitemapUrls: sm.urls.length, sitemapFound: sm.found, pages, broken, linksChecked: checked, errors };
+}
+
+const MAX_LINKS = 160;
+
+/** Controlla i link interni e le immagini del sito trovati nelle pagine lette (al massimo MAX_LINKS). */
+async function checkLinks(pages: PageData[]): Promise<{ broken: BrokenLink[]; checked: number }> {
+    const read = new Map(pages.map((p) => [p.url.replace(/\/$/, ''), p.status]));
+    const from = new Map<string, string>();
+    for (const p of pages) for (const l of p.links) if (!from.has(l)) from.set(l, p.url);
+    const todo = Array.from(from.keys()).filter((u) => !read.has(u.replace(/\/$/, ''))).slice(0, MAX_LINKS);
+    const broken: BrokenLink[] = [];
+    // Le pagine già lette contano anche loro
+    for (const p of pages) if (p.status >= 400) for (const q of pages) if (q.links.includes(p.url)) broken.push({ url: p.url, status: p.status, from: q.url });
+    const one = async (u: string) => {
+        try {
+            let r = await fetch(u, { method: 'HEAD', headers: { 'User-Agent': UA }, redirect: 'follow', signal: AbortSignal.timeout(8000), cache: 'no-store' });
+            // Alcuni server rispondono male a HEAD: si riprova con GET
+            if (r.status === 405 || r.status === 403 || r.status === 501) r = await fetch(u, { headers: { 'User-Agent': UA }, redirect: 'follow', signal: AbortSignal.timeout(8000), cache: 'no-store' });
+            if (r.status === 404 || r.status === 410 || r.status >= 500) broken.push({ url: u, status: r.status, from: from.get(u) ?? '' });
+        } catch { /* timeout o rete: non si conta come rotto */ }
+    };
+    for (let i = 0; i < todo.length; i += 8) await Promise.all(todo.slice(i, i + 8).map(one));
+    return { broken: broken.slice(0, 60), checked: todo.length + pages.length };
 }

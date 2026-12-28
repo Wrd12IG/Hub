@@ -47,7 +47,7 @@ export default function AuditSeoPage() {
 
     return (
         <div className="flex flex-col gap-5">
-            <PaperSection title="Audit SEO e AI" description="Come il sito sta su Google e quanto è pronto per essere citato da ChatGPT, Claude, Perplexity e dalle risposte AI di Google. Legge fino a 15 pagine, controlla tecnica e dati strutturati, poi l'AI giudica testi e marchio e propone il piano."
+            <PaperSection title="Audit SEO e AI" description="Come il sito sta su Google e quanto è pronto per essere citato da ChatGPT, Claude, Perplexity e dalle risposte AI di Google. Legge fino a 15 pagine, controlla tecnica, dati strutturati, link rotti e offerte scadute, poi l'AI giudica testi e marchio e propone il piano."
                 actions={
                     <button type="button" className={paperBtn.primary} onClick={run} disabled={running}>
                         {running ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}{running ? `${step} ${secs}s` : a ? 'Rifai l\'audit' : 'Fai l\'audit'}
@@ -106,6 +106,26 @@ export default function AuditSeoPage() {
                             </div>
                         );
                     })}
+                </PaperSection>
+            )}
+
+            {a && ((a.broken?.length ?? 0) + (a.expired?.length ?? 0)) > 0 && (
+                <PaperSection title="Link rotti e offerte scadute" description="Da correggere sul sito: link e immagini che non si aprono, frasi con una scadenza già passata" flush>
+                    <ul className="divide-y divide-[#ECE9E1] text-[13px]">
+                        {(a.broken ?? []).map((b, i) => (
+                            <li key={`b${i}`} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-5 py-2.5">
+                                <span className="font-semibold text-[#C4442A]">{b.status}</span>
+                                <a href={b.url} target="_blank" rel="noreferrer" className="min-w-0 break-all font-semibold underline-offset-2 hover:underline">{b.url.replace(/^https?:\/\/[^/]+/, '')}</a>
+                                <span className="text-[#77746B]">nella pagina <a href={b.from} target="_blank" rel="noreferrer" className="underline">{b.from.replace(/^https?:\/\/[^/]+/, '') || '/'}</a></span>
+                            </li>
+                        ))}
+                        {(a.expired ?? []).map((e, i) => (
+                            <li key={`e${i}`} className="flex flex-col gap-0.5 px-5 py-2.5">
+                                <span><span className="font-semibold text-[#8A6A00]">Scaduta il {new Date(e.date).toLocaleDateString('it-IT')}</span> · <a href={e.url} target="_blank" rel="noreferrer" className="underline">{e.url.replace(/^https?:\/\/[^/]+/, '') || '/'}</a></span>
+                                <span className="text-[#5A5850]">«{e.text}»</span>
+                            </li>
+                        ))}
+                    </ul>
                 </PaperSection>
             )}
 

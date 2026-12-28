@@ -23,9 +23,10 @@ describe('audit SEO e AI', () => {
   })
   it('controlli e punteggi', () => {
     const home = page('<html><head><title>Home</title></head><body><h1>a</h1></body></html>')
-    const c = siteControls({ url: 'https://x.it/', origin: 'https://x.it', https: true, robotsTxt: 'User-agent: ClaudeBot\nDisallow: /', llmsTxt: null, sitemapUrls: 0, sitemapFound: false, pages: [home], errors: [] }, null)
+    const c = siteControls({ url: 'https://x.it/', origin: 'https://x.it', https: true, robotsTxt: 'User-agent: ClaudeBot\nDisallow: /', llmsTxt: null, sitemapUrls: 0, sitemapFound: false, pages: [home], broken: [{ url: 'https://x.it/a', status: 404, from: 'https://x.it/' }], linksChecked: 3, errors: [] }, null)
     expect(c.find((x) => x.id === 'ai-crawlers')?.status).toBe('fail')
     expect(c.find((x) => x.id === 'schema-org')?.status).toBe('fail')
+    expect(c.find((x) => x.id === 'broken-links')?.status).toBe('fail')
     expect(scoreOf(c).score).toBeLessThan(60)
     expect(geoScore({ technical: 50, schema: null })).toBe(50)
   })
@@ -37,7 +38,7 @@ describe('audit annunci', () => {
     { name: 'B', status: 'ENABLED', type: 'SEARCH', cost: 400, clicks: 50, impressions: 3000, conversions: 0, value: 0, impressionShare: null, budgetLost: null, rankLost: null },
   ]
   it('google: spreco, ranking, termini', () => {
-    const terms = [{ campaign: 'A', term: 'lavoro concessionaria', cost: 150, clicks: 8, conversions: 0 }, { campaign: 'A', term: 'suzuki monza', cost: 200, clicks: 20, conversions: 5 }]
+    const terms = [{ campaign: 'A', term: 'lavoro concessionaria', cost: 350, clicks: 8, conversions: 0 }, { campaign: 'A', term: 'suzuki', cost: 30, clicks: 8, conversions: 0 }, { campaign: 'A', term: 'suzuki monza', cost: 200, clicks: 20, conversions: 5 }]
     const c = googleControls(g, terms)
     expect(c.find((x) => x.id === 'g-conv')?.status).toBe('pass')
     expect(c.find((x) => x.id === 'g-waste-campaigns')?.status).toBe('fail')
@@ -46,11 +47,39 @@ describe('audit annunci', () => {
     const w = wasteList(g, terms, [])
     expect(w[0].name).toBe('B')
     expect(w.some((x) => x.name === 'lavoro concessionaria')).toBe(true)
+    expect(w.some((x) => x.name === 'suzuki')).toBe(false)
     expect(healthOf(c).score).toBeLessThan(80)
+  })
+  it('meta: le campagne traffico non sono spreco', () => {
+    const camps = [{ name: 'T', status: 'ACTIVE', objective: 'OUTCOME_TRAFFIC', spend: 900, impressions: 90000, clicks: 900, linkClicks: 800, results: 0, reach: 40000, frequency: 2 }, { name: 'L', status: 'ACTIVE', objective: 'OUTCOME_LEADS', spend: 300, impressions: 30000, clicks: 300, linkClicks: 250, results: 12, reach: 20000, frequency: 1.5 }]
+    expect(metaControls(camps).find((x) => x.id === 'm-waste')?.status).toBe('pass')
+    expect(wasteList([], null, camps)).toHaveLength(0)
   })
   it('meta: nessun risultato = tracciamento critico', () => {
     const c = metaControls([{ name: 'M', status: 'ACTIVE', spend: 300, impressions: 30000, clicks: 400, linkClicks: 200, results: 0, reach: 10000, frequency: 3 }])
     expect(c.find((x) => x.id === 'm-conv')?.status).toBe('fail')
     expect(c.find((x) => x.id === 'm-waste')?.status).toBe('unknown')
+  })
+})
+
+import { parseJsonWithKey } from '@/lib/json-loose'
+describe('risposta AI', () => {
+  it('prende l\'oggetto con la chiave attesa anche se il JSON intero non è valido', () => {
+    const t = '{"summary":"Le campagne "Dacia" spendono","actions":[{"title":"A","why":"b"}]} {"summary":"ok","actions":[]}'
+    expect(parseJsonWithKey(t, 'summary').summary).toBe('ok')
+  })
+})
+
+import { expiredOffers } from '@/lib/audit/site-crawl'
+describe('offerte scadute', () => {
+  const today = new Date(2026, 11, 28)
+  it('trova le scadenze passate vicino a parole da offerta', () => {
+    expect(expiredOffers('Promozione valida fino al 31/03/2026 per infissi.', today)[0].date).toBe('2026-03-31')
+    expect(expiredOffers('Offerta valida fino al 2 novembre 2026.', today)[0].date).toBe('2026-11-02')
+  })
+  it('ignora date future e requisiti vecchi', () => {
+    expect(expiredOffers('Promo valida fino al 31/12/2026.', today)).toHaveLength(0)
+    expect(expiredOffers('Per auto immatricolate entro il 31/12/2022.', today)).toHaveLength(0)
+    expect(expiredOffers('Recensione del 05/11/2026 molto bella.', today)).toHaveLength(0)
   })
 })

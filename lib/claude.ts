@@ -1,4 +1,4 @@
-import { parseJsonLoose } from './json-loose';
+import { parseJsonLoose, parseJsonWithKey } from './json-loose';
 import { stripCitations } from './clean-text';
 // Unico punto da cui il Hub parla con l'AI: Claude (API Anthropic). Tutto ciò che fa l'AI passa da qui.
 // Chiave: ANTHROPIC_API_KEY. Mai nel codice né nei log.
@@ -89,10 +89,10 @@ export async function askClaude({ prompt, system, maxTokens = 4096, timeoutMs = 
 }
 
 /** Come askClaude, ma per risposte che devono essere un oggetto JSON (anche avvolto in ```json o con testo intorno). */
-export async function askClaudeJson<T = any>(options: AskClaudeOptions): Promise<T> {
+export async function askClaudeJson<T = any>(options: AskClaudeOptions & { expectKey?: string }): Promise<T> {
     const text = await askClaude({
         ...options,
         system: `${options.system ? options.system + '\n\n' : ''}Rispondi sempre e solo con un oggetto JSON valido, senza testo prima o dopo e senza recinti markdown.`,
     });
-    return parseJsonLoose(text);
+    return options.expectKey ? parseJsonWithKey(text, options.expectKey) : parseJsonLoose(text);
 }

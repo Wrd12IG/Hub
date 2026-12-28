@@ -59,11 +59,11 @@ async function googleData(accountId: string, preset: string): Promise<{ camps: G
 }
 
 async function metaData(accountId: string, preset: string, prefix?: string): Promise<MetaCampaign[]> {
-    const rows = await getData({ connector: 'facebook', accountId, datePreset: preset, fresh: true, ...(prefix ? { campaignPrefix: prefix } : {}), fields: ['account_id', 'campaign', 'campaign_status', 'spend', 'impressions', 'clicks', 'actions_link_click', 'actions_lead', 'actions_purchase', 'reach', 'frequency'] });
+    const rows = await getData({ connector: 'facebook', accountId, datePreset: preset, fresh: true, ...(prefix ? { campaignPrefix: prefix } : {}), fields: ['account_id', 'campaign', 'campaign_status', 'campaign_objective', 'spend', 'impressions', 'clicks', 'actions_link_click', 'actions_lead', 'actions_purchase', 'reach', 'frequency'] });
     const by = new Map<string, MetaCampaign>();
     for (const r of rows) {
         const name = String(r.campaign ?? '').trim() || 'Senza nome';
-        const c = by.get(name) ?? { name, status: String(r.campaign_status ?? ''), spend: 0, impressions: 0, clicks: 0, linkClicks: 0, results: 0, reach: 0, frequency: null };
+        const c = by.get(name) ?? { name, status: String(r.campaign_status ?? ''), objective: String(r.campaign_objective ?? ''), spend: 0, impressions: 0, clicks: 0, linkClicks: 0, results: 0, reach: 0, frequency: null };
         c.spend += n(r.spend); c.impressions += n(r.impressions); c.clicks += n(r.clicks); c.linkClicks += n(r.actions_link_click);
         c.results += n(r.actions_lead) + n(r.actions_purchase);
         c.reach = Math.max(c.reach, n(r.reach));
@@ -107,10 +107,13 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
     const gh = gCtrl.length ? healthOf(gCtrl) : null;
     const mh = mCtrl.length ? healthOf(mCtrl) : null;
     let ai = null;
+    let aiRaw: string | undefined;
     if (isClaudeConfigured()) {
         try {
             const { system, prompt } = buildAdsPrompt(client?.name || 'Cliente', days, controls, gc, mc, waste);
-            ai = normalizeAdsAi(await askClaudeJson<any>({ system, prompt, maxTokens: 3000, timeoutMs: 120_000 }));
+            const raw = await askClaudeJson<any>({ system, prompt, maxTokens: 4000, timeoutMs: 120_000, expectKey: 'summary' });
+            ai = normalizeAdsAi(raw);
+            if (!ai.summary && !ai.actions.length) { console.error('[audit-ads] AI senza chiavi attese:', JSON.stringify(raw).slice(0, 600)); aiRaw = JSON.stringify(raw).slice(0, 1500); }
         } catch (e) {
             console.error('[audit-ads] AI', (e as Error)?.message);
         }
@@ -123,7 +126,7 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
             meta: mc.length ? { spend: mSpend, results: mc.reduce((s, x) => s + x.results, 0), campaigns: mc.length } : null,
         },
         health: { overall: overallHealth([{ score: gh?.score ?? null, spend: gSpend }, { score: mh?.score ?? null, spend: mSpend }]), google: gh, meta: mh },
-        controls, waste, wasteTotal, ai, errors,
+        controls, waste, wasteTotal, ai, errors, ...(aiRaw ? { aiRaw } : {}),
     };
     const ref = await col(params.id).add(JSON.parse(JSON.stringify(report)));
     return NextResponse.json({ audit: { id: ref.id, ...report } });

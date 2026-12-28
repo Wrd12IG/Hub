@@ -64,12 +64,13 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
         const p1 = buildSeoGeoPrompt(client?.name || 'Cliente', site, controls);
         const p2 = buildBrandPrompt(client?.name || 'Cliente', site);
         const [main, brand] = await Promise.allSettled([
-            askClaudeJson<any>({ ...p1, maxTokens: 12000, timeoutMs: 200_000 }),
-            askClaudeJson<any>({ ...p2, maxTokens: 2500, timeoutMs: 200_000, webSearch: { maxUses: 5 } }),
+            askClaudeJson<any>({ ...p1, maxTokens: 12000, timeoutMs: 200_000, expectKey: 'summary' }),
+            askClaudeJson<any>({ ...p2, maxTokens: 2500, timeoutMs: 200_000, webSearch: { maxUses: 5 }, expectKey: 'brand' }),
         ]);
         if (main.status === 'rejected') console.error('[audit-seo-geo] AI', (main.reason as Error)?.message);
         if (brand.status === 'rejected') console.error('[audit-seo-geo] marchio', (brand.reason as Error)?.message);
         if (main.status === 'fulfilled' && (main.value?.summary || main.value?.scores)) ai = normalizeJudgement(main.value, brand.status === 'fulfilled' ? brand.value : undefined);
+        else if (main.status === 'fulfilled') console.error('[audit-seo-geo] AI senza chiavi attese:', JSON.stringify(main.value).slice(0, 600));
     }
     const name = ((await getAppUser(user.uid)) as any)?.name || 'Staff';
     const report = assembleReport(site, controls, ai, name);
