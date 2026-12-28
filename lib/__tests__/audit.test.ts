@@ -37,7 +37,7 @@ describe('audit annunci', () => {
     { name: 'B', status: 'ENABLED', type: 'SEARCH', cost: 400, clicks: 50, impressions: 3000, conversions: 0, value: 0, impressionShare: null, budgetLost: null, rankLost: null },
   ]
   it('google: spreco, ranking, termini', () => {
-    const terms = [{ campaign: 'A', term: 'lavoro concessionaria', cost: 150, clicks: 8, conversions: 0 }, { campaign: 'A', term: 'suzuki monza', cost: 200, clicks: 20, conversions: 5 }]
+    const terms = [{ campaign: 'A', term: 'lavoro concessionaria', cost: 350, clicks: 8, conversions: 0 }, { campaign: 'A', term: 'suzuki', cost: 30, clicks: 8, conversions: 0 }, { campaign: 'A', term: 'suzuki monza', cost: 200, clicks: 20, conversions: 5 }]
     const c = googleControls(g, terms)
     expect(c.find((x) => x.id === 'g-conv')?.status).toBe('pass')
     expect(c.find((x) => x.id === 'g-waste-campaigns')?.status).toBe('fail')
@@ -46,11 +46,25 @@ describe('audit annunci', () => {
     const w = wasteList(g, terms, [])
     expect(w[0].name).toBe('B')
     expect(w.some((x) => x.name === 'lavoro concessionaria')).toBe(true)
+    expect(w.some((x) => x.name === 'suzuki')).toBe(false)
     expect(healthOf(c).score).toBeLessThan(80)
+  })
+  it('meta: le campagne traffico non sono spreco', () => {
+    const camps = [{ name: 'T', status: 'ACTIVE', objective: 'OUTCOME_TRAFFIC', spend: 900, impressions: 90000, clicks: 900, linkClicks: 800, results: 0, reach: 40000, frequency: 2 }, { name: 'L', status: 'ACTIVE', objective: 'OUTCOME_LEADS', spend: 300, impressions: 30000, clicks: 300, linkClicks: 250, results: 12, reach: 20000, frequency: 1.5 }]
+    expect(metaControls(camps).find((x) => x.id === 'm-waste')?.status).toBe('pass')
+    expect(wasteList([], null, camps)).toHaveLength(0)
   })
   it('meta: nessun risultato = tracciamento critico', () => {
     const c = metaControls([{ name: 'M', status: 'ACTIVE', spend: 300, impressions: 30000, clicks: 400, linkClicks: 200, results: 0, reach: 10000, frequency: 3 }])
     expect(c.find((x) => x.id === 'm-conv')?.status).toBe('fail')
     expect(c.find((x) => x.id === 'm-waste')?.status).toBe('unknown')
+  })
+})
+
+import { parseJsonWithKey } from '@/lib/json-loose'
+describe('risposta AI', () => {
+  it('prende l\'oggetto con la chiave attesa anche se il JSON intero non è valido', () => {
+    const t = '{"summary":"Le campagne "Dacia" spendono","actions":[{"title":"A","why":"b"}]} {"summary":"ok","actions":[]}'
+    expect(parseJsonWithKey(t, 'summary').summary).toBe('ok')
   })
 })

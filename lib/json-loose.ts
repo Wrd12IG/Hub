@@ -67,3 +67,21 @@ export function parseJsonLoose(text: string): any {
     }
     throw new Error('Risposta AI non leggibile');
 }
+
+/**
+ * Come parseJsonLoose, ma tra tutti gli oggetti nel testo prende il primo che ha la chiave attesa: con una risposta
+ * lunga e un JSON non valido (virgolette non escapate, risposta tagliata) parseJsonLoose può restituire un oggetto
+ * interno (un'azione, un voto) e la risposta sembra vuota.
+ */
+export function parseJsonWithKey(text: string, key: string): any {
+    const cleaned = text.replace(/```json\s*|```/gi, '').trim();
+    const whole = tryParse(cleaned) ?? tryParse(escapeControlCharsInStrings(cleaned));
+    if (whole && typeof whole === 'object' && key in whole) return whole;
+    for (let at = cleaned.indexOf('{'); at >= 0; at = cleaned.indexOf('{', at + 1)) {
+        const obj = balancedObject(cleaned, at);
+        if (!obj) continue;
+        const v = tryParse(obj) ?? tryParse(escapeControlCharsInStrings(obj));
+        if (v && typeof v === 'object' && key in v) return v;
+    }
+    return parseJsonLoose(text);
+}
