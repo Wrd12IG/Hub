@@ -58,7 +58,9 @@ async function compute(key: AutomationKey, client: any, cfg: AutomationConfig, c
     }
     if (key === 'pmax') {
         if (!g) return 'Google Ads non collegato.';
-        return pmaxIssues(await pmaxByNetwork(g, 'last_30d'));
+        const rows = await pmaxByNetwork(g, 'last_30d');
+        if (!rows.length) return 'Nessuna campagna Performance Max negli ultimi 30 giorni.';
+        return pmaxIssues(rows);
     }
     // pacing
     const p = cfg.params ?? {};
@@ -120,7 +122,8 @@ export async function runClientAutomations(clientId: string, opts: { only?: Auto
             res = { key: def.key, status: 'errore', message: `Lettura dei dati non riuscita: ${(e as Error)?.message?.slice(0, 160) ?? 'errore'}` };
         }
         out.push(res);
-        if (cfg) await configsCol(clientId).doc(def.key).set({ lastRun: { at: now.toISOString(), status: res.status, message: res.message } }, { merge: true });
+        // L'esito si salva anche se l'automazione è spenta («Controlla ora»): così si vede sotto la voce
+        await configsCol(clientId).doc(def.key).set({ lastRun: { at: now.toISOString(), status: res.status, message: res.message } }, { merge: true });
     }
     return out;
 }
