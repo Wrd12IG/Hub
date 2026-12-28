@@ -134,3 +134,9 @@ export function vistaDa(sezione: Sezione, param: string | null | undefined): { i
     if (!sezione.viste?.length) return null;
     return sezione.viste.find((v) => v.id === param) ?? sezione.viste[0];
 }
+
+/** Dove sta nella scheda nuova una pagina di dettaglio del cliente (es. «meta-ads» → Campagne › Meta Ads). Pura. */
+export function vistaPerPagina(page: string): { sezione: SezioneId; vista: string } | null {
+    for (const s of SEZIONI) for (const v of s.viste ?? []) if (v.page === page) return { sezione: s.id, vista: v.id };
+    return null;
+}
