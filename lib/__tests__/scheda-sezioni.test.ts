@@ -30,7 +30,7 @@ describe('sezioni della scheda cliente', () => {
         const campagne = SEZIONI.find((s) => s.id === 'campagne')!;
         expect(vistaDa(campagne, null)!.id).toBe('elenco');
         expect(vistaDa(campagne, 'meta')!.page).toBe('meta-ads');
-        const pages = ['meta-ads', 'google-ads', 'ads-automation', 'instagram', 'facebook', 'linkedin', 'tiktok', 'youtube', 'gbp', 'ga4', 'search-console', 'site-monitor', 'klaviyo', 'awin', 'ped-plan', 'creative', 'briefs', 'dealer-kpi', 'scheda'];
+        const pages = ['meta-ads', 'google-ads', 'ads-automation', 'instagram', 'facebook', 'linkedin', 'tiktok', 'youtube', 'gbp', 'ga4', 'search-console', 'site-monitor', 'klaviyo', 'awin', 'ped-plan', 'creative', 'briefs', 'dealer-kpi', 'scheda', 'audit-seo', 'audit-ads'];
         for (const sz of SEZIONI) for (const v of sz.viste ?? []) { if (v.page) expect(pages).toContain(v.page); }
         for (const sz of SEZIONI) if (sz.viste) expect(sz.viste[0].page).toBeUndefined();
     });
