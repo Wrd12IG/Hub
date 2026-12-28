@@ -7,7 +7,7 @@ import { adminDb } from '@/lib/firebase-admin';
 import { denyUnlessStaff, getAppUser, unauthorizedResponse, verifyAuth } from '@/lib/api-auth';
 import { askClaudeJson, isClaudeConfigured } from '@/lib/claude';
 import { crawlSite } from '@/lib/audit/site-crawl';
-import { assembleReport, buildSeoGeoPrompt, normalizeJudgement, siteControls, type PageSpeed } from '@/lib/audit/seo-geo';
+import { assembleReport, buildBrandPrompt, buildSeoGeoPrompt, normalizeJudgement, siteControls, type PageSpeed } from '@/lib/audit/seo-geo';
 import { runSeoAudit } from '@/lib/seo-audit';
 
 export const dynamic = 'force-dynamic';
@@ -59,12 +59,17 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
     const controls = siteControls(site, psi);
     let ai = null;
     if (isClaudeConfigured()) {
-        try {
-            const { system, prompt } = buildSeoGeoPrompt(client?.name || 'Cliente', site, controls);
-            ai = normalizeJudgement(await askClaudeJson<any>({ system, prompt, maxTokens: 7000, timeoutMs: 200_000, webSearch: { maxUses: 5 } }));
-        } catch (e) {
-            console.error('[audit-seo-geo] AI', (e as Error)?.message);
-        }
+        // Due richieste in parallelo: il giudizio sul sito (senza ricerca web, risposta lunga) e il marchio (con ricerca web,
+        // risposta corta). Il marchio può fallire senza togliere il resto.
+        const p1 = buildSeoGeoPrompt(client?.name || 'Cliente', site, controls);
+        const p2 = buildBrandPrompt(client?.name || 'Cliente', site);
+        const [main, brand] = await Promise.allSettled([
+            askClaudeJson<any>({ ...p1, maxTokens: 12000, timeoutMs: 200_000 }),
+            askClaudeJson<any>({ ...p2, maxTokens: 2500, timeoutMs: 200_000, webSearch: { maxUses: 5 } }),
+        ]);
+        if (main.status === 'rejected') console.error('[audit-seo-geo] AI', (main.reason as Error)?.message);
+        if (brand.status === 'rejected') console.error('[audit-seo-geo] marchio', (brand.reason as Error)?.message);
+        if (main.status === 'fulfilled' && (main.value?.summary || main.value?.scores)) ai = normalizeJudgement(main.value, brand.status === 'fulfilled' ? brand.value : undefined);
     }
     const name = ((await getAppUser(user.uid)) as any)?.name || 'Staff';
     const report = assembleReport(site, controls, ai, name);

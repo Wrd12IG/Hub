@@ -32,8 +32,8 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
 
 async function googleData(accountId: string, preset: string): Promise<{ camps: GoogleCampaign[]; terms: SearchTerm[] | null }> {
     const [rows, termRows] = await Promise.all([
-        getData({ connector: 'google_ads', accountId, datePreset: preset, fresh: true, fields: ['campaign', 'campaign_status', 'advertising_channel_type', 'cost', 'clicks', 'impressions', 'conversions', 'conversion_value', 'search_impression_share', 'search_budget_lost_impression_share', 'search_rank_lost_impression_share'] }),
-        getData({ connector: 'google_ads', accountId, datePreset: preset, fresh: true, fields: ['campaign', 'search_term', 'cost', 'clicks', 'conversions'] }).catch(() => null),
+        getData({ connector: 'google_ads', accountId, datePreset: preset, fresh: true, fields: ['account_id', 'campaign', 'campaign_status', 'advertising_channel_type', 'cost', 'clicks', 'impressions', 'conversions', 'conversion_value', 'search_impression_share', 'search_budget_lost_impression_share', 'search_rank_lost_impression_share'] }),
+        getData({ connector: 'google_ads', accountId, datePreset: preset, fresh: true, fields: ['account_id', 'campaign', 'search_term', 'cost', 'clicks', 'conversions'] }).catch(() => null),
     ]);
     const by = new Map<string, GoogleCampaign>();
     for (const r of rows) {
@@ -59,7 +59,7 @@ async function googleData(accountId: string, preset: string): Promise<{ camps: G
 }
 
 async function metaData(accountId: string, preset: string, prefix?: string): Promise<MetaCampaign[]> {
-    const rows = await getData({ connector: 'facebook', accountId, datePreset: preset, fresh: true, ...(prefix ? { campaignPrefix: prefix } : {}), fields: ['campaign', 'campaign_status', 'spend', 'impressions', 'clicks', 'actions_link_click', 'actions_lead', 'actions_purchase', 'reach', 'frequency'] });
+    const rows = await getData({ connector: 'facebook', accountId, datePreset: preset, fresh: true, ...(prefix ? { campaignPrefix: prefix } : {}), fields: ['account_id', 'campaign', 'campaign_status', 'spend', 'impressions', 'clicks', 'actions_link_click', 'actions_lead', 'actions_purchase', 'reach', 'frequency'] });
     const by = new Map<string, MetaCampaign>();
     for (const r of rows) {
         const name = String(r.campaign ?? '').trim() || 'Senza nome';
