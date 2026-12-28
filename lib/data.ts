@@ -472,7 +472,9 @@ export type NotificationType =
     | 'client_log_approval_decided'
     // Pubblicazione
     | 'editorial_publish_failed'
-    | 'editorial_publish_blocked';
+    | 'editorial_publish_blocked'
+    // Automazioni delle campagne (lib/ads-automation)
+    | 'ads_alert';
 
 export interface Notification {
     id: string;

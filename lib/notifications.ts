@@ -261,6 +261,12 @@ const NOTIFICATION_TEMPLATES: Record<NotificationType, {
         category: 'editorial',
         priority: 'urgent'
     },
+    ads_alert: {
+        title: '📣 Avviso dalle automazioni delle campagne',
+        getText: (d) => `${d.clientName ?? 'Cliente'}: ${d.text ?? ''}`,
+        category: 'system',
+        priority: 'normal'
+    },
     editorial_publish_blocked: {
         title: '⏸️ Post fermo prima di uscire',
         getText: (d) => `Il post "${d.topic}" di ${d.clientName} doveva uscire ma ${d.reason}`,

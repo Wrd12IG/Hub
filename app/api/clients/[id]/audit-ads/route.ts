@@ -7,18 +7,16 @@ import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase-admin';
 import { denyUnlessStaff, getAppUser, unauthorizedResponse, verifyAuth } from '@/lib/api-auth';
 import { askClaudeJson, isClaudeConfigured } from '@/lib/claude';
-import { getData } from '@/lib/windsor-client';
+import { googleData, metaData } from '@/lib/audit/ads-data';
 import {
     buildAdsPrompt, googleControls, healthOf, metaControls, normalizeAdsAi, overallHealth, wasteList,
-    type AdsReport, type GoogleCampaign, type MetaCampaign, type SearchTerm,
+    type AdsReport,
 } from '@/lib/audit/ads';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
 
 const col = (id: string) => adminDb.collection('clients').doc(id).collection('aiAudits');
-const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : Number(v) || 0);
-const nn = (v: unknown) => (v === null || v === undefined || v === '' ? null : Number.isFinite(Number(v)) ? Number(v) : null);
 
 export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
     const user = await verifyAuth(request);
@@ -28,50 +26,6 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
     // Senza filtro su kind: così non serve un indice composto
     const snap = await col(params.id).orderBy('ranAt', 'desc').limit(30).get();
     return NextResponse.json({ audits: snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((a: any) => a.kind === 'ads').slice(0, 6) });
-}
-
-async function googleData(accountId: string, preset: string): Promise<{ camps: GoogleCampaign[]; terms: SearchTerm[] | null }> {
-    const [rows, termRows] = await Promise.all([
-        getData({ connector: 'google_ads', accountId, datePreset: preset, fresh: true, fields: ['account_id', 'campaign', 'campaign_status', 'advertising_channel_type', 'cost', 'clicks', 'impressions', 'conversions', 'conversion_value', 'search_impression_share', 'search_budget_lost_impression_share', 'search_rank_lost_impression_share'] }),
-        getData({ connector: 'google_ads', accountId, datePreset: preset, fresh: true, fields: ['account_id', 'campaign', 'search_term', 'cost', 'clicks', 'conversions'] }).catch(() => null),
-    ]);
-    const by = new Map<string, GoogleCampaign>();
-    for (const r of rows) {
-        const name = String(r.campaign ?? '').trim() || 'Senza nome';
-        const c = by.get(name) ?? { name, status: String(r.campaign_status ?? ''), type: String(r.advertising_channel_type ?? ''), cost: 0, clicks: 0, impressions: 0, conversions: 0, value: 0, impressionShare: null, budgetLost: null, rankLost: null };
-        c.cost += n(r.cost); c.clicks += n(r.clicks); c.impressions += n(r.impressions); c.conversions += n(r.conversions); c.value += n(r.conversion_value);
-        // Le quote di impression non si sommano: si tiene l'ultimo valore letto per la campagna
-        c.impressionShare = nn(r.search_impression_share) ?? c.impressionShare;
-        c.budgetLost = nn(r.search_budget_lost_impression_share) ?? c.budgetLost;
-        c.rankLost = nn(r.search_rank_lost_impression_share) ?? c.rankLost;
-        by.set(name, c);
-    }
-    const terms = termRows ? Array.from(termRows.reduce((m, r) => {
-        const term = String(r.search_term ?? '').trim();
-        if (!term) return m;
-        const k = `${r.campaign}|${term}`;
-        const t = m.get(k) ?? { campaign: String(r.campaign ?? ''), term, cost: 0, clicks: 0, conversions: 0 };
-        t.cost += n(r.cost); t.clicks += n(r.clicks); t.conversions += n(r.conversions);
-        m.set(k, t);
-        return m;
-    }, new Map<string, SearchTerm>()).values()) : null;
-    return { camps: Array.from(by.values()).filter((c) => c.cost > 0 || c.impressions > 0), terms };
-}
-
-async function metaData(accountId: string, preset: string, prefix?: string): Promise<MetaCampaign[]> {
-    const rows = await getData({ connector: 'facebook', accountId, datePreset: preset, fresh: true, ...(prefix ? { campaignPrefix: prefix } : {}), fields: ['account_id', 'campaign', 'campaign_status', 'campaign_objective', 'spend', 'impressions', 'clicks', 'actions_link_click', 'actions_lead', 'actions_purchase', 'reach', 'frequency'] });
-    const by = new Map<string, MetaCampaign>();
-    for (const r of rows) {
-        const name = String(r.campaign ?? '').trim() || 'Senza nome';
-        const c = by.get(name) ?? { name, status: String(r.campaign_status ?? ''), objective: String(r.campaign_objective ?? ''), spend: 0, impressions: 0, clicks: 0, linkClicks: 0, results: 0, reach: 0, frequency: null };
-        c.spend += n(r.spend); c.impressions += n(r.impressions); c.clicks += n(r.clicks); c.linkClicks += n(r.actions_link_click);
-        c.results += n(r.actions_lead) + n(r.actions_purchase);
-        c.reach = Math.max(c.reach, n(r.reach));
-        const f = nn(r.frequency);
-        if (f !== null) c.frequency = Math.max(c.frequency ?? 0, f);
-        by.set(name, c);
-    }
-    return Array.from(by.values()).filter((c) => c.spend > 0 || c.impressions > 0);
 }
 
 export async function POST(request: NextRequest, { params }: { params: { id: string } }) {
