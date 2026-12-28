@@ -2,7 +2,7 @@
 
 import { authFetch } from '@/lib/client-api-auth';
 import React, { useCallback, useEffect, useState } from 'react';
-import { AlertCircle, Check, Loader2, Search, Send, X } from 'lucide-react';
+import { AlertCircle, Check, Loader2, Search, Send, Sparkles, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { CLIENT_STATUS_LABEL } from '@/lib/brief-status';
 import { CLIENT_BRIEF_TEXT_FIELDS, type ClientBriefTextField } from '@/lib/client-brief';
+import type { BriefReview, BriefField } from '@/lib/brief-ai';
 
 interface BriefItem { id: string; title: string; status: string; deadline: string | null; createdAt: string | null; request: string }
 interface ServiceGroup { id: string; name: string; services: { id: string; name: string }[] }
@@ -62,6 +63,10 @@ export function ClientBriefsView({ clientId }: { clientId: string }) {
     const [testi, setTesti] = useState<Testi>(TESTI_VUOTI);
     const [sending, setSending] = useState(false);
     const [message, setMessage] = useState('');
+    // Proposte dell'AI prima dell'invio: il cliente sceglie quali accettare o invia com'è
+    const [review, setReview] = useState<BriefReview | null>(null);
+    const [accepted, setAccepted] = useState<Record<string, boolean>>({});
+    const [reviewing, setReviewing] = useState(false);
 
     const load = useCallback(async () => {
         const res = await authFetch(`/api/clients/${clientId}/briefs`);
@@ -93,19 +98,21 @@ export function ClientBriefsView({ clientId }: { clientId: string }) {
         );
     };
 
-    const submit = async (e: React.FormEvent) => {
-        e.preventDefault();
+    const payload = (over: Partial<Record<BriefField, string>> = {}) => {
+        const t = { title, request, ...testi, ...over };
+        return { ...t, deadline: deadline || undefined, budget: budget || undefined, serviceIds };
+    };
+
+    const send = async (over: Partial<Record<BriefField, string>> = {}) => {
         setSending(true);
         setMessage('');
         try {
-            const res = await authFetch(`/api/clients/${clientId}/briefs`, {
-                method: 'POST',
-                body: JSON.stringify({ title, request, deadline: deadline || undefined, budget: budget || undefined, serviceIds, ...testi }),
-            });
+            const res = await authFetch(`/api/clients/${clientId}/briefs`, { method: 'POST', body: JSON.stringify(payload(over)) });
             const d = await res.json().catch(() => ({}));
             if (!res.ok) throw new Error(d.error || 'Non siamo riusciti a inviare la richiesta.');
             setMessage('Richiesta inviata: il team la prenderà in carico.');
             setTitle(''); setRequest(''); setDeadline(''); setBudget(''); setServiceIds([]); setTesti(TESTI_VUOTI); setOpenGroup(null); setServiceQuery('');
+            setReview(null); setAccepted({});
             await load();
         } catch (err: any) {
             setMessage(err.message);
@@ -113,6 +120,41 @@ export function ClientBriefsView({ clientId }: { clientId: string }) {
             setSending(false);
         }
     };
+
+    // «Invia richiesta»: prima l'AI rilegge e propone; se non ha niente da proporre (o non risponde) si invia subito
+    const submit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (review) return;
+        setReviewing(true);
+        setMessage('');
+        let r: BriefReview | null = null;
+        try {
+            const res = await authFetch(`/api/clients/${clientId}/briefs/review`, {
+                method: 'POST',
+                body: JSON.stringify({ ...payload(), serviceNames: serviceIds.map((id) => serviceName[id]).filter(Boolean) }),
+            });
+            if (res.ok) r = await res.json();
+        } catch { /* senza proposte si invia com'è */ } finally {
+            setReviewing(false);
+        }
+        if (r && (r.suggestions.length || r.questions.length)) {
+            setReview(r);
+            setAccepted(Object.fromEntries(r.suggestions.map((sg) => [sg.field, true])));
+            return;
+        }
+        await send();
+    };
+
+    const sendWithChoices = () => {
+        const over: Partial<Record<BriefField, string>> = {};
+        for (const sg of review?.suggestions ?? []) if (accepted[sg.field]) over[sg.field] = sg.value;
+        // I testi accettati restano anche nel modulo, nel caso l'invio non vada a buon fine
+        if (over.title !== undefined) setTitle(over.title);
+        if (over.request !== undefined) setRequest(over.request);
+        setTesti((t) => { const n = { ...t }; for (const [k, v] of Object.entries(over)) if (k in n) (n as any)[k] = v; return n; });
+        void send(over);
+    };
+    const currentValue = (f: BriefField) => (f === 'title' ? title : f === 'request' ? request : testi[f as ClientBriefTextField]) || '';
 
     const compilati = (campi: { k: ClientBriefTextField }[]) => campi.filter((c) => testi[c.k].trim()).length;
 
@@ -235,13 +277,56 @@ export function ClientBriefsView({ clientId }: { clientId: string }) {
                         })}
                     </div>
 
+                    {review && (
+                        <section aria-labelledby="brief-ai-titolo" className="border-t border-[#ECE9E1] bg-[#FAF9F5] px-5 py-5 sm:px-6">
+                            <h2 id="brief-ai-titolo" className="flex items-center gap-2 text-[15px] font-semibold text-[#0F0F0D]"><Sparkles className="h-4 w-4" aria-hidden /> Prima di inviare: qualche suggerimento</h2>
+                            <p className="mt-1 text-[13px] text-[#5A5850]">{review.summary || 'Abbiamo riletto la richiesta. Scegli cosa tenere, oppure inviala com\'è.'}</p>
+                            {review.suggestions.length > 0 && (
+                                <ul className="mt-4 flex flex-col gap-3">
+                                    {review.suggestions.map((sg) => (
+                                        <li key={sg.field} className="rounded-xl border border-[#DEDAD0] bg-white p-4">
+                                            <label className="flex cursor-pointer items-start gap-3">
+                                                <input type="checkbox" className="mt-1 h-4 w-4 accent-[#0F0F0D]" checked={!!accepted[sg.field]} onChange={(e) => setAccepted((a) => ({ ...a, [sg.field]: e.target.checked }))} />
+                                                <span className="min-w-0 flex-1">
+                                                    <span className="block text-[13px] font-semibold text-[#0F0F0D]">{sg.label}{sg.why && <span className="font-normal text-[#5A5850]"> · {sg.why}</span>}</span>
+                                                    {currentValue(sg.field).trim() && <span className="mt-1 block whitespace-pre-line text-[13px] text-[#77746B] line-through decoration-[#C9C5BA]">{currentValue(sg.field)}</span>}
+                                                    <span className="mt-1 block whitespace-pre-line text-sm text-[#0F0F0D]">{sg.value}</span>
+                                                </span>
+                                            </label>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                            {review.questions.length > 0 && (
+                                <div className="mt-4">
+                                    <p className="text-[13px] font-semibold text-[#0F0F0D]">Ci aiuterebbe sapere anche</p>
+                                    <ul className="mt-1 list-disc pl-5 text-[13px] text-[#5A5850]">{review.questions.map((q) => <li key={q}>{q}</li>)}</ul>
+                                    <p className="mt-1 text-xs text-[#77746B]">Puoi aggiungerlo nei campi sopra prima di inviare, oppure ve lo chiederemo noi.</p>
+                                </div>
+                            )}
+                        </section>
+                    )}
+
                     <div className="sticky bottom-0 flex flex-wrap items-center gap-3 rounded-b-2xl border-t border-[#ECE9E1] bg-white/95 px-5 py-4 backdrop-blur sm:px-6">
-                        <Button type="submit" disabled={sending || !title.trim() || !request.trim()}>
-                            {sending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}Invia richiesta
-                        </Button>
+                        {review ? (
+                            <>
+                                {review.suggestions.length > 0 && (
+                                    <Button type="button" onClick={sendWithChoices} disabled={sending}>
+                                        {sending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
+                                        {Object.values(accepted).some(Boolean) ? 'Invia con i suggerimenti scelti' : 'Invia'}
+                                    </Button>
+                                )}
+                                <Button type="button" variant="outline" onClick={() => void send()} disabled={sending}>Invia com&apos;è</Button>
+                                <button type="button" className="text-sm text-[#5A5850] underline-offset-2 hover:underline" onClick={() => { setReview(null); setAccepted({}); }} disabled={sending}>Torna a modificare</button>
+                            </>
+                        ) : (
+                            <Button type="submit" disabled={sending || reviewing || !title.trim() || !request.trim()}>
+                                {sending || reviewing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}{reviewing ? 'Rileggo la richiesta…' : 'Invia richiesta'}
+                            </Button>
+                        )}
                         {message
                             ? <p role="status" className="text-sm text-[#5A5850]">{message}</p>
-                            : (!title.trim() || !request.trim()) && <p className="text-xs text-[#77746B]">Compila titolo e obiettivo per inviare</p>}
+                            : !review && (!title.trim() || !request.trim()) && <p className="text-xs text-[#77746B]">Compila titolo e obiettivo per inviare</p>}
                     </div>
                 </form>
 
