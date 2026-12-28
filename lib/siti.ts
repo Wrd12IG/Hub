@@ -17,6 +17,7 @@ export function canSeeSiti(user: { id?: string } | null | undefined): boolean {
 export const SITI_TABS = [
     { href: '/siti', label: 'Panoramica' },
     { href: '/site-monitor', label: 'Controllo siti' },
+    { href: '/siti/audit', label: 'Audit SEO e AI' },
 ] as const;
 
 /** Da quanti giorni non si controlla il sito (null = mai). */

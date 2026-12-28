@@ -127,6 +127,7 @@ export default function SitiPage() {
                     </select>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <Link href={`/clients/${r.id}/site-monitor`} className={link}>Controllo</Link>
+                      <Link href={`/clienti/${r.id}?sezione=sito&vista=audit`} className={link}>Audit SEO</Link>
                       <Link href={`/clients/${r.id}/search-console`} className={link}>Search Console</Link>
                       <Link href={`/clients/${r.id}/ga4`} className={link}>Analytics</Link>
                     </div>
