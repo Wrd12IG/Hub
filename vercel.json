@@ -54,6 +54,10 @@
     {
       "path": "/api/cron/kpi-month",
       "schedule": "10 2 * * *"
+    },
+    {
+      "path": "/api/cron/ads-automation",
+      "schedule": "50 5 * * *"
     }
   ]
 }
