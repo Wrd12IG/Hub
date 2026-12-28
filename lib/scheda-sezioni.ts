@@ -69,7 +69,7 @@ export const SEZIONI: Sezione[] = [
         hint: 'le campagne Meta e Google Ads e il piano media',
         strumenti: [],
         classic: ['campaigns', 'mediaplan'],
-        viste: [{ id: 'elenco', label: 'Tutte le campagne' }, { id: 'meta', label: 'Meta Ads', page: 'meta-ads' }, { id: 'google', label: 'Google Ads', page: 'google-ads' }, { id: 'automazioni', label: 'Automazioni', page: 'ads-automation' }],
+        viste: [{ id: 'elenco', label: 'Tutte le campagne' }, { id: 'meta', label: 'Meta Ads', page: 'meta-ads' }, { id: 'google', label: 'Google Ads', page: 'google-ads' }, { id: 'audit', label: 'Audit annunci', page: 'audit-ads' }, { id: 'automazioni', label: 'Automazioni', page: 'ads-automation' }],
     },
     {
         id: 'piano', label: 'Piano marketing', report: true,
@@ -94,7 +94,7 @@ export const SEZIONI: Sezione[] = [
         ],
         // Le heatmap di Clarity non si possono mostrare dentro l'Hub (Microsoft lo blocca): basta il collegamento sopra
         classic: [],
-        viste: [{ id: 'riepilogo', label: 'Riepilogo' }, { id: 'ga4', label: 'Google Analytics', page: 'ga4' }, { id: 'search-console', label: 'Search Console', page: 'search-console' }, { id: 'monitor', label: 'Monitor sito', page: 'site-monitor' }, { id: 'klaviyo', label: 'Klaviyo', page: 'klaviyo' }, { id: 'awin', label: 'Awin', page: 'awin' }],
+        viste: [{ id: 'riepilogo', label: 'Riepilogo' }, { id: 'ga4', label: 'Google Analytics', page: 'ga4' }, { id: 'search-console', label: 'Search Console', page: 'search-console' }, { id: 'audit', label: 'Audit SEO e AI', page: 'audit-seo' }, { id: 'monitor', label: 'Monitor sito', page: 'site-monitor' }, { id: 'klaviyo', label: 'Klaviyo', page: 'klaviyo' }, { id: 'awin', label: 'Awin', page: 'awin' }],
         platforms: ['ga4', 'searchconsole', 'klaviyo', 'awin'],
     },
     {

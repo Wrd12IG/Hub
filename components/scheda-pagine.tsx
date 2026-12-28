@@ -33,6 +33,8 @@ const PAGES = {
     'ped-plan': dynamic(() => import('@/app/(app)/clients/[id]/ped-plan/page'), { ssr: false, loading }),
     creative: dynamic(() => import('@/app/(app)/clients/[id]/creative/page'), { ssr: false, loading }),
     briefs: dynamic(() => import('@/app/(app)/clients/[id]/briefs/page'), { ssr: false, loading }),
+    'audit-seo': dynamic(() => import('@/app/(app)/clients/[id]/audit-seo/page'), { ssr: false, loading }),
+    'audit-ads': dynamic(() => import('@/app/(app)/clients/[id]/audit-ads/page'), { ssr: false, loading }),
     'dealer-kpi': dynamic(() => import('@/app/(app)/clients/[id]/dealer-kpi/page'), { ssr: false, loading }),
     scheda: dynamic(() => import('@/app/(app)/clients/[id]/scheda/page'), { ssr: false, loading }),
 } as const;
