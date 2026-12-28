@@ -363,6 +363,28 @@ export default function DealerKpiPage() {
     } catch (e) { toast.error(e instanceof Error ? e.message : 'Errore') } finally { setBusy(null) }
   }
 
+  // Un file con le colonne dello Sheet (Excel o CSV): letto qui, controllato e salvato come i mesi dello Sheet
+  const importFile = async (file: File) => {
+    setBusy('file')
+    try {
+      const XLSX = await import('xlsx')
+      const wb = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: false })
+      const wanted = (data?.config?.tab ?? tab ?? 'Dati').trim().toLowerCase()
+      const name = wb.SheetNames.find((n) => n.trim().toLowerCase() === wanted) ?? wb.SheetNames[0]
+      if (!name) throw new Error('Il file non ha fogli.')
+      const rows = XLSX.utils.sheet_to_json<string[]>(wb.Sheets[name], { header: 1, raw: false, defval: '', blankrows: false })
+        .map((r) => r.slice(0, 10).map((c) => String(c ?? '')))
+      const res = await authFetch(`/api/clients/${id}/dealer-kpi/import-file`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rows, fileName: file.name }) })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json?.error || `Il server ha risposto ${res.status}.`)
+      const ms = json.months as { month: string; lead: number; appuntamento: number; preventivo: number; vendita: number }[]
+      toast.success(`Caricato ${ms.map((m) => `${monthLabel(m.month)}: ${m.lead} lead, ${m.appuntamento} appuntamenti, ${m.preventivo} preventivi, ${m.vendita} vendite`).join(' · ')}`)
+      for (const w of (json.warnings as string[] ?? []).slice(0, 3)) toast.warning(w)
+      await load()
+      if (ms[0]) setKpiMonth(ms[ms.length - 1].month)
+    } catch (e) { toast.error(e instanceof Error ? e.message : 'Errore') } finally { setBusy(null) }
+  }
+
   if (loading) return <div className="flex items-center gap-2 p-6 text-sm text-[#5A5850]"><Loader2 className="h-4 w-4 animate-spin" /> Carico il report…</div>
   if (!data) return <p className="p-6 text-sm text-[#5A5850]">Non riesco a caricare i dati del cliente.</p>
   const st = data.config?.status ?? null
@@ -654,6 +676,16 @@ export default function DealerKpiPage() {
                   {st ? <p className="text-[#5A5850]">Ultima sincronizzazione ({fmt(st.lastSyncAt)}): <span className={STATUS_CLS[st.lastStatus]}>{st.lastMessage}</span></p> : <p className="text-[#5A5850]">Non ancora sincronizzato.</p>}
                 </div>
               ) : <p className="text-[#5A5850]">Nessuno Sheet collegato.</p>}
+              {isAdmin && (
+                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-[#DEDAD0] p-3">
+                  <label className={`${btn} cursor-pointer`}>
+                    {busy === 'file' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />} Carica un file
+                    <input type="file" accept=".xlsx,.xls,.ods,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" className="sr-only" disabled={busy !== null}
+                      onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void importFile(f) }} />
+                  </label>
+                  <p className="min-w-[240px] flex-1 text-xs text-[#5A5850]">Excel o CSV con le stesse colonne dello Sheet (sotto). Si legge il foglio «{data.config?.tab ?? tab}», altrimenti il primo. I mesi del file sostituiscono quelli già caricati e lo Sheet non li sovrascrive.</p>
+                </div>
+              )}
 
               {isAdmin && (
                 <div className="space-y-2 rounded-xl border border-[#DEDAD0] bg-[#FAF9F5] p-3">
